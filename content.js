@@ -313,6 +313,11 @@ let regionOverlay = null;
 let regionStartX = 0, regionStartY = 0;
 let regionRect = null;
 let regionFormat = 'png';
+let regionAdjustMode = false;
+let regionDrag = null;
+
+const REGION_HANDLE_DIRS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const REGION_MIN_SIZE = 10;
 
 function createRegionOverlay() {
   if (regionOverlay) return;
@@ -396,6 +401,82 @@ function createRegionOverlay() {
   border.appendChild(info);
   document.body.appendChild(border);
 
+  const handleCursors = {
+    nw: 'nwse-resize', se: 'nwse-resize',
+    ne: 'nesw-resize', sw: 'nesw-resize',
+    n: 'ns-resize', s: 'ns-resize',
+    e: 'ew-resize', w: 'ew-resize'
+  };
+  const handlePositions = {
+    nw: 'left:-6px;top:-6px;',
+    n: 'left:50%;margin-left:-5px;top:-6px;',
+    ne: 'right:-6px;top:-6px;',
+    e: 'right:-6px;top:50%;margin-top:-5px;',
+    se: 'right:-6px;bottom:-6px;',
+    s: 'left:50%;margin-left:-5px;bottom:-6px;',
+    sw: 'left:-6px;bottom:-6px;',
+    w: 'left:-6px;top:50%;margin-top:-5px;'
+  };
+
+  for (const dir of REGION_HANDLE_DIRS) {
+    const handle = document.createElement('div');
+    handle.className = 'dsa-region-handle';
+    handle.style.cssText = [
+      'display:none',
+      'position:absolute',
+      handlePositions[dir],
+      'width:10px',
+      'height:10px',
+      'background:#ffffff',
+      'border:1.5px solid #0f172a',
+      'border-radius:2px',
+      'box-shadow:0 1px 3px rgba(0,0,0,0.35)',
+      'pointer-events:auto',
+      'cursor:' + handleCursors[dir],
+      'z-index:2147483649'
+    ].join(';');
+    handle.addEventListener('mousedown', function(e) {
+      e.preventDefault();
+      regionDrag = {
+        mode: 'resize',
+        dir: dir,
+        startX: e.clientX,
+        startY: e.clientY,
+        orig: { x: regionRect.x, y: regionRect.y, width: regionRect.width, height: regionRect.height }
+      };
+    });
+    border.appendChild(handle);
+  }
+
+  const actions = document.createElement('div');
+  actions.id = 'dsa-region-actions';
+  actions.style.cssText = 'position:absolute;right:0;display:none;gap:8px;pointer-events:auto;z-index:2147483649;';
+
+  const captureBtn = document.createElement('button');
+  captureBtn.id = 'dsa-region-capture';
+  captureBtn.textContent = 'Capture';
+  captureBtn.style.cssText = 'padding:6px 16px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;cursor:pointer;';
+  captureBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); });
+  captureBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    confirmRegionCapture();
+  });
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.id = 'dsa-region-cancel';
+  cancelBtn.textContent = '×';
+  cancelBtn.title = 'Cancel (Esc)';
+  cancelBtn.style.cssText = 'padding:6px 10px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;cursor:pointer;line-height:1;';
+  cancelBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); });
+  cancelBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    stopRegionSelector();
+  });
+
+  actions.appendChild(captureBtn);
+  actions.appendChild(cancelBtn);
+  border.appendChild(actions);
+
   regionOverlay = { container, border };
 }
 
@@ -437,6 +518,23 @@ function hideOverlayPanels() {
 
 function onRegionMouseDown(e) {
   if (!regionSelectorActive) return;
+  if (e.target.closest && (e.target.closest('.dsa-region-handle') || e.target.closest('#dsa-region-actions'))) return;
+
+  if (regionAdjustMode) {
+    if (regionRect &&
+        e.clientX >= regionRect.x && e.clientX <= regionRect.x + regionRect.width &&
+        e.clientY >= regionRect.y && e.clientY <= regionRect.y + regionRect.height) {
+      regionDrag = {
+        mode: 'move',
+        startX: e.clientX,
+        startY: e.clientY,
+        orig: { x: regionRect.x, y: regionRect.y, width: regionRect.width, height: regionRect.height }
+      };
+      e.preventDefault();
+    }
+    return;
+  }
+
   regionStartX = e.clientX;
   regionStartY = e.clientY;
   regionRect = { x: regionStartX, y: regionStartY, width: 0, height: 0 };
@@ -456,35 +554,111 @@ function onRegionMouseDown(e) {
   }
 }
 
+function handleRegionDrag(e) {
+  const dx = e.clientX - regionDrag.startX;
+  const dy = e.clientY - regionDrag.startY;
+  const orig = regionDrag.orig;
+
+  if (regionDrag.mode === 'move') {
+    const nx = Math.min(Math.max(0, orig.x + dx), window.innerWidth - orig.width);
+    const ny = Math.min(Math.max(0, orig.y + dy), window.innerHeight - orig.height);
+    regionRect = { x: nx, y: ny, width: orig.width, height: orig.height };
+  } else {
+    const dir = regionDrag.dir;
+    let x = orig.x;
+    let y = orig.y;
+    let w = orig.width;
+    let h = orig.height;
+
+    if (dir.indexOf('e') !== -1) w = orig.width + dx;
+    if (dir.indexOf('s') !== -1) h = orig.height + dy;
+    if (dir.indexOf('w') !== -1) { x = orig.x + dx; w = orig.width - dx; }
+    if (dir.indexOf('n') !== -1) { y = orig.y + dy; h = orig.height - dy; }
+
+    if (w < REGION_MIN_SIZE) { w = REGION_MIN_SIZE; if (dir.indexOf('w') !== -1) x = orig.x + orig.width - REGION_MIN_SIZE; }
+    if (h < REGION_MIN_SIZE) { h = REGION_MIN_SIZE; if (dir.indexOf('n') !== -1) y = orig.y + orig.height - REGION_MIN_SIZE; }
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > window.innerWidth) w = window.innerWidth - x;
+    if (y + h > window.innerHeight) h = window.innerHeight - y;
+    if (w < REGION_MIN_SIZE) w = REGION_MIN_SIZE;
+    if (h < REGION_MIN_SIZE) h = REGION_MIN_SIZE;
+
+    regionRect = { x: x, y: y, width: w, height: h };
+  }
+
+  updateRegionVisuals();
+}
+
 function onRegionMouseMove(e) {
-  if (!regionSelectorActive || !regionRect) return;
+  if (!regionSelectorActive) return;
+
+  if (regionDrag) {
+    handleRegionDrag(e);
+    return;
+  }
+
+  if (regionAdjustMode) {
+    const c = regionOverlay ? regionOverlay.container : null;
+    if (c && regionRect) {
+      const inside = e.clientX >= regionRect.x && e.clientX <= regionRect.x + regionRect.width &&
+        e.clientY >= regionRect.y && e.clientY <= regionRect.y + regionRect.height;
+      c.style.cursor = inside ? 'move' : 'default';
+    }
+    return;
+  }
+
+  if (!regionRect) return;
+
   const x = Math.min(regionStartX, e.clientX);
   const y = Math.min(regionStartY, e.clientY);
   const w = Math.abs(e.clientX - regionStartX);
   const h = Math.abs(e.clientY - regionStartY);
 
-  regionRect = { x, y, width: w, height: h };
-
-  // Position the four blur panels around the selection so the selected area stays clear
-  updateOverlayPanels(x, y, w, h);
-
-  const border = document.getElementById('dsa-region-border');
-  if (border) {
-    border.style.left = x + 'px';
-    border.style.top = y + 'px';
-    border.style.width = w + 'px';
-    border.style.height = h + 'px';
-    const info = border.querySelector('#dsa-region-size');
-    if (info) info.textContent = w + ' \u00d7 ' + h;
-  }
+  regionRect = { x: x, y: y, width: w, height: h };
+  updateRegionVisuals();
 }
 
-async function onRegionMouseUp(e) {
-  if (!regionSelectorActive || !regionRect || regionRect.width < 5 || regionRect.height < 5) {
-    regionRect = null;
-    return;
+function updateRegionVisuals() {
+  if (!regionRect || !regionOverlay) return;
+  const x = regionRect.x;
+  const y = regionRect.y;
+  const w = regionRect.width;
+  const h = regionRect.height;
+
+  updateOverlayPanels(x, y, w, h);
+
+  const border = regionOverlay.border;
+  border.style.left = x + 'px';
+  border.style.top = y + 'px';
+  border.style.width = w + 'px';
+  border.style.height = h + 'px';
+
+  const actions = border.querySelector('#dsa-region-actions');
+  if (actions) {
+    const spaceBelow = window.innerHeight - (y + h);
+    actions.style.top = spaceBelow >= 48 ? 'auto' : '-42px';
+    actions.style.bottom = spaceBelow >= 48 ? '-42px' : 'auto';
   }
 
+  const info = border.querySelector('#dsa-region-size');
+  if (info) info.textContent = w + ' \u00d7 ' + h + (regionAdjustMode ? ' \u00b7 Enter to capture' : '');
+}
+
+function enterAdjustMode() {
+  regionAdjustMode = true;
+  const border = regionOverlay ? regionOverlay.border : null;
+  if (!border) return;
+  border.querySelectorAll('.dsa-region-handle').forEach(function(h) { h.style.display = 'block'; });
+  const actions = border.querySelector('#dsa-region-actions');
+  if (actions) actions.style.display = 'flex';
+  const c = regionOverlay.container;
+  if (c) c.style.cursor = 'default';
+  updateRegionVisuals();
+}
+
+async function confirmRegionCapture() {
+  if (!regionRect) return;
   const r = regionRect;
   const region = {
     x: r.x + window.scrollX,
@@ -505,15 +679,9 @@ async function onRegionMouseUp(e) {
     devicePixelRatio: window.devicePixelRatio || 1
   };
 
-  const border = document.getElementById('dsa-region-border');
-  if (border) {
-    const info = border.querySelector('#dsa-region-size');
-    if (info) info.textContent = r.width + ' \u00d7 ' + r.height + ' \u2014 Capturing...';
-  }
-
   stopRegionSelector();
   // Let the overlay disappear before capture
-  await new Promise(r => setTimeout(r, 100));
+  await new Promise(res => setTimeout(res, 100));
 
   try {
     const resp = await chrome.runtime.sendMessage({ action: 'captureRegion', region, dims, format: regionFormat });
@@ -525,6 +693,24 @@ async function onRegionMouseUp(e) {
   } catch (err) {
     showRegionToast('Capture failed: ' + err.message, 'error');
   }
+}
+
+function onRegionMouseUp(e) {
+  if (!regionSelectorActive) return;
+
+  if (regionDrag) {
+    regionDrag = null;
+    return;
+  }
+
+  if (regionAdjustMode) return;
+
+  if (!regionRect || regionRect.width < 5 || regionRect.height < 5) {
+    regionRect = null;
+    return;
+  }
+
+  enterAdjustMode();
 }
 
 function showRegionResult(dataUrl, w, h, format) {
@@ -609,6 +795,9 @@ function onRegionKeyDown(e) {
   if (!regionSelectorActive) return;
   if (e.key === 'Escape') {
     stopRegionSelector();
+  } else if (e.key === 'Enter' && regionAdjustMode) {
+    e.preventDefault();
+    confirmRegionCapture();
   }
 }
 
@@ -627,6 +816,8 @@ function startRegionSelector(format) {
 function stopRegionSelector() {
   if (!regionSelectorActive) return;
   regionSelectorActive = false;
+  regionAdjustMode = false;
+  regionDrag = null;
   regionRect = null;
   document.removeEventListener('mousedown', onRegionMouseDown, true);
   document.removeEventListener('mousemove', onRegionMouseMove, true);
