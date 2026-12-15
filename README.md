@@ -1,176 +1,267 @@
-# 🔮 Design Scanner
+# Design Scanner (`Design System & Image Extractor`)
 
-> **Extract, Inspect & Capture Any Website** — A powerful Chrome extension (Manifest V3) that pulls design tokens, detects tech stacks, picks colors, captures screenshots, inspects CSS, and downloads assets from any website in one click.
+> **Extract design tokens, pick pixel colors, capture & annotate screenshots, inspect computed CSS, and export page assets — all locally in Chrome (Manifest V3).**
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-1.2.0-6366f1)](manifest.json)
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
-[![No CDN](https://img.shields.io/badge/Zero%20CDN%20Deps-✓-success)](https://github.com)
+[![Offline Ready](https://img.shields.io/badge/Zero%20CDN%20Deps-Offline%20Ready-success)](popup.html)
+
+**Design Scanner** (manifest name: **Design System & Image Extractor**) is a self-contained Chrome extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries and no external network or account requirements.
 
 ---
 
-## ✨ Features
+## Table of Contents
 
-### 🎨 **Design Tokens**
-Auto-extracts **colors, typography, font families, spacing scale, shadows, and border radius** from any page's computed styles. Click any swatch to copy. Export everything as a clean Markdown document.
-
-### 🎯 **Color Picker**
-Pixel-level eyedropper with a **live magnifier** and crosshair cursor. Copy HEX/RGB instantly. Keeps a history of recent picks across sessions. Press `Escape` to cancel.
-
-### 📸 **Screenshot Capture**
-Three powerful modes:
-- **Visible Area** — One-click capture of the current viewport
-- **Full Page** — Auto-scrolls, captures segments, and stitches them into a seamless long screenshot
-- **Custom Region** — Blur overlay with drag-to-select any area of the page
-
-Supports **PNG, JPG, WebP, and SVG** output. Download or copy to clipboard.
-
-### 🧩 **CSS Inspector**
-Hover over any element to see a live highlight and computed CSS preview. Click to **lock** the element and copy the full style block. Real-time tooltip follows your cursor.
-
-### 📦 **Asset Export**
-Lists every image (`<img>`), CSS background, and inline SVG on the page. Download individually or bundle everything into a **ZIP archive** with optional format conversion (PNG / JPG / WebP).
-
-### 🔍 **Tech Stack Detection**
-Automatically identifies **frameworks** (React, Vue, Angular, Svelte), **CMS** (WordPress, Shopify, Webflow), **analytics** (Google Analytics, Hotjar, Mixpanel), **CDNs**, and **UI libraries** from scripts, stylesheets, and DOM signatures.
+- [Features Overview](#features-overview)
+- [Detailed Feature Breakdown](#detailed-feature-breakdown)
+  - [1. Design Tokens & Markdown Export (`Design` Tab)](#1-design-tokens--markdown-export-design-tab)
+  - [2. Pixel-Level Color Picker (`Colors` Tab)](#2-pixel-level-color-picker-colors-tab)
+  - [3. Screenshot Capture (`Capture` Tab)](#3-screenshot-capture-capture-tab)
+  - [4. Screenshot Annotation Editor (`editor.html`)](#4-screenshot-annotation-editor-editorhtml)
+  - [5. Live CSS Inspector (`Inspect` Tab)](#5-live-css-inspector-inspect-tab)
+  - [6. Asset Extraction & Bulk ZIP Export (`Assets` Tab)](#6-asset-extraction--bulk-zip-export-assets-tab)
+  - [7. Tech Stack Detection Engine (`content.js` API)](#7-tech-stack-detection-engine-contentjs-api)
+- [Keyboard Shortcuts & Controls](#keyboard-shortcuts--controls)
+- [Installation](#installation)
+- [Permissions Explained](#permissions-explained)
+- [Architecture & File Structure](#architecture--file-structure)
+- [Bundled Libraries](#bundled-libraries)
+- [Notes & Known Limitations](#notes--known-limitations)
 
 ---
 
-## 🚀 Installation
+## Features Overview
 
-### Method 1: Load Unpacked (Recommended for Development)
-
-1. Open `chrome://extensions` in your browser
-2. Enable **Developer mode** (toggle in the top-right corner)
-3. Click **Load unpacked**
-4. Select the `design-system-extractor` folder
-5. Pin the extension to your toolbar
-
-### Method 2: Direct Download
-
-> Coming soon to the Chrome Web Store.
+| Tab / Module | Capabilities | Output / Actions |
+|---|---|---|
+| **Design** | Extracts colors, typography, font families, spacing scale, shadows, and border radii | Click-to-copy tokens; export full report as `design-system.md` |
+| **Colors** | Viewport pixel eyedropper with 11×11 zoomed magnifier and scroll re-sync | Auto-copy HEX on click; view HEX/RGB & recent pick history |
+| **Capture** | Visible viewport, full-page scroll & stitch, or resizable custom region | Opens directly in the built-in Screenshot Editor (`PNG`, `JPG`, `WebP`, `SVG`) |
+| **Screenshot Editor** | Annotate captures with text, arrows, shapes, highlights, freehand pen, and blur | Undo/Clear, change format, download file, or copy to clipboard |
+| **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
+| **Assets** | Discovers `<img>`, CSS `background-image`, and inline `<svg>` elements | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
+| **Tech Detection** | Content-script analyzer for frameworks, CMS, CSS libraries, analytics, CDNs, and widgets | Exposed via `extractTechnologies` runtime message in `content.js` |
 
 ---
 
-## 📖 Usage
+## Detailed Feature Breakdown
 
-Click the extension icon to open the popup. Five tabs put everything at your fingertips:
+### 1. Design Tokens & Markdown Export (`Design` Tab)
 
-| Tab | What It Does | Hotkey |
-|-----|-------------|--------|
-| **Design** | Extracts colors, typography, fonts, spacing, shadows, and border radius. Click any swatch to copy. Use **Export .md** to download as Markdown. | — |
-| **Colors** | Enable the pixel-perfect eyedropper. Hover to preview with magnifier, click to copy HEX. View history of recent picks. | `Escape` to disable |
-| **Capture** | Capture visible area, full-page scroll, or a custom drag-to-select region. Choose format (PNG/JPG/WebP/SVG) and download or copy. | `Escape` to cancel region |
-| **Inspect** | Hover any element to highlight and preview computed CSS. Click to lock styles. Copy the full CSS block. | — |
-| **Assets** | Lists all images, backgrounds, and SVGs. Choose format per-image or globally. Download individually or as ZIP. | — |
+When the popup opens on any `http://`, `https://`, or `file://` page, `content.js` scans computed styles across `body` and all descendant elements (`body *`) and groups them into six token categories:
+
+- **Color Palette** *(up to 80 colors, sorted by frequency)*
+  - Collects non-transparent `color`, `backgroundColor`, and `borderTopColor` / `borderColor` values.
+  - Automatically determines each color's dominant role (`text`, `background`, or `border`).
+  - Converts values to HEX swatches; clicking any swatch copies its HEX code to the clipboard.
+- **Typography** *(up to 40 unique styles)*
+  - Samples semantic and text elements (`h1`–`h6`, `p`, `a`, `button`, `label`, `span`, `div`, `li`, `td`, `th`, `small`, `strong`, `em`), deduplicated by `tag + fontSize + fontWeight + fontFamily`.
+  - Renders a live `"The quick brown fox"` specimen alongside metadata chips for `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, and primary `fontFamily`.
+- **Font Families** *(up to 30 unique typefaces)*
+  - Parses computed `fontFamily` lists, strips quotes, filters out generic CSS keywords (`serif`, `sans-serif`, `monospace`, `cursive`, `fantasy`, `inherit`, `initial`, `unset`), and displays clickable `Aa` cards that copy the typeface name.
+- **Spacing Scale** *(up to 50 values, sorted numerically)*
+  - Collects non-zero `margin` and `padding` values across `Top`, `Right`, `Bottom`, and `Left` sides. Clicking any chip copies the value.
+- **Shadows & Effects** *(up to 30 values)*
+  - Captures non-`none` `boxShadow` and `textShadow` declarations and renders live visual preview boxes next to each CSS string.
+- **Border Radius** *(up to 30 values)*
+  - Captures non-`0px` `borderRadius` values with visual corner-radius previews.
+
+#### Markdown Export (`Export .md`)
+Clicking **Export .md** in the popup header generates and downloads `design-system.md`, including:
+- Source page title, URL, and extraction timestamp
+- Formatted Markdown tables for **Color Palette**, **Typography**, and **Spacing Scale** (`spacing-1`, `spacing-2`, ...)
+- Bullet lists for **Font Families** and **Border Radius**
+- Fenced `css` code blocks for **Shadows & Effects**
 
 ---
 
-## 🛠️ Permissions
+### 2. Pixel-Level Color Picker (`Colors` Tab)
 
-| Permission | Why We Need It |
-|-----------|----------------|
-| `activeTab` | Access the current tab for design extraction, screenshots, and image listing |
-| `scripting` | Inject the content script for the inspector, color picker, and region selector |
-| `downloads` | Save screenshots and exported Markdown files to your computer |
-| `clipboardWrite` | Copy colors, CSS, and screenshots directly to your clipboard |
-| `<all_urls>` | Work on any website you visit (no domain restrictions) |
+A canvas-backed eyedropper built for sampling exact rendered pixels (including images, gradients, SVGs, and anti-aliased graphics):
+
+1. Click **Enable Picker** — the extension captures the current viewport via `chrome.tabs.captureVisibleTab` onto an offscreen canvas (`willReadFrequently: true`) scaled for `window.devicePixelRatio`, switches the page cursor to `crosshair`, and closes the popup so the page is unobstructed.
+2. **Live Magnifier Tooltip** — Moving the cursor displays a floating dark card (`200px` wide) containing:
+   - A `44×44` pixelated magnifier showing an **11×11 pixel grid** centered on a reticle
+   - Real-time **HEX** and **`rgb(r, g, b)`** values
+   - Smart viewport edge-flipping so the tooltip stays visible near screen edges
+3. **Scroll Sync** — Scrolling the page while the picker is active automatically triggers a viewport re-capture (`recaptureViewport`) so sampled pixels stay accurate.
+4. **Pick & Auto-Release** — Clicking any pixel copies the HEX value to the clipboard, shows a `Copied #xxxxxx!` toast on the page, records the color, and automatically disables the picker to restore normal browsing. Press `Escape` to cancel at any time.
+5. **Picked Color & History** — Reopening the popup shows the most recent color swatch (`HEX` + `RGB` with a **Copy** button) and a deduplicated **History** grid (up to 20 recent picks for the current page session) with click-to-copy chips and a **Clear** button.
 
 ---
 
-## 📁 File Structure
+### 3. Screenshot Capture (`Capture` Tab)
 
-```
+Choose from three capture modes and four output formats (**PNG**, **JPG**, **WebP**, **SVG**). Every completed capture automatically opens in the **Screenshot Editor**.
+
+- **Visible Area**
+  - Captures the currently visible browser viewport in one click via `chrome.tabs.captureVisibleTab`.
+- **Full Page**
+  - Reads full scrollable page dimensions (`scrollWidth` / `scrollHeight`), scrolls tile-by-tile across columns and rows, displays a live progress bar (`Capturing X/Y...` → `Stitching...`), stitches all tiles together with `devicePixelRatio` scaling, and opens the full-page composite in the editor.
+- **Custom Region**
+  - Closes the popup and overlays the page with four blurred, darkened backdrop panels (`rgba(0,0,0,0.4)` + `backdrop-filter: blur(4px)`).
+  - **Draw**: Click and drag anywhere to define an initial selection rectangle with live `W × H` dimensions.
+  - **Adjust Mode**: After releasing the mouse, the selection enters adjust mode with:
+    - **8 resize handles** (`nw`, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`) with a minimum size of `10×10` px
+    - **Drag to reposition** from inside the selection box
+    - **Capture** and **×** (Cancel) action buttons positioned cleanly below or above the selection
+    - `Enter` to capture or `Escape` to cancel
+  - **Offscreen Cropping & Stitching (`background.js`)**: Uses `OffscreenCanvas` in the service worker to crop viewport regions directly, or stitch and crop multi-tile regions when needed.
+
+---
+
+### 4. Screenshot Annotation Editor (`editor.html`)
+
+Every screenshot opens in a dedicated `1280×800` editor window displaying the image's exact pixel dimensions (`W × H px`) and a sidebar with annotation and export tools:
+
+#### Annotation Tools
+| Tool | Behavior |
+|---|---|
+| **None** | Default pointer mode (no drawing) |
+| **Text** | Prompts for single- or multi-line text (`\n` supported) and renders bold text scaled from the Size slider |
+| **Arrow** | Draws a directional line with an angled arrowhead |
+| **Rect** | Draws a stroked rectangle |
+| **Oval** | Draws a stroked ellipse |
+| **HL** (Highlight) | Draws a semi-transparent filled highlight box (`35%` opacity) |
+| **Pen** | Freehand smooth stroke drawing |
+| **Blur** | Applies an `8px` CSS blur filter over the dragged region for redacting sensitive data |
+
+#### Editor Controls & Export
+- **Color**: Native color picker (default `#ef4444`)
+- **Size**: Range slider from `2` to `40` (controls stroke width and text scaling)
+- **Undo / Clear**: Undo up to **30** canvas states (button or `Ctrl+Z` / `Cmd+Z`), or **Clear** to revert to the original unannotated screenshot
+- **Format**: Switch output format between `PNG`, `JPG` (`0.92` quality), `WebP` (`0.92` quality), and `SVG` (wraps the PNG raster inside an `<svg>` document)
+- **Download**: Saves the annotated image as `screenshot.<format>`
+- **Copy**: Copies the annotated image directly to your clipboard (`ClipboardItem` image blob for `PNG`/`JPG`/`WebP`, or SVG markup text for `SVG`)
+
+---
+
+### 5. Live CSS Inspector (`Inspect` Tab)
+
+Inspect computed CSS on any page element without opening Chrome DevTools:
+
+1. Click **Enable Inspector** (`Inspector is ON`).
+2. **Hover** any element (ignoring `html`, `body`, `head`, `script`, `style`, `meta`, `link`) to:
+   - Highlight its bounding box with a dashed `#38bdf8` overlay
+   - Display a floating dark tooltip showing a generated selector (`#id` or `tag.class1.class2`) and its computed CSS block
+3. **Filtered Computed Properties**: Extracts 48 key CSS properties (positioning, sizing, colors, backgrounds, typography, padding, margin, borders, shadows, opacity, overflow, z-index, flexbox, and grid) while automatically omitting default/empty values (`none`, `auto`, `normal`, `0px`, `rgba(0, 0, 0, 0)`, `transparent`).
+4. **Click & Scroll Sync**: Clicking an element locks/updates the inspected styles without triggering page clicks (`preventDefault` / `stopPropagation`); scrolling updates highlight and tooltip coordinates in place.
+5. **Copy CSS**: Click **Copy CSS** inside the floating tooltip on the page, or copy from the **Last Picked Styles** panel inside the popup (synced automatically every `800ms` while active).
+
+---
+
+### 6. Asset Extraction & Bulk ZIP Export (`Assets` Tab)
+
+Automatically discovers up to **200** unique visual assets on the active page from three sources:
+
+- **`<img>` tags** (`img.src`)
+- **CSS `background-image`** URLs extracted from computed styles across all elements (resolved relative to `document.baseURI`)
+- **Inline `<svg>` elements** serialized with `XMLSerializer` into base64 `data:image/svg+xml` URLs
+
+#### Conversion & Download Options
+- **Visual Asset Grid**: Displays lazy-loaded previews for all discovered assets with total asset count.
+- **Global & Per-Image Format Selection**:
+  - Choose a global target format (`Original`, `PNG`, `JPG`, or `WebP`) at the top of the tab.
+  - Override any individual asset using its card dropdown (`Global`, `Original`, `PNG`, `JPG`, `WebP`).
+  - Non-original formats are converted client-side via HTML5 Canvas (`0.92` quality).
+- **Single Download or Bulk ZIP**:
+  - Click the download icon on any card to save `image_001.<ext>`.
+  - Click **Download All as ZIP** to fetch, optionally convert, and package all accessible images into `images.zip` using **JSZip** (`STORE` compression) and **FileSaver.js**.
+
+---
+
+### 7. Tech Stack Detection Engine (`content.js` API)
+
+`content.js` includes a built-in technology fingerprinting module (`extractTechnologies()`) accessible via the `{ action: 'extractTechnologies' }` message handler. It analyzes `<script src>` URLs, `<link rel="stylesheet">` URLs, `<meta>` tags (such as `generator` and Open Graph / Twitter tags), HTML DOM signatures, CSS utility class patterns, and global JavaScript variables across categories including:
+
+- **Frameworks**: React, Vue.js, Angular, AngularJS, Svelte, Preact, Next.js, Nuxt.js, Gatsby, Astro, Hugo, Jekyll
+- **CSS & UI Frameworks**: Tailwind CSS, Bootstrap, Bulma, Foundation, Materialize, Semantic UI, Material Design, Windi CSS, UnoCSS, Styled Components, Emotion, Animate.css, Normalize.css, Tachyons, Pure.css, Spectre.css, Skeleton
+- **JavaScript Libraries**: jQuery, Lodash, Axios, GSAP, Three.js, D3.js, Chart.js, Moment.js, Day.js, Swiper, Select2
+- **CMS & Ecommerce**: WordPress, Shopify, Webflow, Wix, Squarespace, Drupal, Joomla, Ghost, HubSpot, BigCommerce, Magento, Stripe, PayPal
+- **Analytics & Support Widgets**: Google Analytics, Google Tag Manager, Hotjar, Mixpanel, Segment, Amplitude, Plausible, Fathom, Matomo, Microsoft Clarity, Facebook/Twitter/LinkedIn/Pinterest/TikTok pixels, Intercom, Crisp, Tawk.to, Zendesk, Freshchat, LiveChat, New Relic
+- **CDNs, Fonts & Embeds**: Cloudflare, Amazon CloudFront, Fastly, Akamai, jsDelivr, unpkg, cdnjs, Google APIs, Vercel, Netlify, Firebase, Google Fonts, Adobe Fonts, Font Awesome, Google Maps, YouTube, Vimeo, Algolia, Sentry, Webpack, reCAPTCHA, hCaptcha
+
+> **Note:** `extractTechnologies` is currently implemented in `content.js` as a messaging API and does not yet have a dedicated tab in `popup.html`.
+
+---
+
+## Keyboard Shortcuts & Controls
+
+| Context | Shortcut / Control | Action |
+|---|---|---|
+| **Color Picker** | `Click` | Copy pixel HEX to clipboard and exit picker |
+| **Color Picker** | `Escape` | Cancel and exit picker |
+| **Custom Region Capture** | `Click & Drag` | Draw initial selection area |
+| **Custom Region Capture** | `Enter` *(Adjust Mode)* | Confirm and capture selected region |
+| **Custom Region Capture** | `Escape` | Cancel region selection |
+| **Screenshot Editor** | `Ctrl + Z` / `Cmd + Z` | Undo last annotation (up to 30 steps) |
+
+---
+
+## Installation
+
+### Load Unpacked in Chrome (Developer Mode)
+
+1. Clone or download this repository to your machine.
+2. Open `chrome://extensions` in Google Chrome (or any Chromium-based browser).
+3. Toggle **Developer mode** ON in the top-right corner.
+4. Click **Load unpacked** and select the `design-system-extractor` folder.
+5. Pin **Design System & Image Extractor** (Design Scanner) to your browser toolbar and open it on any web page.
+
+---
+
+## Permissions Explained
+
+Defined in [`manifest.json`](manifest.json):
+
+| Permission | Purpose |
+|---|---|
+| `activeTab` | Access the active tab to extract styles/assets and capture screenshots |
+| `scripting` | Programmatically inject `content.js` on demand if not yet loaded in the tab |
+| `downloads` | Support saving exported files and archives |
+| `clipboardWrite` | Copy HEX colors, computed CSS blocks, and annotated screenshots to the clipboard |
+| `tabs` | Query the active tab and capture visible tab frames (`captureVisibleTab`) |
+| `<all_urls>` | Allow inspection, color picking, screenshot capture, and extraction across websites |
+
+---
+
+## Architecture & File Structure
+
+```text
 design-system-extractor/
-├── manifest.json          # Extension manifest (MV3)
-├── background.js          # Service worker for offscreen stitching & region capture
-├── content.js             # Content script (extraction, inspector, color picker, region selector)
-├── popup.html             # Popup UI layout
-├── popup.js               # Popup logic (tab rendering, messaging, download)
-├── styles.css             # Popup styling (~935 lines)
-├── landing.html           # Marketing landing page
-├── icon16.png / icon48.png / icon128.png   # Extension icons
+├── manifest.json          # Chrome Extension Manifest V3 configuration & permissions
+├── background.js          # Service worker: editor window management, viewport/segment capture, OffscreenCanvas crop & stitch
+├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay, tech detection
+├── popup.html             # 5-tab extension popup UI (Design, Colors, Capture, Inspect, Assets)
+├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
+├── styles.css             # Popup stylesheet
+├── editor.html            # Standalone Screenshot Editor window layout
+├── editor.js              # Canvas annotation tools (Text, Arrow, Rect, Oval, Highlight, Pen, Blur), undo stack, export & clipboard
+├── editor.css             # Screenshot Editor dark theme stylesheet
+├── landing.html           # Product showcase / landing page
+├── icon16.png             # 16×16 toolbar icon
+├── icon48.png             # 48×48 extensions page icon
+├── icon128.png            # 128×128 store/detail icon
 └── lib/
-    ├── jszip.min.js       # JSZip — ZIP archive creation
-    └── FileSaver.min.js   # FileSaver.js (bundled)
+    ├── jszip.min.js       # JSZip library for client-side ZIP generation
+    └── FileSaver.min.js   # FileSaver.js helper for client-side file saving
 ```
 
 ---
 
-## 📸 Screenshots
+## Bundled Libraries
 
-> *Screenshots will be added here. The popup features a clean, modern interface with:*
-> - 🎨 **Design** tab showing color swatches, typography cards, and spacing chips
-> - 🎯 **Colors** tab with the live eyedropper and color history
-> - 📸 **Capture** tab with mode selection and format dropdown
-> - 🧩 **Inspect** tab with live CSS preview and copy button
-> - 📦 **Assets** tab with image grid and ZIP download button
+- **[JSZip](https://stuk.github.io/jszip/)** (`lib/jszip.min.js`) — Client-side `.zip` archive creation for bulk asset downloads.
+- **[FileSaver.js](https://github.com/eligrey/FileSaver.js/)** (`lib/FileSaver.min.js`) — Cross-browser file saving helper (with an anchor-element fallback in `popup.js`).
+
+All dependencies are bundled locally — no external CDN requests are made.
 
 ---
 
-## 🧰 Libraries
+## Notes & Known Limitations
 
-| Library | Purpose | Size |
-|---------|---------|------|
-| [JSZip](https://stuk.github.io/jszip/) | Creating ZIP archives of downloaded images | ~95 KB |
-| [FileSaver.js](https://github.com/eligrey/FileSaver.js/) | Programmatic file downloads (bundled) | ~12 KB |
-
-**No external CDN dependencies.** Everything works offline.
-
----
-
-## 🎯 Use Cases
-
-- **Designers** auditing competitor sites for color palettes and typography
-- **Developers** inspecting CSS without opening DevTools
-- **QA Engineers** capturing full-page screenshots for bug reports
-- **Marketers** downloading all image assets from a landing page
-- **Researchers** documenting tech stacks and design patterns
-
----
-
-## 📝 Changelog
-
-### v1.2.0
-- 🎨 Redesigned popup UI with modern tab layout
-- 🎯 Added pixel-perfect color picker with magnifier
-- 📸 Added custom region screenshot mode with blur overlay
-- 🧩 Added live CSS inspector with hover highlights
-- 📦 Added per-image format selection
-- 🔍 Improved tech stack detection accuracy
-
-### v1.1.0
-- Added full-page screenshot stitching
-- Added image format conversion (PNG/JPG/WebP)
-- Added design system Markdown export
-
-### v1.0.0
-- Initial release with design token extraction, image download, and tech detection
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
----
-
-<p align="center">
-  <img src="icon128.png" width="48" alt="Design Scanner">
-  <br>
-  <strong>Design Scanner</strong>
-  <br>
-  <sub>Made for designers who inspect. Built for developers who ship.</sub>
-</p>
+- **Restricted Browser Pages**: Chrome blocks content script injection and tab capture on internal pages (`chrome://`, `chrome-extension://`, Chrome Web Store). The Inspector and Color Picker require `http://` or `https://` pages; Design/Asset extraction also supports `file://` URLs.
+- **CORS on Image Format Conversion**: Downloading in `Original` format uses `fetch(src)`, whereas converting external images to `PNG`, `JPG`, or `WebP` draws them onto an HTML5 Canvas with `crossOrigin = 'anonymous'`. Remote servers without permissive CORS headers may block canvas conversion for those assets.
+- **Color Picker Cross-Origin Frames**: Because the eyedropper samples from `chrome.tabs.captureVisibleTab`, it works even across cross-origin images and canvases visible in the viewport, though scrolling triggers a quick viewport re-capture.
+- **JPG/WebP Transparency**: Converting transparent PNGs or SVGs to `JPG` uses a standard canvas export (`0.9`–`0.92` quality), where transparent pixels are flattened by the JPEG encoder.
