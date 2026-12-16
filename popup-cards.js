@@ -10,6 +10,7 @@ var PopupCards = (function () {
     if (!url) return 'No page';
     try {
       var parsed = new URL(url);
+      if (parsed.protocol === 'file:') return 'Local file';
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.hostname;
       return 'No page';
     } catch (e) {

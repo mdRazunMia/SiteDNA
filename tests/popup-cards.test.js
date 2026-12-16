@@ -40,3 +40,11 @@ test('hostnameOf returns "No page" for empty input', function () {
 test('hostnameOf returns "No page" for invalid URLs', function () {
   assert.strictEqual(PopupCards.hostnameOf('not a url'), 'No page');
 });
+
+test('hostnameOf returns "Local file" for file URLs', function () {
+  assert.strictEqual(PopupCards.hostnameOf('file:///C:/Users/me/page.html'), 'Local file');
+});
+
+test('hostnameOf returns "No page" for javascript URLs', function () {
+  assert.strictEqual(PopupCards.hostnameOf('javascript:alert(1)'), 'No page');
+});

@@ -23,6 +23,20 @@ function initApp() {
     }
   }
 
+  // Shared main-area references (used by tab switching and design detail views)
+  var mainEl = document.querySelector('.main');
+  var dsOverview = document.getElementById('dsOverview');
+  var dsDetail = document.getElementById('dsDetail');
+
+  // Click the toast to dismiss it
+  if (statusDiv) {
+    statusDiv.addEventListener('click', function() {
+      if (statusTimeout) { clearTimeout(statusTimeout); statusTimeout = null; }
+      statusDiv.textContent = '';
+      statusDiv.className = 'status';
+    });
+  }
+
   // Tab switching
   tabBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
@@ -36,9 +50,6 @@ function initApp() {
   });
 
   // Design overview cards <-> detail views
-  var mainEl = document.querySelector('.main');
-  var dsOverview = document.getElementById('dsOverview');
-  var dsDetail = document.getElementById('dsDetail');
 
   function showDesignOverview() {
     if (dsOverview) dsOverview.hidden = false;
@@ -73,7 +84,7 @@ function initApp() {
     var label = chip.querySelector('.chip-label');
     var host = PopupCards.hostnameOf(url);
     if (label) label.textContent = host; else chip.textContent = host;
-    chip.title = host === 'No page' ? 'No page to open' : 'Open ' + host + ' in a new tab';
+    chip.title = host === 'No page' ? 'No page to open' : host === 'Local file' ? 'Local file (cannot be opened from here)' : 'Open ' + host + ' in a new tab';
     if (/^https?:\/\//i.test(url || '') && host !== 'No page') {
       chip.href = url;
       chip.classList.remove('chip-disabled');

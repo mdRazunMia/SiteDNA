@@ -118,7 +118,7 @@ body {
   height: 600px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 16px 22px 28px;
+  padding: 16px 22px 72px;
   background:
     radial-gradient(420px 180px at 92% 0%, rgba(139, 92, 246, 0.10), transparent 70%),
     #f7f6fc;
@@ -912,6 +912,7 @@ a.chip[href]:hover {
 
 /* Status toast: fixed at the bottom-right of the main area, above the scroll content */
 .status {
+  cursor: pointer;
   position: fixed;
   right: 18px;
   bottom: 18px;
@@ -1251,7 +1252,7 @@ a.chip[href]:hover {
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  background: linear-gradient(90deg, #8b5cf6, #7c3aed);
   border-radius: 3px;
   transition: width 0.3s ease;
   width: 0%;
@@ -1491,7 +1492,8 @@ a.chip[href]:hover {
 
 .auth-input:focus {
   outline: none;
-  border-color: #0f172a;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
 }
 
 .auth-actions {
