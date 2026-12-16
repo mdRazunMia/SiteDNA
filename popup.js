@@ -1103,6 +1103,7 @@ function initApp() {
         '<option value="png">PNG</option>' +
         '<option value="jpg">JPG</option>' +
         '<option value="webp">WebP</option>' +
+        '<option value="svg">SVG</option>' +
         '</select>' +
         '<button class="btn-download-img" title="Download image">' +
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
@@ -1142,6 +1143,9 @@ function initApp() {
   }
 
   function fetchImageAsBlob(src, format) {
+    if (format === 'svg') {
+      return fetchImageAsSvg(src);
+    }
     if (format === 'original') {
       return fetch(src).then(function(r) {
         if (!r.ok) throw new Error('Failed to fetch');
@@ -1167,6 +1171,29 @@ function initApp() {
       };
       img.onerror = function() { reject(new Error('Failed to load image')); };
       img.src = src;
+    });
+  }
+
+  // SVG files are kept as they are. Other images are embedded in an SVG
+  // wrapper at their natural size (same approach as screenshot SVG export).
+  function fetchImageAsSvg(src) {
+    return fetch(src).then(function(r) {
+      if (!r.ok) throw new Error('Failed to fetch');
+      return r.blob();
+    }).then(function(blob) {
+      if (blob.type === 'image/svg+xml') return blob;
+      if (blob.type.indexOf('image/') !== 0) throw new Error('Not an image');
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function() {
+          convertToSvg(reader.result, function(svgDataUrl) {
+            if (!svgDataUrl) { reject(new Error('SVG conversion failed')); return; }
+            fetch(svgDataUrl).then(function(r) { return r.blob(); }).then(resolve, reject);
+          });
+        };
+        reader.onerror = function() { reject(new Error('Failed to read image')); };
+        reader.readAsDataURL(blob);
+      });
     });
   }
 
