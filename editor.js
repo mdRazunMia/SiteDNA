@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function() {
+function initEditor() {
   var editorId = new URLSearchParams(window.location.search).get('id') || 'default';
 
   var canvas = document.getElementById('editorCanvas');
@@ -413,5 +413,28 @@ document.addEventListener('DOMContentLoaded', function() {
         restoreState(undoStack[undoStack.length - 1]);
       }
     }
+  });
+}
+
+function showSignInRequired() {
+  document.body.innerHTML = '';
+  document.body.style.cssText = 'margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center;';
+  var box = document.createElement('div');
+  var h = document.createElement('h1');
+  h.textContent = 'Sign in required';
+  h.style.cssText = 'font-size:22px;margin:0 0 8px;';
+  var p = document.createElement('p');
+  p.textContent = 'Please sign in from the extension popup to use the screenshot editor.';
+  p.style.cssText = 'margin:0;color:#94a3b8;font-size:14px;';
+  box.appendChild(h);
+  box.appendChild(p);
+  document.body.appendChild(box);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  SiteAuth.getSession().then(function(session) {
+    if (session) initEditor(); else showSignInRequired();
+  }, function() {
+    showSignInRequired();
   });
 });

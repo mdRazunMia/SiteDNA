@@ -7,7 +7,7 @@
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
 [![Offline Ready](https://img.shields.io/badge/Zero%20CDN%20Deps-Offline%20Ready-success)](popup.html)
 
-**Design Scanner** (manifest name: **Design System & Image Extractor**) is a self-contained Chrome extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries and no external network or account requirements.
+**Design Scanner** (manifest name: **Design System & Image Extractor**) is a self-contained Chrome extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. A free account is required to sign in; design extraction itself still runs locally in your browser.
 
 ---
 
@@ -24,6 +24,8 @@
   - [7. Tech Stack Detection Engine (`content.js` API)](#7-tech-stack-detection-engine-contentjs-api)
 - [Keyboard Shortcuts & Controls](#keyboard-shortcuts--controls)
 - [Installation](#installation)
+- [Account & Sign-in](#account--sign-in)
+- [Supabase setup (maintainers)](#supabase-setup-maintainers)
 - [Permissions Explained](#permissions-explained)
 - [Architecture & File Structure](#architecture--file-structure)
 - [Bundled Libraries](#bundled-libraries)
@@ -211,6 +213,24 @@ Automatically discovers up to **200** unique visual assets on the active page fr
 
 ---
 
+## Account & Sign-in
+
+The extension is free, but you must sign in before using it. Open the popup and choose **Continue with Google**, or sign in / sign up with email and password. The screenshot editor also requires a signed-in session; if you are signed out it shows "Sign in required".
+
+Only a session token (access and refresh tokens) is stored in `chrome.storage.local`. Passwords are never stored by the extension. An already-stored session keeps working offline.
+
+---
+
+## Supabase setup (maintainers)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Go to **Authentication -> Providers** and enable **Email** and **Google**. For Google, create an OAuth client in Google Cloud and paste its client ID and secret; add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI in Google Cloud.
+3. Go to **Authentication -> URL Configuration** and add `https://agbfcbkocannfjgmibaanfhobpigikpe.chromiumapp.org/` to **Redirect URLs**.
+4. Copy the **Project URL** and **anon public key** into `config.js`.
+5. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
+
+---
+
 ## Permissions Explained
 
 Defined in [`manifest.json`](manifest.json):
@@ -221,6 +241,7 @@ Defined in [`manifest.json`](manifest.json):
 | `scripting` | Programmatically inject `content.js` on demand if not yet loaded in the tab |
 | `downloads` | Support saving exported files and archives |
 | `clipboardWrite` | Copy HEX colors, computed CSS blocks, and annotated screenshots to the clipboard |
+| `identity` | Run the Google sign-in flow (`chrome.identity.launchWebAuthFlow`) |
 | `tabs` | Query the active tab and capture visible tab frames (`captureVisibleTab`) |
 | `<all_urls>` | Allow inspection, color picking, screenshot capture, and extraction across websites |
 
@@ -236,6 +257,10 @@ design-system-extractor/
 ├── popup.html             # 5-tab extension popup UI (Design, Colors, Capture, Inspect, Assets)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
 ├── styles.css             # Popup stylesheet
+├── config.js              # Supabase URL + anon key (fill in before use)
+├── auth.js                # SiteAuth: Supabase Auth REST client and session storage
+├── popup-auth.js          # Popup sign-in view and gate
+├── tests/                 # Node tests for auth helpers (`node --test`)
 ├── editor.html            # Standalone Screenshot Editor window layout
 ├── editor.js              # Canvas annotation tools (Text, Arrow, Rect, Oval, Highlight, Pen, Blur), undo stack, export & clipboard
 ├── editor.css             # Screenshot Editor dark theme stylesheet
