@@ -73,8 +73,10 @@ var SiteAuth = (function () {
     return fetch(c.SUPABASE_URL + '/auth/v1' + path, opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok) {
-          throw new Error((data && (data.error_description || data.msg || data.message || data.error)) ||
+          var err = new Error((data && (data.error_description || data.msg || data.message || data.error)) ||
             'Request failed (' + res.status + ')');
+          err.status = res.status;
+          throw err;
         }
         return data;
       });
@@ -101,12 +103,16 @@ var SiteAuth = (function () {
     return loadSession().then(function (session) {
       if (!session) return null;
       if (!isExpired(session, nowSec())) return session;
+      requireConfigured();
       return api('/token?grant_type=refresh_token', { refresh_token: session.refresh_token })
         .then(function (resp) {
           return saveSession(normalizeSession(resp, nowSec()));
-        })
-        .catch(function () {
-          return clearSession().then(function () { return null; });
+        }, function (err) {
+          // Only an auth failure invalidates the session; network errors and 5xx keep it (offline use).
+          if (err && (err.status === 400 || err.status === 401 || err.status === 403)) {
+            return clearSession().then(function () { return null; });
+          }
+          return session;
         });
     });
   }

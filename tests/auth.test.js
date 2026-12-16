@@ -95,3 +95,29 @@ test('isConfigured false with placeholders', function () {
   globalThis.SITEDNA_CONFIG = { SUPABASE_URL: 'YOUR_SUPABASE_URL', SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY' };
   assert.strictEqual(SiteAuth.isConfigured(), false);
 });
+
+test('getSession keeps stored session when refresh returns 503', async function () {
+  var stored = { access_token: 'old', refresh_token: 'r', expires_at: 1, user: { id: 'u' } };
+  store.sitedna_session = stored;
+  globalThis.fetch = function () { return jsonResponse(503, { message: 'down' }); };
+  var s = await SiteAuth.getSession();
+  assert.deepStrictEqual(s, stored);
+  assert.deepStrictEqual(store.sitedna_session, stored);
+});
+
+test('getSession keeps stored session on network error', async function () {
+  var stored = { access_token: 'old', refresh_token: 'r', expires_at: 1, user: { id: 'u' } };
+  store.sitedna_session = stored;
+  globalThis.fetch = function () { return Promise.reject(new TypeError('Failed to fetch')); };
+  var s = await SiteAuth.getSession();
+  assert.deepStrictEqual(s, stored);
+  assert.deepStrictEqual(store.sitedna_session, stored);
+});
+
+test('signInWithGoogle rejects with friendly message when window is closed', async function () {
+  globalThis.chrome.identity = {
+    getRedirectURL: function () { return 'https://x.chromiumapp.org/'; },
+    launchWebAuthFlow: function () { return Promise.reject(new Error('The user did not approve access.')); }
+  };
+  await assert.rejects(SiteAuth.signInWithGoogle(), { message: 'Google sign-in was cancelled.' });
+});
