@@ -41,10 +41,13 @@ body {
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.22);
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 6px 10px rgba(91, 33, 182, 0.22));
+}
+
+.brand-accent {
+  color: #7c3aed;
 }
 
 .brand-name {
@@ -1428,11 +1431,21 @@ a.chip[href]:hover {
 }
 
 .auth-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.02em;
   text-align: center;
+}
+
+.auth-logo {
+  width: 56px;
+  height: 56px;
+  filter: drop-shadow(0 6px 10px rgba(91, 33, 182, 0.22));
 }
 
 .auth-sub {
