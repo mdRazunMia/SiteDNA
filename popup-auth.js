@@ -1,0 +1,178 @@
+(function() {
+  var appStarted = false;
+  var resetEmail = '';
+
+  function $(id) { return document.getElementById(id); }
+
+  function setMessage(text, isError) {
+    var el = $('authMessage');
+    el.textContent = text || '';
+    el.className = 'auth-message' + (text ? (isError ? ' error' : ' info') : '');
+  }
+
+  function setPending(pending) {
+    ['googleBtn', 'signInBtn', 'signUpBtn', 'resetBtn'].forEach(function(id) {
+      $(id).disabled = pending;
+    });
+    $('forgotLink').classList.toggle('disabled', pending);
+    $('resetBackLink').classList.toggle('disabled', pending);
+  }
+
+  function showReset(show) {
+    $('resetView').hidden = !show;
+    $('signInControls').hidden = show;
+    if (show) {
+      $('resetCode').value = '';
+      $('resetPassword').value = '';
+    }
+  }
+
+  function showAuth(message) {
+    $('appView').hidden = true;
+    $('authView').hidden = false;
+    showReset(false);
+    setPending(false);
+    if (message) {
+      setMessage(message, true);
+    } else if (!SiteAuth.isConfigured()) {
+      setMessage('SiteDNA is not configured yet. Add your Supabase URL and anon key to config.js.', true);
+    } else {
+      setMessage('');
+    }
+  }
+
+  function fillBadge(user) {
+    var badge = $('userBadge');
+    badge.textContent = '';
+    var email = (user && user.email) || '';
+    if (user && user.avatar_url) {
+      var img = document.createElement('img');
+      img.className = 'user-avatar';
+      img.alt = '';
+      img.src = user.avatar_url;
+      badge.appendChild(img);
+    } else {
+      var initial = document.createElement('span');
+      initial.className = 'user-avatar user-initial';
+      initial.textContent = email ? email.charAt(0).toUpperCase() : '?';
+      badge.appendChild(initial);
+    }
+    var text = document.createElement('span');
+    text.className = 'user-email';
+    text.textContent = email;
+    text.title = email;
+    badge.appendChild(text);
+    badge.hidden = false;
+  }
+
+  function showApp(session) {
+    $('authView').hidden = true;
+    $('appView').hidden = false;
+    fillBadge(session && session.user);
+    if (!appStarted) {
+      appStarted = true;
+      initApp();
+    }
+  }
+
+  // Runs an auth request with buttons disabled; onSession handles a returned session.
+  function run(promiseFactory, onResult) {
+    setMessage('');
+    setPending(true);
+    var p;
+    try { p = promiseFactory(); } catch (e) { p = Promise.reject(e); }
+    p.then(function(result) {
+      setPending(false);
+      onResult(result);
+    }, function(err) {
+      setPending(false);
+      setMessage((err && err.message) || 'Something went wrong. Please try again.', true);
+    });
+  }
+
+  function credentials() {
+    return { email: $('authEmail').value.trim(), password: $('authPassword').value };
+  }
+
+  function wire() {
+    $('googleBtn').addEventListener('click', function() {
+      run(function() { return SiteAuth.signInWithGoogle(); }, showApp);
+    });
+
+    $('signInBtn').addEventListener('click', function() {
+      var c = credentials();
+      if (!c.email || !c.password) { setMessage('Enter your email and password.', true); return; }
+      run(function() { return SiteAuth.signInWithPassword(c.email, c.password); }, showApp);
+    });
+
+    $('signUpBtn').addEventListener('click', function() {
+      var c = credentials();
+      if (!c.email || !c.password) { setMessage('Enter your email and password.', true); return; }
+      if (c.password.length < 6) { setMessage('Password must be at least 6 characters.', true); return; }
+      run(function() { return SiteAuth.signUp(c.email, c.password); }, function(res) {
+        if (res && res.needsConfirmation) {
+          setMessage('Check your email to confirm your account, then sign in.', false);
+        } else {
+          showApp(res.session);
+        }
+      });
+    });
+
+    $('forgotLink').addEventListener('click', function(e) {
+      e.preventDefault();
+      if ($('forgotLink').classList.contains('disabled')) return;
+      var email = credentials().email;
+      if (!email) { setMessage('Enter your email above first.', true); return; }
+      run(function() { return SiteAuth.sendPasswordReset(email); }, function() {
+        resetEmail = email;
+        showReset(true);
+        setMessage('');
+      });
+    });
+
+    $('resetBackLink').addEventListener('click', function(e) {
+      e.preventDefault();
+      if ($('resetBackLink').classList.contains('disabled')) return;
+      showReset(false);
+      setMessage('');
+    });
+
+    $('resetBtn').addEventListener('click', function() {
+      var code = $('resetCode').value.trim();
+      var pw = $('resetPassword').value;
+      if (!code || !pw) { setMessage('Enter the code and a new password.', true); return; }
+      if (pw.length < 6) { setMessage('Password must be at least 6 characters.', true); return; }
+      run(function() {
+        return SiteAuth.verifyRecoveryCode(resetEmail, code).then(function(session) {
+          return SiteAuth.updatePassword(pw).then(function() { return session; });
+        });
+      }, showApp);
+    });
+
+    [$('authEmail'), $('authPassword')].forEach(function(input) {
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') $('signInBtn').click();
+      });
+    });
+
+    $('signOutBtn').addEventListener('click', function() {
+      $('signOutBtn').disabled = true;
+      SiteAuth.signOut().then(null, function() {}).then(function() {
+        $('signOutBtn').disabled = false;
+        $('authPassword').value = '';
+        showAuth();
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    wire();
+    var p;
+    try { p = SiteAuth.getSession(); } catch (e) { p = Promise.reject(e); }
+    p.then(function(session) {
+      if (session) showApp(session); else showAuth();
+    }, function(err) {
+      showAuth((err && err.message) || 'Could not check your sign-in status.');
+    });
+  });
+})();
