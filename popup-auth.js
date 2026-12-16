@@ -1,5 +1,6 @@
 (function() {
   var appStarted = false;
+  var resetEmail = '';
 
   function $(id) { return document.getElementById(id); }
 
@@ -10,15 +11,26 @@
   }
 
   function setPending(pending) {
-    ['googleBtn', 'signInBtn', 'signUpBtn'].forEach(function(id) {
+    ['googleBtn', 'signInBtn', 'signUpBtn', 'resetBtn'].forEach(function(id) {
       $(id).disabled = pending;
     });
     $('forgotLink').classList.toggle('disabled', pending);
+    $('resetBackLink').classList.toggle('disabled', pending);
+  }
+
+  function showReset(show) {
+    $('resetView').hidden = !show;
+    $('signInControls').hidden = show;
+    if (show) {
+      $('resetCode').value = '';
+      $('resetPassword').value = '';
+    }
   }
 
   function showAuth(message) {
     $('appView').hidden = true;
     $('authView').hidden = false;
+    showReset(false);
     setPending(false);
     if (message) {
       setMessage(message, true);
@@ -112,8 +124,29 @@
       var email = credentials().email;
       if (!email) { setMessage('Enter your email above first.', true); return; }
       run(function() { return SiteAuth.sendPasswordReset(email); }, function() {
-        setMessage('Password reset email sent. Check your inbox.', false);
+        resetEmail = email;
+        showReset(true);
+        setMessage('');
       });
+    });
+
+    $('resetBackLink').addEventListener('click', function(e) {
+      e.preventDefault();
+      if ($('resetBackLink').classList.contains('disabled')) return;
+      showReset(false);
+      setMessage('');
+    });
+
+    $('resetBtn').addEventListener('click', function() {
+      var code = $('resetCode').value.trim();
+      var pw = $('resetPassword').value;
+      if (!code || !pw) { setMessage('Enter the code and a new password.', true); return; }
+      if (pw.length < 6) { setMessage('Password must be at least 6 characters.', true); return; }
+      run(function() {
+        return SiteAuth.verifyRecoveryCode(resetEmail, code).then(function(session) {
+          return SiteAuth.updatePassword(pw).then(function() { return session; });
+        });
+      }, showApp);
     });
 
     [$('authEmail'), $('authPassword')].forEach(function(input) {

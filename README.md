@@ -5,7 +5,7 @@
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![Version](https://img.shields.io/badge/Version-1.2.0-6366f1)](manifest.json)
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
-[![Offline Ready](https://img.shields.io/badge/Zero%20CDN%20Deps-Offline%20Ready-success)](popup.html)
+[![No CDN Libraries](https://img.shields.io/badge/Libraries-Bundled%20(No%20CDN)-success)](popup.html)
 
 **Design Scanner** (manifest name: **Design System & Image Extractor**) is a self-contained Chrome extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. A free account is required to sign in; design extraction itself still runs locally in your browser.
 
@@ -227,7 +227,10 @@ Only a session token (access and refresh tokens) is stored in `chrome.storage.lo
 2. Go to **Authentication -> Providers** and enable **Email** and **Google**. For Google, create an OAuth client in Google Cloud and paste its client ID and secret; add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI in Google Cloud.
 3. Go to **Authentication -> URL Configuration** and add `https://agbfcbkocannfjgmibaanfhobpigikpe.chromiumapp.org/` to **Redirect URLs**.
 4. Copy the **Project URL** and **anon public key** into `config.js`.
-5. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
+5. Go to **Authentication -> Email Templates -> Reset Password** and include the code `{{ .Token }}` in the template body (for example "Your reset code is {{ .Token }}"). Users type this 6-digit code into the extension to set a new password.
+6. In **Authentication -> URL Configuration**, set **Site URL** to the landing page or another real page, so email-confirmation links do not land on `localhost:3000`.
+7. Publish the Google OAuth consent screen (set it to **In production**); otherwise only the listed test users can sign in with Google.
+8. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
 
 ---
 
@@ -242,6 +245,7 @@ Defined in [`manifest.json`](manifest.json):
 | `downloads` | Support saving exported files and archives |
 | `clipboardWrite` | Copy HEX colors, computed CSS blocks, and annotated screenshots to the clipboard |
 | `identity` | Run the Google sign-in flow (`chrome.identity.launchWebAuthFlow`) |
+| `storage` | Keep the sign-in session in `chrome.storage.local` |
 | `tabs` | Query the active tab and capture visible tab frames (`captureVisibleTab`) |
 | `<all_urls>` | Allow inspection, color picking, screenshot capture, and extraction across websites |
 

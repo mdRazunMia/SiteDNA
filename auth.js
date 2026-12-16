@@ -135,6 +135,18 @@ var SiteAuth = (function () {
     return api('/recover', { email: email }).then(function () { return true; });
   }
 
+  function verifyRecoveryCode(email, code) {
+    return api('/verify', { type: 'recovery', email: email, token: code })
+      .then(function (resp) { return saveSession(normalizeSession(resp, nowSec())); });
+  }
+
+  function updatePassword(newPassword) {
+    return getSession().then(function (session) {
+      if (!session) throw new Error('Please sign in again.');
+      return api('/user', { password: newPassword }, session.access_token, 'PUT');
+    }).then(function () { return true; });
+  }
+
   function signInWithGoogle() {
     return Promise.resolve().then(function () {
       requireConfigured();
@@ -160,11 +172,13 @@ var SiteAuth = (function () {
 
   function signOut() {
     return loadSession().then(function (session) {
-      var remote = session && isConfigured()
-        ? api('/logout', null, session.access_token).catch(function () {})
-        : Promise.resolve();
-      return remote.then(clearSession);
-    });
+      if (!session || !isConfigured()) return null;
+      // Refresh an expired token first so the server can revoke the refresh token.
+      var fresh = isExpired(session, nowSec()) ? getSession().catch(function () { return null; }) : Promise.resolve(session);
+      return fresh.then(function (s) {
+        return s ? api('/logout', null, s.access_token) : null;
+      }).catch(function () {});
+    }, function () {}).then(clearSession);
   }
 
   return {
@@ -176,6 +190,8 @@ var SiteAuth = (function () {
     signInWithPassword: signInWithPassword,
     signUp: signUp,
     sendPasswordReset: sendPasswordReset,
+    verifyRecoveryCode: verifyRecoveryCode,
+    updatePassword: updatePassword,
     signInWithGoogle: signInWithGoogle,
     signOut: signOut
   };

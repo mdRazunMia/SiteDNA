@@ -432,7 +432,7 @@ function showSignInRequired() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-  SiteAuth.getSession().then(function(session) {
+  Promise.resolve().then(function() { return SiteAuth.getSession(); }).then(function(session) {
     if (session) initEditor(); else showSignInRequired();
   }, function() {
     showSignInRequired();

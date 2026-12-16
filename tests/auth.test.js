@@ -121,3 +121,56 @@ test('signInWithGoogle rejects with friendly message when window is closed', asy
   };
   await assert.rejects(SiteAuth.signInWithGoogle(), { message: 'Google sign-in was cancelled.' });
 });
+
+test('verifyRecoveryCode posts recovery type and stores session', async function () {
+  var seen;
+  globalThis.fetch = function (url, opts) {
+    seen = { url: url, body: JSON.parse(opts.body), method: opts.method };
+    return jsonResponse(200, {
+      access_token: 'rec', refresh_token: 'rr', expires_in: 3600,
+      user: { id: 'u', email: 'e@x.com', user_metadata: {} }
+    });
+  };
+  var s = await SiteAuth.verifyRecoveryCode('e@x.com', '123456');
+  assert.ok(seen.url.indexOf('/auth/v1/verify') !== -1);
+  assert.strictEqual(seen.method, 'POST');
+  assert.deepStrictEqual(seen.body, { type: 'recovery', email: 'e@x.com', token: '123456' });
+  assert.strictEqual(s.access_token, 'rec');
+  assert.strictEqual(store.sitedna_session.access_token, 'rec');
+});
+
+test('updatePassword PUTs /auth/v1/user with stored bearer token', async function () {
+  store.sitedna_session = { access_token: 'tok', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u' } };
+  var seen;
+  globalThis.fetch = function (url, opts) {
+    seen = { url: url, opts: opts };
+    return jsonResponse(200, { id: 'u' });
+  };
+  var r = await SiteAuth.updatePassword('newpass1');
+  assert.strictEqual(r, true);
+  assert.ok(seen.url.indexOf('/auth/v1/user') !== -1);
+  assert.strictEqual(seen.opts.method, 'PUT');
+  assert.strictEqual(seen.opts.headers['Authorization'], 'Bearer tok');
+  assert.deepStrictEqual(JSON.parse(seen.opts.body), { password: 'newpass1' });
+});
+
+test('updatePassword rejects without a session', async function () {
+  await assert.rejects(SiteAuth.updatePassword('newpass1'), { message: 'Please sign in again.' });
+});
+
+test('signOut refreshes an expired session before logout and clears storage', async function () {
+  store.sitedna_session = { access_token: 'old', refresh_token: 'r', expires_at: 1, user: { id: 'u' } };
+  var calls = [];
+  globalThis.fetch = function (url, opts) {
+    calls.push({ url: url, auth: opts.headers['Authorization'] });
+    if (url.indexOf('grant_type=refresh_token') !== -1) {
+      return jsonResponse(200, { access_token: 'new', refresh_token: 'r2', expires_in: 3600, user: { id: 'u' } });
+    }
+    return jsonResponse(204, {});
+  };
+  await SiteAuth.signOut();
+  assert.ok(calls[0].url.indexOf('grant_type=refresh_token') !== -1);
+  assert.ok(calls[1].url.indexOf('/logout') !== -1);
+  assert.strictEqual(calls[1].auth, 'Bearer new');
+  assert.ok(!('sitedna_session' in store));
+});
