@@ -30,8 +30,58 @@ function initApp() {
       btn.classList.add('active');
       document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
       document.getElementById(btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'design') showDesignOverview();
+      if (mainEl) mainEl.scrollTop = 0;
     });
   });
+
+  // Design overview cards <-> detail views
+  var mainEl = document.querySelector('.main');
+  var dsOverview = document.getElementById('dsOverview');
+  var dsDetail = document.getElementById('dsDetail');
+
+  function showDesignOverview() {
+    if (dsOverview) dsOverview.hidden = false;
+    if (dsDetail) dsDetail.hidden = true;
+  }
+
+  function showDesignDetail(key) {
+    if (!dsOverview || !dsDetail) return;
+    dsDetail.querySelectorAll('.ds-section[data-section]').forEach(function(section) {
+      section.hidden = section.dataset.section !== key;
+    });
+    dsOverview.hidden = true;
+    dsDetail.hidden = false;
+    if (mainEl) mainEl.scrollTop = 0;
+  }
+
+  document.querySelectorAll('.token-card[data-detail]').forEach(function(card) {
+    card.addEventListener('click', function() { showDesignDetail(card.dataset.detail); });
+  });
+  var dsBackBtn = document.getElementById('dsBack');
+  if (dsBackBtn) {
+    dsBackBtn.addEventListener('click', function() {
+      showDesignOverview();
+      if (mainEl) mainEl.scrollTop = 0;
+    });
+  }
+
+  // Hostname chip in the top bar
+  function updatePageHost(url) {
+    var chip = document.getElementById('pageHost');
+    if (!chip) return;
+    var label = chip.querySelector('.chip-label');
+    var host = PopupCards.hostnameOf(url);
+    if (label) label.textContent = host; else chip.textContent = host;
+    chip.title = host === 'No page' ? 'No page to open' : 'Open ' + host + ' in a new tab';
+    if (/^https?:\/\//i.test(url || '') && host !== 'No page') {
+      chip.href = url;
+      chip.classList.remove('chip-disabled');
+    } else {
+      chip.removeAttribute('href');
+      chip.classList.add('chip-disabled');
+    }
+  }
 
   function sendToTab(tab, msg, callback, retries) {
     retries = retries || 2;
@@ -120,6 +170,7 @@ function initApp() {
     const tab = tabs[0];
     pageUrl = tab.url || '';
     pageTitle = tab.title || '';
+    updatePageHost(pageUrl);
 
     ensureContentScript(tab, function() {
       // 1. Design System
@@ -864,6 +915,147 @@ function initApp() {
         });
       } else {
         radiusContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No border radius found.</p>';
+      }
+    }
+
+    renderCards(data);
+  }
+
+  // Compact previews on the Design overview cards. DOM nodes and textContent only:
+  // every value here comes from the scanned page.
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function moreChip(more) {
+    return el('span', 'pv-chip pv-more', '+' + more);
+  }
+
+  function emptyLine() {
+    return el('span', 'pv-empty', 'None found');
+  }
+
+  function renderCards(data) {
+    if (!data) data = getEmptyDesignSystem();
+    var box, list, i;
+
+    // Colors: up to 6 swatches, then +N
+    box = document.getElementById('pvColors');
+    if (box) {
+      box.textContent = '';
+      list = PopupCards.previewList(data.colors || [], 6);
+      if (!list.shown.length) {
+        box.appendChild(emptyLine());
+      } else {
+        var row = el('span', 'pv-row pv-row-swatches');
+        list.shown.forEach(function(item) {
+          var sw = el('span', 'pv-swatch');
+          sw.style.backgroundColor = item && item.value ? item.value : '';
+          sw.title = item && item.value ? toHex(item.value) : '';
+          row.appendChild(sw);
+        });
+        if (list.more > 0) row.appendChild(moreChip(list.more));
+        box.appendChild(row);
+      }
+    }
+
+    // Typography: big Aa in the first style's family, pangram, tag/size/weight chips
+    box = document.getElementById('pvTypography');
+    if (box) {
+      box.textContent = '';
+      var styles = data.typography || [];
+      if (!styles.length) {
+        box.appendChild(emptyLine());
+      } else {
+        var first = styles[0] || {};
+        var wrap = el('span', 'pv-type');
+        var big = el('span', 'pv-type-aa', 'Aa');
+        if (first.fontFamily) big.style.fontFamily = first.fontFamily;
+        wrap.appendChild(big);
+        var side = el('span', 'pv-type-side');
+        side.appendChild(el('span', 'pv-pangram', 'The quick brown fox jumps over the lazy dog.'));
+        var chips = el('span', 'pv-row pv-row-tight');
+        [first.tag ? String(first.tag).toUpperCase() : '', first.fontSize, first.fontWeight].forEach(function(v) {
+          if (v) chips.appendChild(el('span', 'pv-chip', v));
+        });
+        if (chips.childNodes.length) side.appendChild(chips);
+        wrap.appendChild(side);
+        box.appendChild(wrap);
+      }
+    }
+
+    // Fonts: Aa tile and the first 4 names
+    box = document.getElementById('pvFonts');
+    if (box) {
+      box.textContent = '';
+      list = PopupCards.previewList(data.fonts || [], 4);
+      if (!list.shown.length) {
+        box.appendChild(emptyLine());
+      } else {
+        var fontWrap = el('span', 'pv-fonts');
+        var tile = el('span', 'pv-font-tile', 'Aa');
+        tile.style.fontFamily = String(list.shown[0]);
+        fontWrap.appendChild(tile);
+        var names = el('span', 'pv-font-names', list.shown.join(', '));
+        names.title = (data.fonts || []).join(', ');
+        fontWrap.appendChild(names);
+        box.appendChild(fontWrap);
+      }
+    }
+
+    // Spacing: up to 4 chips, then +N
+    box = document.getElementById('pvSpacing');
+    if (box) {
+      box.textContent = '';
+      list = PopupCards.previewList(data.spacing || [], 4);
+      if (!list.shown.length) {
+        box.appendChild(emptyLine());
+      } else {
+        var spRow = el('span', 'pv-row');
+        for (i = 0; i < list.shown.length; i++) spRow.appendChild(el('span', 'pv-chip', list.shown[i]));
+        if (list.more > 0) spRow.appendChild(moreChip(list.more));
+        box.appendChild(spRow);
+      }
+    }
+
+    // Shadows: up to 3 boxes
+    box = document.getElementById('pvShadows');
+    if (box) {
+      box.textContent = '';
+      list = PopupCards.previewList(data.shadows || [], 3);
+      if (!list.shown.length) {
+        box.appendChild(emptyLine());
+      } else {
+        var shRow = el('span', 'pv-row pv-row-spread');
+        list.shown.forEach(function(s) {
+          var b = el('span', 'pv-shadow');
+          b.style.boxShadow = String(s);
+          b.title = String(s);
+          shRow.appendChild(b);
+        });
+        box.appendChild(shRow);
+      }
+    }
+
+    // Radius: up to 4 outlined boxes
+    box = document.getElementById('pvRadius');
+    if (box) {
+      box.textContent = '';
+      list = PopupCards.previewList(data.radius || [], 4);
+      if (!list.shown.length) {
+        box.appendChild(emptyLine());
+      } else {
+        var rRow = el('span', 'pv-row pv-row-spread');
+        list.shown.forEach(function(r) {
+          var b = el('span', 'pv-radius');
+          b.style.borderRadius = String(r);
+          b.title = String(r);
+          rRow.appendChild(b);
+        });
+        box.appendChild(rRow);
       }
     }
   }
