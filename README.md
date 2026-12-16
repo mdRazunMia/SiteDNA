@@ -21,7 +21,8 @@
   - [4. Screenshot Annotation Editor (`editor.html`)](#4-screenshot-annotation-editor-editorhtml)
   - [5. Live CSS Inspector (`Inspect` Tab)](#5-live-css-inspector-inspect-tab)
   - [6. Asset Extraction & Bulk ZIP Export (`Assets` Tab)](#6-asset-extraction--bulk-zip-export-assets-tab)
-  - [7. Tech Stack Detection Engine (`content.js` API)](#7-tech-stack-detection-engine-contentjs-api)
+  - [7. Tech Stack Detection (`Tech Stack` Tab)](#7-tech-stack-detection-tech-stack-tab)
+  - [8. Script Explorer (`JS Inspector` Tab)](#8-script-explorer-js-inspector-tab)
 - [Keyboard Shortcuts & Controls](#keyboard-shortcuts--controls)
 - [Installation](#installation)
 - [Account & Sign-in](#account--sign-in)
@@ -43,11 +44,12 @@
 | **Screenshot Editor** | Annotate captures with text, arrows, shapes, highlights, freehand pen, and blur | Undo/Clear, change format, download file, or copy to clipboard |
 | **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
 | **Assets** | Discovers `<img>`, CSS `background-image`, and inline `<svg>` elements | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
-| **Tech Detection** | Content-script analyzer for frameworks, CMS, CSS libraries, analytics, CDNs, and widgets | Exposed via `extractTechnologies` runtime message in `content.js` |
+| **Tech Stack** | Detects frameworks, CMS, UI/CSS libraries, JS libraries, analytics, chat, monitoring, CDNs, fonts, and widgets, with versions where the page exposes them | Grouped cards with Confirmed / Likely tags; copy the list as text |
+| **JS Inspector** | Lists every external, inline, and injected script with host, size, and async/defer/module flags | Filter by first-party / third-party / inline, read any script's code, copy or download it, or get `scripts-<host>.zip` |
 
 ### Popup layout
 
-The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the five tabs (Design, Colors, Capture, Inspect, Assets), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
+The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the seven tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
 
 The **Design** tab opens on a **Design Tokens** overview with six cards (Color Palette, Typography, Font Families, Spacing Scale, Shadows & Effects, Border Radius), each showing a preview and a count. Clicking a card opens its full list; click any item to copy it, and use **← Back** to return to the overview.
 
@@ -179,18 +181,26 @@ Automatically discovers up to **200** unique visual assets on the active page fr
 
 ---
 
-### 7. Tech Stack Detection Engine (`content.js` API)
+### 7. Tech Stack Detection (`Tech Stack` Tab)
 
-`content.js` includes a built-in technology fingerprinting module (`extractTechnologies()`) accessible via the `{ action: 'extractTechnologies' }` message handler. It analyzes `<script src>` URLs, `<link rel="stylesheet">` URLs, `<meta>` tags (such as `generator` and Open Graph / Twitter tags), HTML DOM signatures, CSS utility class patterns, and global JavaScript variables across categories including:
+The first time the tab opens, the popup runs `PageScan.collectPageSignals()` (in `page-scan.js`) inside the page's own JavaScript context (`chrome.scripting.executeScript` with `world: 'MAIN'`). Running there lets it read page globals such as `React.version`, `jQuery.fn.jquery`, `Vue.version`, or `google_tag_manager`, so most results come with a version number. It also gathers script, stylesheet, and iframe URLs, the `<meta name="generator">` tag, DOM markers (`#__next`, `[ng-version]`, `astro-island`, …), and class-name statistics. Nothing on the page is changed.
 
-- **Frameworks**: React, Vue.js, Angular, AngularJS, Svelte, Preact, Next.js, Nuxt.js, Gatsby, Astro, Hugo, Jekyll
-- **CSS & UI Frameworks**: Tailwind CSS, Bootstrap, Bulma, Foundation, Materialize, Semantic UI, Material Design, Windi CSS, UnoCSS, Styled Components, Emotion, Animate.css, Normalize.css, Tachyons, Pure.css, Spectre.css, Skeleton
-- **JavaScript Libraries**: jQuery, Lodash, Axios, GSAP, Three.js, D3.js, Chart.js, Moment.js, Day.js, Swiper, Select2
-- **CMS & Ecommerce**: WordPress, Shopify, Webflow, Wix, Squarespace, Drupal, Joomla, Ghost, HubSpot, BigCommerce, Magento, Stripe, PayPal
-- **Analytics & Support Widgets**: Google Analytics, Google Tag Manager, Hotjar, Mixpanel, Segment, Amplitude, Plausible, Fathom, Matomo, Microsoft Clarity, Facebook/Twitter/LinkedIn/Pinterest/TikTok pixels, Intercom, Crisp, Tawk.to, Zendesk, Freshchat, LiveChat, New Relic
-- **CDNs, Fonts & Embeds**: Cloudflare, Amazon CloudFront, Fastly, Akamai, jsDelivr, unpkg, cdnjs, Google APIs, Vercel, Netlify, Firebase, Google Fonts, Adobe Fonts, Font Awesome, Google Maps, YouTube, Vimeo, Algolia, Sentry, Webpack, reCAPTCHA, hCaptcha
+`PageScan.detectTech()` then matches those signals against 124 rules, grouped as Frameworks, CMS, Ecommerce & Payments, UI & CSS, JavaScript Libraries, Analytics, Marketing & Chat, Monitoring, CDN & Hosting, Fonts, Widgets, and Developer Tools. URL rules match specific file names and hosts, not loose words, so a file called `segment-tree.js` is not reported as Segment.
 
-> **Note:** `extractTechnologies` is currently implemented in `content.js` as a messaging API and does not yet have a dedicated tab in `popup.html`.
+- **Confirmed**: found in the page's code, resources, or markup.
+- **Likely**: a guess from class names only (Tailwind CSS, Bootstrap).
+- **Copy list** copies a plain-text list grouped by category. **Rescan** reads the page again (useful after it finishes loading or after you interact with it).
+
+### 8. Script Explorer (`JS Inspector` Tab)
+
+Uses the same page scan to list every executable `<script>` (external and inline, including `type="module"`) plus scripts that were loaded and then removed (taken from Resource Timing, tagged **injected**). JSON data blocks such as `application/ld+json` are skipped.
+
+- **Summary**: script count, total size, third-party count, inline count. Sizes come from Resource Timing, or from fetching the file when the server hides them; a trailing `+` means some sizes are still loading or unavailable.
+- **Filters**: All, First-party, Third-party (a different site from the page, e.g. `googletagmanager.com` on `example.com`), Inline.
+- **Viewer**: click a row to read its code (the first 300,000 characters are shown; **Copy** and **Download** get the full file).
+- **Download ZIP**: saves `scripts-<host>.zip` with numbered files, an `_index.txt` mapping each file to its URL, and `_failed.txt` listing scripts the server refused to send.
+
+Scripts are fetched from the popup without cookies, so files that need a login show "Could not load this script".
 
 ---
 
@@ -263,15 +273,17 @@ Defined in [`manifest.json`](manifest.json):
 design-system-extractor/
 ├── manifest.json          # Chrome Extension Manifest V3 configuration & permissions
 ├── background.js          # Service worker: editor window management, viewport/segment capture, OffscreenCanvas crop & stitch
-├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay, tech detection
-├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets tabs)
+├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay
+├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
 ├── popup-cards.js         # Pure helpers for the Design tab token cards (preview slicing, hostname chip text)
+├── page-scan.js           # Page scanner (runs in the page) + tech-detection rules and script-list helpers
+├── popup-devtools.js      # Tech Stack and JS Inspector tab controller
 ├── styles.css             # Popup stylesheet
 ├── config.js              # Supabase URL + anon key (fill in before use)
 ├── auth.js                # SiteAuth: Supabase Auth REST client and session storage
 ├── popup-auth.js          # Popup sign-in view and gate
-├── tests/                 # Node tests for auth, manifest, and popup-card helpers (`node --test`)
+├── tests/                 # Node tests for auth, manifest, popup-card and page-scan helpers (`node --test`)
 ├── editor.html            # Standalone Screenshot Editor window layout
 ├── editor.js              # Canvas annotation tools (Text, Arrow, Rect, Oval, Highlight, Pen, Blur), undo stack, export & clipboard
 ├── editor.css             # Screenshot Editor dark theme stylesheet
