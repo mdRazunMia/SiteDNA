@@ -37,13 +37,19 @@
 
 | Tab / Module | Capabilities | Output / Actions |
 |---|---|---|
-| **Design** | Extracts colors, typography, font families, spacing scale, shadows, and border radii | Click-to-copy tokens; export full report as `design-system.md` |
+| **Design** | Extracts colors, typography, font families, spacing scale, shadows, and border radii | Overview cards open full click-to-copy lists; export full report as `design-system.md` |
 | **Colors** | Viewport pixel eyedropper with 11×11 zoomed magnifier and scroll re-sync | Auto-copy HEX on click; view HEX/RGB & recent pick history |
 | **Capture** | Visible viewport, full-page scroll & stitch, or resizable custom region | Opens directly in the built-in Screenshot Editor (`PNG`, `JPG`, `WebP`, `SVG`) |
 | **Screenshot Editor** | Annotate captures with text, arrows, shapes, highlights, freehand pen, and blur | Undo/Clear, change format, download file, or copy to clipboard |
 | **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
 | **Assets** | Discovers `<img>`, CSS `background-image`, and inline `<svg>` elements | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
 | **Tech Detection** | Content-script analyzer for frameworks, CMS, CSS libraries, analytics, CDNs, and widgets | Exposed via `extractTechnologies` runtime message in `content.js` |
+
+### Popup layout
+
+The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the five tabs (Design, Colors, Capture, Inspect, Assets), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
+
+The **Design** tab opens on a **Design Tokens** overview with six cards (Color Palette, Typography, Font Families, Spacing Scale, Shadows & Effects, Border Radius), each showing a preview and a count. Clicking a card opens its full list; click any item to copy it, and use **← Back** to return to the overview.
 
 ---
 
@@ -70,7 +76,7 @@ When the popup opens on any `http://`, `https://`, or `file://` page, `content.j
   - Captures non-`0px` `borderRadius` values with visual corner-radius previews.
 
 #### Markdown Export (`Export .md`)
-Clicking **Export .md** in the popup header generates and downloads `design-system.md`, including:
+Clicking **Export .md** in the Design Tokens header generates and downloads `design-system.md`, including:
 - Source page title, URL, and extraction timestamp
 - Formatted Markdown tables for **Color Palette**, **Typography**, and **Spacing Scale** (`spacing-1`, `spacing-2`, ...)
 - Bullet lists for **Font Families** and **Border Radius**
@@ -258,13 +264,14 @@ design-system-extractor/
 ├── manifest.json          # Chrome Extension Manifest V3 configuration & permissions
 ├── background.js          # Service worker: editor window management, viewport/segment capture, OffscreenCanvas crop & stitch
 ├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay, tech detection
-├── popup.html             # 5-tab extension popup UI (Design, Colors, Capture, Inspect, Assets)
+├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
+├── popup-cards.js         # Pure helpers for the Design tab token cards (preview slicing, hostname chip text)
 ├── styles.css             # Popup stylesheet
 ├── config.js              # Supabase URL + anon key (fill in before use)
 ├── auth.js                # SiteAuth: Supabase Auth REST client and session storage
 ├── popup-auth.js          # Popup sign-in view and gate
-├── tests/                 # Node tests for auth helpers (`node --test`)
+├── tests/                 # Node tests for auth, manifest, and popup-card helpers (`node --test`)
 ├── editor.html            # Standalone Screenshot Editor window layout
 ├── editor.js              # Canvas annotation tools (Text, Arrow, Rect, Oval, Highlight, Pen, Blur), undo stack, export & clipboard
 ├── editor.css             # Screenshot Editor dark theme stylesheet
