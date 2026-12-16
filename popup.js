@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function() {
+function initApp() {
   const tabBtns = document.querySelectorAll('.tab-btn');
   const downloadBtn = document.getElementById('downloadAll');
   const downloadDSBtn = document.getElementById('downloadDesignSystem');
@@ -1069,4 +1069,4 @@ document.addEventListener('DOMContentLoaded', function() {
   function getEmptyDesignSystem() {
     return { colors: [], fonts: [], typography: [], spacing: [], shadows: [], radius: [] };
   }
-});
+}
