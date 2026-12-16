@@ -69,6 +69,14 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
           <span>Assets</span>
         </button>
+        <button type="button" class="tab-btn nav-item" data-tab="techstack">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          <span>Tech Stack</span>
+        </button>
+        <button type="button" class="tab-btn nav-item" data-tab="jsinspector">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>JS Inspector</span>
+        </button>
       </nav>
 
       <div class="sidebar-account">
@@ -344,11 +352,79 @@
         </div>
       </div>
 
+      <div id="techstack" class="tab-content">
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1>Tech Stack</h1>
+            <p class="page-sub">Frameworks, libraries and services this page is built with.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="techRescan" class="btn-ghost" title="Scan the page again">Rescan</button>
+            <button type="button" id="copyTech" class="btn-download" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy list
+            </button>
+          </div>
+        </div>
+        <p id="techSummary" class="scan-summary">Open this tab to scan the page.</p>
+        <div id="techGroups" class="tech-groups"></div>
+        <p class="scan-note">“Likely” means a guess from class names, not from the page’s code.</p>
+      </div>
+
+      <div id="jsinspector" class="tab-content">
+        <div id="jsListView">
+          <div class="page-head">
+            <div class="page-head-text">
+              <h1>JS Inspector</h1>
+              <p class="page-sub">Every script this page loads. Click one to read its code.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" id="jsRescan" class="btn-ghost" title="Scan the page again">Rescan</button>
+              <button type="button" id="jsZip" class="btn-download" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download ZIP
+              </button>
+            </div>
+          </div>
+          <div class="js-stats">
+            <div class="js-stat"><span class="js-stat-value" id="jsTotal">–</span><span class="js-stat-label">Scripts</span></div>
+            <div class="js-stat"><span class="js-stat-value" id="jsSize">–</span><span class="js-stat-label">Total size</span></div>
+            <div class="js-stat"><span class="js-stat-value" id="jsThird">–</span><span class="js-stat-label">Third-party</span></div>
+            <div class="js-stat"><span class="js-stat-value" id="jsInline">–</span><span class="js-stat-label">Inline</span></div>
+          </div>
+          <div class="js-filters" role="group" aria-label="Filter scripts">
+            <button type="button" class="js-filter active" data-filter="all">All</button>
+            <button type="button" class="js-filter" data-filter="first">First-party</button>
+            <button type="button" class="js-filter" data-filter="third">Third-party</button>
+            <button type="button" class="js-filter" data-filter="inline">Inline</button>
+          </div>
+          <div id="jsList" class="js-list"></div>
+        </div>
+
+        <div id="jsViewer" class="js-viewer" hidden>
+          <button type="button" class="back-link" id="jsBack">&larr; Back</button>
+          <div class="js-viewer-head">
+            <div class="js-viewer-title">
+              <h2 id="jsViewerName"></h2>
+              <a id="jsViewerHost" class="js-viewer-host" target="_blank" rel="noopener"></a>
+            </div>
+            <div class="head-actions">
+              <button type="button" id="jsCopy" class="btn-ghost">Copy</button>
+              <button type="button" id="jsDownload" class="btn-ghost">Download</button>
+            </div>
+          </div>
+          <p id="jsViewerNote" class="scan-note" hidden></p>
+          <pre id="jsCode" class="js-code"></pre>
+        </div>
+      </div>
+
       <div id="status" class="status" role="status"></div>
     </main>
   </div>
 
   <script src="popup-cards.js"></script>
+  <script src="page-scan.js"></script>
+  <script src="popup-devtools.js"></script>
   <script src="popup.js"></script>
   <script src="popup-auth.js"></script>
 </body>

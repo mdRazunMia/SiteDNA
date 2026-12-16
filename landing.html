@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Design Scanner — Extract, Inspect & Capture Any Website</title>
-  <meta name="description" content="Chrome extension that extracts design tokens, picks colors, captures screenshots, inspects CSS, and downloads assets from any website.">
+  <meta name="description" content="Chrome extension that extracts design tokens, picks colors, captures screenshots, inspects CSS, detects the tech stack, explores JavaScript, and downloads assets from any website.">
   <link rel="icon" href="icon128.png">
   <style>
     :root {
@@ -317,13 +317,14 @@
     }
     .popover-tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(7, 1fr);
       border-bottom: 1px solid #e2e8f0;
     }
     .popover-tabs span {
       min-height: 28px;
       border-right: 1px solid #f1f5f9;
-      font-size: 9px;
+      font-size: 8px;
+      white-space: nowrap;
       display: flex; align-items: center; justify-content: center;
       color: #94a3b8;
       font-weight: 600;
@@ -416,7 +417,7 @@
     .features { background: #fff; }
     .feature-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 20px;
     }
     .feature {
@@ -790,7 +791,7 @@
         <div class="hero-copy">
           <div class="badge">Manifest V3 Chrome Extension</div>
           <h1>Extract, Inspect & <span class="highlight">Capture</span> Any Website</h1>
-          <p>The ultimate browser toolkit for designers and developers. Instantly pull design tokens, pick colors with a pixel-perfect eyedropper, capture screenshots, inspect CSS, and download every asset — all from one popup.</p>
+          <p>The ultimate browser toolkit for designers and developers. Instantly pull design tokens, pick colors with a pixel-perfect eyedropper, capture screenshots, inspect CSS and JavaScript, detect the tech stack, and download every asset — all from one popup.</p>
           <div class="hero-actions">
             <a class="button download" href="https://drive.google.com/uc?export=download&id=1DA4zsHVszyGu9WCzq5qQGGju0WcklnAU" target="_blank" rel="noopener">Download</a>
             <a class="button" href="#install">Install Free</a>
@@ -835,6 +836,8 @@
                   <span>Capture</span>
                   <span>Inspect</span>
                   <span>Assets</span>
+                  <span>Stack</span>
+                  <span>JS</span>
                 </div>
                 <div class="token-panel">
                   <div class="token-title">
@@ -864,7 +867,7 @@
       <div class="section-inner">
         <div class="section-header">
           <div class="section-label">Features</div>
-          <h2>One popup. Six superpowers.</h2>
+          <h2>One popup. Eight superpowers.</h2>
           <p>Everything you need to audit, replicate, or document any website's design — without switching tools.</p>
         </div>
         <div class="feature-grid">
@@ -875,8 +878,8 @@
           </article>
           <article class="feature">
             <div class="feature-icon">🔍</div>
-            <h3>Tech Detection</h3>
-            <p>Identifies frameworks, CMS platforms, analytics, CDNs, and UI libraries running behind the scenes.</p>
+            <h3>Tech Stack</h3>
+            <p>Detects 120+ frameworks, CMS platforms, libraries, analytics, and CDNs, with version numbers when the page exposes them.</p>
           </article>
           <article class="feature">
             <div class="feature-icon">🎯</div>
@@ -897,6 +900,16 @@
             <div class="feature-icon">📦</div>
             <h3>Asset Export</h3>
             <p>Grab all images, CSS backgrounds, and inline SVGs. Download individually or bundled as a ZIP archive.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">⚙️</div>
+            <h3>JS Inspector</h3>
+            <p>See every script a page loads: size, host, first- or third-party. Read the code, copy it, or download all as a ZIP.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">✏️</div>
+            <h3>Screenshot Editor</h3>
+            <p>Annotate captures with text, arrows, shapes, highlights, freehand pen, and blur before you download or copy.</p>
           </article>
         </div>
       </div>
@@ -953,6 +966,26 @@
               <span class="showcase-chip">border-radius: 8px</span>
             </div>
           </div>
+          <div class="showcase-card">
+            <h3><span class="icon">🔍</span> Tech Stack</h3>
+            <p>Reads the page's own code to find frameworks, CMS, analytics, and libraries, with versions. Each result is tagged Confirmed or Likely, and the list copies as text.</p>
+            <div class="showcase-visual">
+              <span class="showcase-chip">React 18.2.0</span>
+              <span class="showcase-chip">Next.js</span>
+              <span class="showcase-chip">Tailwind CSS</span>
+              <span class="showcase-chip">Google Analytics</span>
+            </div>
+          </div>
+          <div class="showcase-card">
+            <h3><span class="icon">⚙️</span> JS Inspector</h3>
+            <p>Lists every external, inline, and injected script with size and async/defer flags. Filter by first- or third-party, open any script to read its code, or grab them all as a ZIP.</p>
+            <div class="showcase-visual">
+              <span class="showcase-chip">23 scripts</span>
+              <span class="showcase-chip">412 KB</span>
+              <span class="showcase-chip">9 third-party</span>
+              <span class="showcase-chip">scripts.zip</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -979,12 +1012,12 @@
           <article class="step-card">
             <div class="step-num">3</div>
             <h3>Inspect & capture</h3>
-            <p>Use the eyedropper, element inspector, and screenshot tools for precise evidence.</p>
+            <p>Use the eyedropper, element inspector, script explorer, and screenshot tools for precise evidence.</p>
           </article>
           <article class="step-card">
             <div class="step-num">4</div>
             <h3>Export everything</h3>
-            <p>Download Markdown docs, screenshots, image ZIPs, or copy CSS directly to clipboard.</p>
+            <p>Download Markdown docs, screenshots, image and script ZIPs, or copy CSS and tech lists to the clipboard.</p>
           </article>
         </div>
       </div>
@@ -1035,6 +1068,7 @@
 
 <span class="code-comment">## Assets Exported</span>
 - <span class="code-string">images.zip</span> (<span class="code-number">24</span> images)
+- <span class="code-string">scripts-example.com.zip</span> (<span class="code-number">23</span> scripts)
 - <span class="code-string">screenshot.png</span> (<span class="code-number">1920</span>×<span class="code-number">1080</span>)</code></pre>
         </div>
       </div>

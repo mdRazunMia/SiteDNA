@@ -37,6 +37,8 @@ function initApp() {
     });
   }
 
+  if (typeof PopupDevtools !== 'undefined') PopupDevtools.init({ showStatus: showStatus });
+
   // Tab switching
   tabBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
@@ -45,6 +47,7 @@ function initApp() {
       document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
       document.getElementById(btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'design') showDesignOverview();
+      if (typeof PopupDevtools !== 'undefined') PopupDevtools.show(btn.dataset.tab);
       if (mainEl) mainEl.scrollTop = 0;
     });
   });
