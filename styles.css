@@ -28,6 +28,7 @@ body {
   font-weight: 700;
   color: #0f172a;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .btn-download {
@@ -42,6 +43,7 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.2s;
 }
 
@@ -1118,18 +1120,25 @@ body {
 .auth-message.error { color: #b91c1c; }
 .auth-message.info { color: #15803d; }
 
-/* Header user badge */
-.header-right {
+/* Account bar */
+.account-bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  min-width: 0;
+  min-height: 28px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 8px;
+  font-size: 12px;
+  color: #475569;
 }
 
 .user-badge {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -1152,16 +1161,17 @@ body {
 }
 
 .user-email {
-  max-width: 90px;
-  font-size: 11px;
-  color: #475569;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .btn-signout {
-  padding: 5px 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 4px 8px;
   background: #fff;
   color: #475569;
   border: 1px solid #cbd5e1;
