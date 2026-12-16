@@ -1,0 +1,97 @@
+var test = require('node:test');
+var assert = require('node:assert');
+
+var store = {};
+globalThis.chrome = {
+  storage: {
+    local: {
+      get: function (key) {
+        var out = {};
+        if (key in store) out[key] = store[key];
+        return Promise.resolve(out);
+      },
+      set: function (obj) { Object.assign(store, obj); return Promise.resolve(); },
+      remove: function (key) { delete store[key]; return Promise.resolve(); }
+    }
+  }
+};
+globalThis.SITEDNA_CONFIG = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_ANON_KEY: 'anon' };
+
+var SiteAuth = require('../auth.js');
+
+function jsonResponse(status, body) {
+  return Promise.resolve({
+    ok: status >= 200 && status < 300,
+    status: status,
+    json: function () { return Promise.resolve(body); }
+  });
+}
+
+test.beforeEach(function () {
+  store = {};
+  globalThis.SITEDNA_CONFIG = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_ANON_KEY: 'anon' };
+});
+
+test('parseAuthRedirect reads fragment tokens', function () {
+  var r = SiteAuth.parseAuthRedirect('https://x.chromiumapp.org/#access_token=a&refresh_token=r&expires_at=100&expires_in=3600');
+  assert.strictEqual(r.access_token, 'a');
+  assert.strictEqual(r.refresh_token, 'r');
+  assert.strictEqual(r.expires_at, 100);
+});
+
+test('parseAuthRedirect reads error_description from query', function () {
+  var r = SiteAuth.parseAuthRedirect('https://x.chromiumapp.org/?error=access_denied&error_description=Denied');
+  assert.strictEqual(r.error, 'Denied');
+});
+
+test('isExpired', function () {
+  assert.strictEqual(SiteAuth.isExpired({ expires_at: 1000 }, 950), true);
+  assert.strictEqual(SiteAuth.isExpired({ expires_at: 1000 }, 900), false);
+  assert.strictEqual(SiteAuth.isExpired(null, 0), true);
+});
+
+test('normalizeSession computes expires_at and maps user', function () {
+  var s = SiteAuth.normalizeSession({
+    access_token: 'a', refresh_token: 'r', expires_in: 3600,
+    user: { id: 'u', email: 'e@x.com', user_metadata: { avatar_url: 'p', full_name: 'N' } }
+  }, 10);
+  assert.strictEqual(s.expires_at, 3610);
+  assert.strictEqual(s.user.avatar_url, 'p');
+  assert.strictEqual(s.user.name, 'N');
+  assert.strictEqual(s.user.email, 'e@x.com');
+});
+
+test('getSession clears storage when refresh fails', async function () {
+  store.sitedna_session = { access_token: 'old', refresh_token: 'r', expires_at: 1, user: { id: 'u' } };
+  globalThis.fetch = function () { return jsonResponse(400, { error_description: 'bad refresh' }); };
+  var s = await SiteAuth.getSession();
+  assert.strictEqual(s, null);
+  assert.ok(!('sitedna_session' in store));
+});
+
+test('getSession refreshes expired session and stores it', async function () {
+  store.sitedna_session = { access_token: 'old', refresh_token: 'r', expires_at: 1, user: { id: 'u' } };
+  globalThis.fetch = function (url) {
+    assert.ok(url.indexOf('/auth/v1/token?grant_type=refresh_token') !== -1);
+    return jsonResponse(200, {
+      access_token: 'new', refresh_token: 'r2', expires_in: 3600,
+      user: { id: 'u', email: 'e@x.com', user_metadata: {} }
+    });
+  };
+  var s = await SiteAuth.getSession();
+  assert.strictEqual(s.access_token, 'new');
+  assert.strictEqual(store.sitedna_session.refresh_token, 'r2');
+});
+
+test('signUp without access_token needs confirmation', async function () {
+  globalThis.fetch = function () { return jsonResponse(200, { id: 'u', email: 'e@x.com' }); };
+  var r = await SiteAuth.signUp('e@x.com', 'pw123456');
+  assert.strictEqual(r.session, null);
+  assert.strictEqual(r.needsConfirmation, true);
+  assert.ok(!('sitedna_session' in store));
+});
+
+test('isConfigured false with placeholders', function () {
+  globalThis.SITEDNA_CONFIG = { SUPABASE_URL: 'YOUR_SUPABASE_URL', SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY' };
+  assert.strictEqual(SiteAuth.isConfigured(), false);
+});
