@@ -71,6 +71,23 @@ function initRecorder() {
     downloadId: null
   };
 
+  // Hide the recorder while recording (so its timer isn't in the video) and bring it back after
+  function setOwnWindowState(windowState) {
+    return new Promise(function(resolve) {
+      if (!chrome.windows || !chrome.windows.getCurrent) { resolve(); return; }
+      chrome.windows.getCurrent(function(win) {
+        if (chrome.runtime.lastError || !win) { resolve(); return; }
+        var update = windowState === 'minimized'
+          ? { state: 'minimized' }
+          : { state: 'normal', focused: true, drawAttention: true };
+        chrome.windows.update(win.id, update, function() {
+          void chrome.runtime.lastError;
+          resolve();
+        });
+      });
+    });
+  }
+
   function show(view) {
     [setupView, recordingView, doneView].forEach(function(v) { v.hidden = v !== view; });
   }
@@ -181,6 +198,18 @@ function initRecorder() {
     // Chrome's "Stop sharing" button ends the video track: treat it as Stop
     display.getVideoTracks()[0].addEventListener('ended', stop);
 
+    // Minimize this window first so it doesn't appear in the recording, then start
+    show(recordingView);
+    await setOwnWindowState('minimized');
+    await new Promise(function(r) { setTimeout(r, 350); }); // let the minimize animation finish
+    if (display.getVideoTracks()[0].readyState === 'ended') {
+      // Sharing was stopped during the delay
+      stopTracks();
+      state.recorder = null;
+      show(setupView);
+      setOwnWindowState('normal');
+      return;
+    }
     recorder.start(1000); // collect data every second so nothing is lost on a crash
     state.startedAt = Date.now();
     state.pausedTotal = 0;
@@ -234,10 +263,13 @@ function initRecorder() {
     state.recorder = null;
 
     if (!state.chunks.length) {
+      setOwnWindowState('normal');
       showError('Nothing was recorded.');
       show(setupView);
       return;
     }
+    // Bring the recorder back to the front so the save options are visible
+    setOwnWindowState('normal');
     var blob = new Blob(state.chunks, { type: state.format.mime.split(';')[0] });
     state.chunks = [];
     if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
