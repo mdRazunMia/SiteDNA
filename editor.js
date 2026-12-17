@@ -390,9 +390,87 @@ function initEditor() {
     img.src = dataUrl;
   }
 
+  // ===== PDF export =====
+  // Builds a one-page PDF (page size = image size) with the edited screenshot embedded as a JPEG.
+  // No library needed: JPEG data can be placed in a PDF directly with the DCTDecode filter.
+  function buildPdfFromCanvas(callback) {
+    // JPEG has no transparency, so flatten onto white first
+    var flat = document.createElement('canvas');
+    flat.width = canvas.width;
+    flat.height = canvas.height;
+    var fctx = flat.getContext('2d');
+    fctx.fillStyle = '#ffffff';
+    fctx.fillRect(0, 0, flat.width, flat.height);
+    fctx.drawImage(canvas, 0, 0);
+    flat.toBlob(function(jpegBlob) {
+      if (!jpegBlob) { callback(null); return; }
+      jpegBlob.arrayBuffer().then(function(buf) {
+        callback(makeImagePdf(new Uint8Array(buf), flat.width, flat.height));
+      }, function() { callback(null); });
+    }, 'image/jpeg', 0.92);
+  }
+
+  function makeImagePdf(jpegBytes, imgW, imgH) {
+    // 96 CSS px = 72 pt, so the PDF prints at the screenshot's on-screen size
+    var pageW = +(imgW * 0.75).toFixed(2);
+    var pageH = +(imgH * 0.75).toFixed(2);
+    var enc = new TextEncoder();
+    var parts = [];
+    var offsets = [];
+    var length = 0;
+    function push(data) {
+      var bytes = typeof data === 'string' ? enc.encode(data) : data;
+      parts.push(bytes);
+      length += bytes.length;
+    }
+    function obj(num, body) {
+      offsets[num] = length;
+      push(num + ' 0 obj\n' + body + '\nendobj\n');
+    }
+    var content = 'q\n' + pageW + ' 0 0 ' + pageH + ' 0 0 cm\n/Im0 Do\nQ\n';
+
+    push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] ' +
+      '/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    offsets[4] = length;
+    push('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + imgW + ' /Height ' + imgH +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegBytes.length + ' >>\nstream\n');
+    push(jpegBytes);
+    push('\nendstream\nendobj\n');
+    obj(5, '<< /Length ' + enc.encode(content).length + ' >>\nstream\n' + content + 'endstream');
+
+    var xrefStart = length;
+    var xref = 'xref\n0 6\n0000000000 65535 f \n';
+    for (var i = 1; i <= 5; i++) {
+      xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+    push(xref + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF\n');
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  }
+
   if (downloadBtn) {
     downloadBtn.addEventListener('click', function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      if (format === 'pdf') {
+        buildPdfFromCanvas(function(pdfBlob) {
+          if (!pdfBlob) { alert('Failed to create PDF.'); return; }
+          downloadBlob(pdfBlob, 'screenshot.pdf');
+        });
+        return;
+      }
       getAnnotatedDataUrl(format, function(url) {
         if (!url) { alert('Failed to prepare image.'); return; }
         downloadDataUrl(url, 'screenshot.' + format, format);
