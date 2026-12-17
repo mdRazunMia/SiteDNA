@@ -2077,6 +2077,48 @@ button.chip:focus-visible {
   tab-size: 2;
 }
 
+/* Formatted (pretty-printed) code keeps its line structure and scrolls sideways */
+.js-code.pretty {
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.js-viewer .head-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.js-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  background: #f3efff;
+  border-radius: 12px;
+  gap: 2px;
+}
+
+.js-view-btn {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #7c3aed;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.js-view-btn.active {
+  background: #7c3aed;
+  color: #fff;
+}
+
+.js-view-btn:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
 /* ===== SCREEN RECORDING ===== */
 .recording-panel {
   margin-top: 14px;

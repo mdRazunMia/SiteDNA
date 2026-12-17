@@ -12,8 +12,62 @@ var PopupDevtools = (function () {
     scripts: [],
     filter: 'all',
     sources: {},
-    current: null
+    current: null,
+    view: 'pretty'
   };
+
+  // ---- formatting (un-minify) ----
+  // js-beautify runs in a Web Worker so large bundles don't freeze the popup.
+  var VIEW_KEY = 'sitedna.jsView';
+  try { if (localStorage.getItem(VIEW_KEY) === 'raw') state.view = 'raw'; } catch (e) {}
+  var worker = null;
+  var workerJobs = {};
+  var workerSeq = 0;
+
+  function getWorker() {
+    if (worker) return worker;
+    worker = new Worker('lib/js-beautify-worker.js');
+    worker.onmessage = function (e) {
+      var job = workerJobs[e.data.id];
+      if (!job) return;
+      delete workerJobs[e.data.id];
+      if (e.data.error) job.reject(new Error(e.data.error)); else job.resolve(e.data.text);
+    };
+    worker.onerror = function (e) {
+      // Fail all pending jobs and start a fresh worker next time
+      Object.keys(workerJobs).forEach(function (id) { workerJobs[id].reject(new Error(e.message || 'Formatter crashed')); });
+      workerJobs = {};
+      worker.terminate();
+      worker = null;
+    };
+    return worker;
+  }
+
+  function formatSource(sc, text) {
+    if (sc.pretty !== undefined && sc.prettyOf === text) return Promise.resolve(sc.pretty);
+    return new Promise(function (resolve, reject) {
+      var id = ++workerSeq;
+      workerJobs[id] = { resolve: resolve, reject: reject };
+      try {
+        getWorker().postMessage({ id: id, text: text });
+      } catch (err) {
+        delete workerJobs[id];
+        reject(err);
+      }
+    }).then(function (pretty) {
+      sc.pretty = pretty;
+      sc.prettyOf = text;
+      return pretty;
+    });
+  }
+
+  // The text for the current view: formatted when "Formatted" is selected (falls back to the original)
+  function viewText(sc) {
+    return fetchSource(sc).then(function (text) {
+      if (state.view !== 'pretty') return text;
+      return formatSource(sc, text).catch(function () { return text; });
+    });
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -316,16 +370,50 @@ var PopupDevtools = (function () {
       if (/^https?:\/\//i.test(sc.src)) hostLink.href = sc.src; else hostLink.removeAttribute('href');
     }
 
+    renderViewer(sc);
+  }
+
+  function syncViewButtons() {
+    document.querySelectorAll('.js-view-btn').forEach(function (b) {
+      var on = b.dataset.view === state.view;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function setView(view) {
+    if (view !== 'pretty' && view !== 'raw') return;
+    state.view = view;
+    try { localStorage.setItem(VIEW_KEY, view); } catch (e) {}
+    syncViewButtons();
+    if (state.current) renderViewer(state.current);
+  }
+
+  function renderViewer(sc) {
     var note = $('jsViewerNote');
     var code = $('jsCode');
+    var view = state.view;
+    syncViewButtons();
     note.hidden = true;
+    code.classList.toggle('pretty', view === 'pretty');
     code.textContent = 'Loading…';
     $('jsCopy').disabled = true;
     $('jsDownload').disabled = true;
 
     fetchSource(sc).then(function (text) {
-      if (state.current !== sc) return;
-      var notes = [];
+      if (state.current !== sc || state.view !== view) return;
+      if (sc.sizeEl) sc.sizeEl.textContent = sizeText(sc);
+      if (view !== 'pretty' || !text) return { text: text, notes: [] };
+      if (sc.pretty === undefined || sc.prettyOf !== text) code.textContent = 'Formatting…';
+      return formatSource(sc, text).then(function (pretty) {
+        return { text: pretty, notes: [] };
+      }, function () {
+        return { text: text, notes: ['Could not format this script, so it is shown as served.'] };
+      });
+    }).then(function (res) {
+      if (!res || state.current !== sc || state.view !== view) return;
+      var notes = res.notes;
+      var text = res.text;
       if (sc.truncated) notes.push('This inline script was very large; only the first part was captured.');
       if (text.length > VIEW_LIMIT) {
         notes.push('Showing the first 300,000 characters. Copy or Download gets the whole file.');
@@ -333,10 +421,11 @@ var PopupDevtools = (function () {
       } else {
         code.textContent = text || '(empty script)';
       }
+      code.scrollTop = 0;
+      code.scrollLeft = 0;
       if (notes.length) { note.textContent = notes.join(' '); note.hidden = false; }
       $('jsCopy').disabled = false;
       $('jsDownload').disabled = false;
-      if (sc.sizeEl) sc.sizeEl.textContent = sizeText(sc);
     }, function (err) {
       if (state.current !== sc) return;
       code.textContent = 'Could not load this script (' + (err && err.message ? err.message : 'network error') +
@@ -365,8 +454,8 @@ var PopupDevtools = (function () {
   function copyCurrent() {
     var sc = state.current;
     if (!sc) return;
-    fetchSource(sc).then(function (text) { return navigator.clipboard.writeText(text); }).then(function () {
-      status('Script copied!', 'success');
+    viewText(sc).then(function (text) { return navigator.clipboard.writeText(text); }).then(function () {
+      status(state.view === 'pretty' ? 'Formatted script copied!' : 'Script copied!', 'success');
     }, function () {
       status('Could not copy the script.', 'error');
     });
@@ -375,7 +464,7 @@ var PopupDevtools = (function () {
   function downloadCurrent() {
     var sc = state.current;
     if (!sc) return;
-    fetchSource(sc).then(function (text) {
+    viewText(sc).then(function (text) {
       saveBlob(new Blob([text], { type: 'text/javascript' }), downloadName(sc));
       status('Downloading ' + downloadName(sc), 'success');
     }, function () {
@@ -433,6 +522,10 @@ var PopupDevtools = (function () {
     document.querySelectorAll('.js-filter').forEach(function (b) {
       b.addEventListener('click', function () { setFilter(b.dataset.filter); });
     });
+    document.querySelectorAll('.js-view-btn').forEach(function (b) {
+      b.addEventListener('click', function () { setView(b.dataset.view); });
+    });
+    syncViewButtons();
   }
 
   return { init: init, show: show };
