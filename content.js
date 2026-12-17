@@ -76,6 +76,22 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({ success: true, color: lastPickedColor || null });
   } else if (request.action === 'getPickerState') {
     sendResponse({ success: true, active: colorPickerActive });
+  } else if (request.action === 'enableFontFinder') {
+    if (!globalThis.dsaFontFinder) {
+      sendResponse({ success: false, error: 'Font identifier not loaded' });
+      return true;
+    }
+    // Only one hover tool at a time
+    disableInspector();
+    disableColorPicker();
+    globalThis.dsaFontFinder.enable();
+    sendResponse(Object.assign({ success: true }, globalThis.dsaFontFinder.getState()));
+  } else if (request.action === 'disableFontFinder') {
+    if (globalThis.dsaFontFinder) globalThis.dsaFontFinder.disable();
+    sendResponse({ success: true, active: false });
+  } else if (request.action === 'getFontFinderState') {
+    var ffState = globalThis.dsaFontFinder ? globalThis.dsaFontFinder.getState() : { active: false, font: null };
+    sendResponse(Object.assign({ success: true }, ffState));
   }
   return true; // Keep channel open for async
 });
@@ -282,6 +298,7 @@ function onInspectorScroll() {
 
 function enableInspector() {
   if (inspectorActive) return;
+  if (globalThis.dsaFontFinder) globalThis.dsaFontFinder.disable();
   inspectorActive = true;
   createInspectorHighlight();
   createInspectorTooltip();
@@ -1146,6 +1163,7 @@ async function recaptureViewport() {
 
 async function enableColorPicker() {
   if (colorPickerActive) return;
+  if (globalThis.dsaFontFinder) globalThis.dsaFontFinder.disable();
 
   // Capture the visible viewport via background
   let dataUrl;

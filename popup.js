@@ -176,7 +176,7 @@ function initApp() {
             console.log('[sendToTab] injecting content.js');
             chrome.scripting.executeScript({
               target: { tabId: tab.id },
-              files: ['content.js']
+              files: ['font-finder.js', 'content.js']
             }, function() {});
           }
           setTimeout(function() { sendToTab(tab, msg, callback, retries - 1); }, 300);
@@ -206,7 +206,7 @@ function initApp() {
           console.log('[ensureContentScript] last attempt, injecting content.js');
           chrome.scripting.executeScript({
             target: { tabId: tab.id },
-            files: ['content.js']
+            files: ['font-finder.js', 'content.js']
           }, function() {
             if (chrome.runtime.lastError) {
               console.log('[ensureContentScript] injection failed:', chrome.runtime.lastError.message);
@@ -408,6 +408,111 @@ function initApp() {
       });
     });
   }, 800);
+
+  // ===== FONT IDENTIFIER =====
+  var fontFinderBtn = document.getElementById('toggleFontFinder');
+  var fontFinderStatus = document.getElementById('fontFinderStatus');
+  var fontFinderResult = document.getElementById('fontFinderResult');
+  var fontFinderName = document.getElementById('fontFinderName');
+  var fontFinderDetails = document.getElementById('fontFinderDetails');
+  var copyFontFinderBtn = document.getElementById('copyFontFinderCSS');
+  var fontFinderActive = false;
+  var lastFontCSS = '';
+
+  function updateFontFinderUI(active) {
+    fontFinderActive = !!active;
+    if (fontFinderStatus) {
+      fontFinderStatus.innerHTML = 'Font Identifier is <strong>' + (fontFinderActive ? 'ON' : 'OFF') + '</strong>';
+      fontFinderStatus.className = 'inspector-status ' + (fontFinderActive ? 'on' : 'off');
+    }
+    if (fontFinderBtn) fontFinderBtn.textContent = fontFinderActive ? 'Stop Identifying' : 'Identify Fonts';
+  }
+
+  function showIdentifiedFont(font) {
+    if (!font || !font.css || !fontFinderResult) return;
+    lastFontCSS = font.css;
+    fontFinderName.textContent = font.family;
+    fontFinderName.style.fontFamily = '"' + String(font.family).replace(/"/g, '') + '", system-ui, sans-serif';
+    fontFinderDetails.textContent = '';
+    var rows = [
+      ['Stack', (font.stack || []).join(', ')],
+      ['Size', font.size],
+      ['Weight', font.weightLabel],
+      ['Line height', font.lineHeight],
+      ['Letter spacing', font.letterSpacing],
+      ['Color', font.color]
+    ];
+    rows.forEach(function(r) {
+      if (!r[1]) return;
+      var dt = document.createElement('dt');
+      dt.textContent = r[0];
+      var dd = document.createElement('dd');
+      if (r[0] === 'Color') {
+        var sw = document.createElement('span');
+        sw.className = 'font-finder-swatch';
+        sw.style.background = r[1];
+        dd.appendChild(sw);
+      }
+      dd.appendChild(document.createTextNode(r[1]));
+      fontFinderDetails.appendChild(dt);
+      fontFinderDetails.appendChild(dd);
+    });
+    fontFinderResult.hidden = false;
+  }
+
+  // Show the last font identified on any page, then sync with the current tab
+  chrome.storage.local.get('lastIdentifiedFont', function(res) {
+    if (res && res.lastIdentifiedFont) showIdentifiedFont(res.lastIdentifiedFont);
+  });
+  chrome.storage.onChanged.addListener(function(changes, area) {
+    if (area === 'local' && changes.lastIdentifiedFont && changes.lastIdentifiedFont.newValue) {
+      showIdentifiedFont(changes.lastIdentifiedFont.newValue);
+    }
+  });
+  chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+    var tab = tabs && tabs[0];
+    if (!tab || !tab.url || !/^https?:/.test(tab.url)) return;
+    chrome.tabs.sendMessage(tab.id, { action: 'getFontFinderState' }, function(response) {
+      if (chrome.runtime.lastError || !response) return;
+      updateFontFinderUI(response.active);
+    });
+  });
+
+  if (fontFinderBtn) {
+    fontFinderBtn.addEventListener('click', function() {
+      chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+        if (!tabs || !tabs[0]) return;
+        var tab = tabs[0];
+        if (!tab.url || (!tab.url.startsWith('http://') && !tab.url.startsWith('https://'))) {
+          showStatus('This page does not support font identification.', 'error');
+          return;
+        }
+        var action = fontFinderActive ? 'disableFontFinder' : 'enableFontFinder';
+        sendToTab(tab, { action: action }, function(response) {
+          if (!response || !response.success) {
+            showStatus('Font identifier error. Reload the page and try again.', 'error');
+            return;
+          }
+          var nowActive = action === 'enableFontFinder';
+          updateFontFinderUI(nowActive);
+          if (nowActive) {
+            // The tools exclude each other on the page
+            if (typeof updateInspectorUI === 'function' && inspectorActive) updateInspectorUI(false, '');
+            showStatus('Hover text on the page to identify fonts. Esc to stop.', 'success');
+            setTimeout(function() { window.close(); }, 700);
+          }
+        });
+      });
+    });
+  }
+
+  if (copyFontFinderBtn) {
+    copyFontFinderBtn.addEventListener('click', function() {
+      if (!lastFontCSS) return;
+      navigator.clipboard.writeText(lastFontCSS);
+      showStatus('Font CSS copied to clipboard!', 'success');
+    });
+  }
 
   // ===== COLOR PICKER =====
   var pickerBtn = document.getElementById('togglePicker');

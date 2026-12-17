@@ -43,6 +43,7 @@
 | **Capture** | Visible viewport, full-page scroll & stitch, or resizable custom region | Opens directly in the built-in Screenshot Editor (`PNG`, `JPG`, `WebP`, `SVG`) |
 | **Screenshot Editor** | Annotate captures with text, arrows, shapes, highlights, freehand pen, and blur | Undo/Clear, change format, download file, or copy to clipboard |
 | **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
+| **Font Identifier** (`Inspect` tab) | Hover any text to see its rendered font, fallback stack, size, weight, line height, letter spacing, and color | Click text to copy its font CSS; last font shown in the popup |
 | **Assets** | Discovers `<img>`, CSS `background-image`, and inline `<svg>` elements | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
 | **Tech Stack** | Detects frameworks, CMS, UI/CSS libraries, JS libraries, analytics, chat, monitoring, CDNs, fonts, and widgets, with versions where the page exposes them | Grouped cards with Confirmed / Likely tags; copy the list as text |
 | **JS Inspector** | Lists every external, inline, and injected script with host, size, and async/defer/module flags | Filter by first-party / third-party / inline, read any script's code, copy or download it, or get `scripts-<host>.zip` |
@@ -159,6 +160,15 @@ Inspect computed CSS on any page element without opening Chrome DevTools:
 4. **Click & Scroll Sync**: Clicking an element locks/updates the inspected styles without triggering page clicks (`preventDefault` / `stopPropagation`); scrolling updates highlight and tooltip coordinates in place.
 5. **Copy CSS**: Click **Copy CSS** inside the floating tooltip on the page, or copy from the **Last Picked Styles** panel inside the popup (synced automatically every `800ms` while active).
 
+#### Font Identifier
+
+Below the inspector, click **Identify Fonts** (the popup closes so the page is free), then hover any text:
+
+- A small tooltip shows the font that is actually rendering (the first family in the stack that is installed or loaded, found by canvas measurement), the full fallback stack, size, weight with its name (e.g. `600 (Semi Bold)`), line height, letter spacing, style, and color.
+- **Click** text to copy its font CSS (`font-family`, `font-size`, `font-weight`, `line-height`, `color`, plus `letter-spacing` / `font-style` when set). Page links and buttons do not react while the tool is on.
+- **Escape** stops it. The last identified font appears in the popup's **Last Identified Font** card with a **Copy** button (kept in `chrome.storage.local` as `lastIdentifiedFont`).
+- Turning on the Inspector or Color Picker turns the Font Identifier off, and the other way round.
+
 ---
 
 ### 6. Asset Extraction & Bulk ZIP Export (`Assets` Tab)
@@ -210,6 +220,8 @@ Scripts are fetched from the popup without cookies, so files that need a login s
 |---|---|---|
 | **Color Picker** | `Click` | Copy pixel HEX to clipboard and exit picker |
 | **Color Picker** | `Escape` | Cancel and exit picker |
+| **Font Identifier** | `Click` | Copy the hovered text's font CSS |
+| **Font Identifier** | `Escape` | Exit font identifier |
 | **Custom Region Capture** | `Click & Drag` | Draw initial selection area |
 | **Custom Region Capture** | `Enter` *(Adjust Mode)* | Confirm and capture selected region |
 | **Custom Region Capture** | `Escape` | Cancel region selection |
@@ -273,6 +285,7 @@ Defined in [`manifest.json`](manifest.json):
 design-system-extractor/
 ├── manifest.json          # Chrome Extension Manifest V3 configuration & permissions
 ├── background.js          # Service worker: editor window management, viewport/segment capture, OffscreenCanvas crop & stitch
+├── font-finder.js         # Content script loaded before content.js: hover Font Identifier (+ pure helpers, tested in tests/font-finder.test.js)
 ├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay
 ├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
