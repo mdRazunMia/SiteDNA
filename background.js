@@ -136,20 +136,63 @@ async function captureAndSendRegion(region, dims, tabId, format) {
     return cropImage(dataUrl, region.viewportX, region.viewportY, region.width, region.height, dims.devicePixelRatio || 1, format);
   }
 
-  const cols = Math.ceil(dims.width / dims.viewportWidth);
-  const rows = Math.ceil(dims.height / dims.viewportHeight);
-  const segments = [];
+  // The selection is bigger than (or outside) the viewport: scroll through only the part of the page
+  // that the selection covers, capture each screenful and stitch them into one image of the selection.
+  try {
+    return await captureScrollingRegion(region, dims, tabId, format);
+  } finally {
+    if (dims.scrollX !== undefined && dims.scrollY !== undefined) {
+      await sendMessageToTabAsync(tabId, { action: 'scrollTo', x: dims.scrollX, y: dims.scrollY }).catch(() => {});
+    }
+  }
+}
 
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const sx = col * dims.viewportWidth;
-      const sy = row * dims.viewportHeight;
-      const dataUrl = await captureSegment(sx, sy, tabId);
-      segments.push({ dataUrl, x: sx, y: sy });
+async function captureScrollingRegion(region, dims, tabId, format) {
+  const dpr = dims.devicePixelRatio || 1;
+  const vw = dims.viewportWidth;
+  const vh = dims.viewportHeight;
+  const out = new OffscreenCanvas(Math.round(region.width * dpr), Math.round(region.height * dpr));
+  const octx = out.getContext('2d');
+
+  // Scroll positions that together cover the selection
+  const ys = [];
+  for (let y = region.y; y < region.y + region.height; y += vh) ys.push(y);
+  const xs = [];
+  for (let x = region.x; x < region.x + region.width; x += vw) xs.push(x);
+
+  let lastCapture = 0;
+  for (const y of ys) {
+    for (const x of xs) {
+      const resp = await sendMessageToTabAsync(tabId, { action: 'scrollTo', x, y }).catch(() => null);
+      const sx = resp && typeof resp.scrollX === 'number' ? resp.scrollX : x;
+      const sy = resp && typeof resp.scrollY === 'number' ? resp.scrollY : y;
+      // Wait for the page to repaint, and respect Chrome's limit of 2 captures per second
+      const wait = Math.max(150, 550 - (Date.now() - lastCapture));
+      await new Promise(r => setTimeout(r, wait));
+      const dataUrl = await captureVisibleTabAsync(null, { format: 'png' });
+      lastCapture = Date.now();
+      const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
+      // The screenful shows page area [sx, sx+vw) x [sy, sy+vh); place it relative to the selection
+      octx.drawImage(bitmap, Math.round((sx - region.x) * dpr), Math.round((sy - region.y) * dpr));
     }
   }
 
-  return stitchAndCropRegion(segments, dims, region, format);
+  const mime = mimeFromFormat(format);
+  if (format === 'svg') {
+    const pngBlob = await out.convertToBlob({ type: 'image/png' });
+    return rasterToSvgDataUrl(await blobToDataUrl(pngBlob));
+  }
+  const blob = await out.convertToBlob({ type: mime, quality: format === 'jpg' ? 0.9 : undefined });
+  return blobToDataUrl(blob);
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
 }
 
 function mimeFromFormat(format) {

@@ -50,7 +50,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     });
   } else if (request.action === 'scrollTo') {
     window.scrollTo(request.x, request.y);
-    sendResponse({ success: true });
+    // Report where the page actually ended up (it stops at the bottom/right edge)
+    sendResponse({ success: true, scrollX: window.scrollX, scrollY: window.scrollY });
   } else if (request.action === 'startRegionSelect') {
     startRegionSelector(request.format || 'png');
     sendResponse({ success: true });
@@ -401,14 +402,14 @@ function createRegionOverlay() {
     e: 'ew-resize', w: 'ew-resize'
   };
   const handlePositions = {
-    nw: 'left:-6px;top:-6px;',
-    n: 'left:50%;margin-left:-5px;top:-6px;',
-    ne: 'right:-6px;top:-6px;',
-    e: 'right:-6px;top:50%;margin-top:-5px;',
-    se: 'right:-6px;bottom:-6px;',
-    s: 'left:50%;margin-left:-5px;bottom:-6px;',
-    sw: 'left:-6px;bottom:-6px;',
-    w: 'left:-6px;top:50%;margin-top:-5px;'
+    nw: 'left:-8px;top:-8px;',
+    n: 'left:50%;margin-left:-7px;top:-8px;',
+    ne: 'right:-8px;top:-8px;',
+    e: 'right:-8px;top:50%;margin-top:-7px;',
+    se: 'right:-8px;bottom:-8px;',
+    s: 'left:50%;margin-left:-7px;bottom:-8px;',
+    sw: 'left:-8px;bottom:-8px;',
+    w: 'left:-8px;top:50%;margin-top:-7px;'
   };
 
   for (const dir of REGION_HANDLE_DIRS) {
@@ -418,8 +419,8 @@ function createRegionOverlay() {
       'display:none',
       'position:absolute',
       handlePositions[dir],
-      'width:10px',
-      'height:10px',
+      'width:14px',
+      'height:14px',
       'background:#ffffff',
       'border:1.5px solid #0f172a',
       'border-radius:2px',
@@ -430,13 +431,8 @@ function createRegionOverlay() {
     ].join(';');
     handle.addEventListener('mousedown', function(e) {
       e.preventDefault();
-      regionDrag = {
-        mode: 'resize',
-        dir: dir,
-        startX: e.clientX,
-        startY: e.clientY,
-        orig: { x: regionRect.x, y: regionRect.y, width: regionRect.width, height: regionRect.height }
-      };
+      e.stopPropagation();
+      startRegionResize(dir, e);
     });
     border.appendChild(handle);
   }
@@ -481,23 +477,52 @@ function removeRegionOverlay() {
   }
 }
 
+// Region coordinates (regionRect, regionStartX/Y) are PAGE coordinates, so a selection can
+// extend past the visible area. They are converted to viewport coordinates only for drawing.
+const REGION_EDGE = 48;         // px from the viewport edge where auto-scroll starts
+const REGION_SCROLL_MAX = 28;   // max auto-scroll speed in px per frame
+let regionMouse = null;         // last mouse position (viewport coordinates)
+let regionAutoScrollId = null;
+
+function regionDocSize() {
+  return {
+    width: Math.max(document.body.scrollWidth, document.documentElement.scrollWidth, document.documentElement.clientWidth),
+    height: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, document.documentElement.clientHeight)
+  };
+}
+
+function toPagePoint(clientX, clientY) {
+  return { x: clientX + window.scrollX, y: clientY + window.scrollY };
+}
+
+function pointInRegion(clientX, clientY) {
+  if (!regionRect) return false;
+  const p = toPagePoint(clientX, clientY);
+  return p.x >= regionRect.x && p.x <= regionRect.x + regionRect.width &&
+    p.y >= regionRect.y && p.y <= regionRect.y + regionRect.height;
+}
+
 function updateOverlayPanels(x, y, w, h) {
   const c = regionOverlay?.container;
   if (!c) return;
-  const x2 = x + w;
-  const y2 = y + h;
   const iw = window.innerWidth;
   const ih = window.innerHeight;
+  // Clamp the (viewport) selection to the screen so panels never get negative sizes
+  const x1 = Math.max(0, Math.min(iw, x));
+  const y1 = Math.max(0, Math.min(ih, y));
+  const x2 = Math.max(0, Math.min(iw, x + w));
+  const y2 = Math.max(0, Math.min(ih, y + h));
+  const bg = 'background:rgba(0,0,0,0.4);backdrop-filter:blur(4px)';
 
   const top = c.querySelector('#dsa-panel-top');
   const bottom = c.querySelector('#dsa-panel-bottom');
   const left = c.querySelector('#dsa-panel-left');
   const right = c.querySelector('#dsa-panel-right');
 
-  if (top)    top.style.cssText   = `position:absolute;top:0;left:0;width:100%;height:${y}px;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px)`;
-  if (bottom) bottom.style.cssText = `position:absolute;top:${y2}px;left:0;width:100%;height:${ih - y2}px;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px)`;
-  if (left)   left.style.cssText   = `position:absolute;top:${y}px;left:0;width:${x}px;height:${h}px;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px)`;
-  if (right)  right.style.cssText  = `position:absolute;top:${y}px;left:${x2}px;width:${iw - x2}px;height:${h}px;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px)`;
+  if (top)    top.style.cssText    = `position:absolute;top:0;left:0;width:100%;height:${y1}px;${bg}`;
+  if (bottom) bottom.style.cssText = `position:absolute;top:${y2}px;left:0;width:100%;height:${ih - y2}px;${bg}`;
+  if (left)   left.style.cssText   = `position:absolute;top:${y1}px;left:0;width:${x1}px;height:${y2 - y1}px;${bg}`;
+  if (right)  right.style.cssText  = `position:absolute;top:${y1}px;left:${x2}px;width:${iw - x2}px;height:${y2 - y1}px;${bg}`;
 }
 
 function hideOverlayPanels() {
@@ -509,28 +534,44 @@ function hideOverlayPanels() {
   }
 }
 
+function startRegionResize(dir, e) {
+  const p = toPagePoint(e.clientX, e.clientY);
+  regionDrag = {
+    mode: 'resize',
+    dir: dir,
+    startX: p.x,
+    startY: p.y,
+    orig: { x: regionRect.x, y: regionRect.y, width: regionRect.width, height: regionRect.height }
+  };
+  regionMouse = { x: e.clientX, y: e.clientY };
+  startRegionAutoScroll();
+}
+
 function onRegionMouseDown(e) {
   if (!regionSelectorActive) return;
   if (e.target.closest && (e.target.closest('.dsa-region-handle') || e.target.closest('#dsa-region-actions'))) return;
+  regionMouse = { x: e.clientX, y: e.clientY };
 
   if (regionAdjustMode) {
-    if (regionRect &&
-        e.clientX >= regionRect.x && e.clientX <= regionRect.x + regionRect.width &&
-        e.clientY >= regionRect.y && e.clientY <= regionRect.y + regionRect.height) {
+    if (pointInRegion(e.clientX, e.clientY)) {
+      const p = toPagePoint(e.clientX, e.clientY);
       regionDrag = {
         mode: 'move',
-        startX: e.clientX,
-        startY: e.clientY,
+        startX: p.x,
+        startY: p.y,
         orig: { x: regionRect.x, y: regionRect.y, width: regionRect.width, height: regionRect.height }
       };
+      startRegionAutoScroll();
       e.preventDefault();
     }
     return;
   }
 
-  regionStartX = e.clientX;
-  regionStartY = e.clientY;
-  regionRect = { x: regionStartX, y: regionStartY, width: 0, height: 0 };
+  e.preventDefault();
+  const start = toPagePoint(e.clientX, e.clientY);
+  regionStartX = start.x;
+  regionStartY = start.y;
+  regionRect = { x: start.x, y: start.y, width: 0, height: 0 };
 
   const label = document.getElementById('dsa-region-label');
   if (label) label.style.display = 'none';
@@ -538,23 +579,21 @@ function onRegionMouseDown(e) {
   hideOverlayPanels();
 
   const border = document.getElementById('dsa-region-border');
-  if (border) {
-    border.style.display = 'block';
-    border.style.left = regionStartX + 'px';
-    border.style.top = regionStartY + 'px';
-    border.style.width = '0px';
-    border.style.height = '0px';
-  }
+  if (border) border.style.display = 'block';
+  updateRegionVisuals();
+  startRegionAutoScroll();
 }
 
-function handleRegionDrag(e) {
-  const dx = e.clientX - regionDrag.startX;
-  const dy = e.clientY - regionDrag.startY;
+function handleRegionDrag(clientX, clientY) {
+  const p = toPagePoint(clientX, clientY);
+  const dx = p.x - regionDrag.startX;
+  const dy = p.y - regionDrag.startY;
   const orig = regionDrag.orig;
+  const doc = regionDocSize();
 
   if (regionDrag.mode === 'move') {
-    const nx = Math.min(Math.max(0, orig.x + dx), window.innerWidth - orig.width);
-    const ny = Math.min(Math.max(0, orig.y + dy), window.innerHeight - orig.height);
+    const nx = Math.min(Math.max(0, orig.x + dx), Math.max(0, doc.width - orig.width));
+    const ny = Math.min(Math.max(0, orig.y + dy), Math.max(0, doc.height - orig.height));
     regionRect = { x: nx, y: ny, width: orig.width, height: orig.height };
   } else {
     const dir = regionDrag.dir;
@@ -572,8 +611,8 @@ function handleRegionDrag(e) {
     if (h < REGION_MIN_SIZE) { h = REGION_MIN_SIZE; if (dir.indexOf('n') !== -1) y = orig.y + orig.height - REGION_MIN_SIZE; }
     if (x < 0) { w += x; x = 0; }
     if (y < 0) { h += y; y = 0; }
-    if (x + w > window.innerWidth) w = window.innerWidth - x;
-    if (y + h > window.innerHeight) h = window.innerHeight - y;
+    if (x + w > doc.width) w = doc.width - x;
+    if (y + h > doc.height) h = doc.height - y;
     if (w < REGION_MIN_SIZE) w = REGION_MIN_SIZE;
     if (h < REGION_MIN_SIZE) h = REGION_MIN_SIZE;
 
@@ -583,41 +622,94 @@ function handleRegionDrag(e) {
   updateRegionVisuals();
 }
 
+function updateDrawnRegion(clientX, clientY) {
+  const p = toPagePoint(clientX, clientY);
+  const doc = regionDocSize();
+  const px = Math.max(0, Math.min(doc.width, p.x));
+  const py = Math.max(0, Math.min(doc.height, p.y));
+  regionRect = {
+    x: Math.min(regionStartX, px),
+    y: Math.min(regionStartY, py),
+    width: Math.abs(px - regionStartX),
+    height: Math.abs(py - regionStartY)
+  };
+  updateRegionVisuals();
+}
+
+// True while the mouse button is held to draw, move or resize the selection
+function regionPointerActive() {
+  return !!regionDrag || (!regionAdjustMode && !!regionRect);
+}
+
 function onRegionMouseMove(e) {
   if (!regionSelectorActive) return;
+  regionMouse = { x: e.clientX, y: e.clientY };
 
   if (regionDrag) {
-    handleRegionDrag(e);
+    handleRegionDrag(e.clientX, e.clientY);
     return;
   }
 
   if (regionAdjustMode) {
     const c = regionOverlay ? regionOverlay.container : null;
-    if (c && regionRect) {
-      const inside = e.clientX >= regionRect.x && e.clientX <= regionRect.x + regionRect.width &&
-        e.clientY >= regionRect.y && e.clientY <= regionRect.y + regionRect.height;
-      c.style.cursor = inside ? 'move' : 'default';
-    }
+    if (c && regionRect) c.style.cursor = pointInRegion(e.clientX, e.clientY) ? 'move' : 'default';
     return;
   }
 
   if (!regionRect) return;
+  updateDrawnRegion(e.clientX, e.clientY);
+}
 
-  const x = Math.min(regionStartX, e.clientX);
-  const y = Math.min(regionStartY, e.clientY);
-  const w = Math.abs(e.clientX - regionStartX);
-  const h = Math.abs(e.clientY - regionStartY);
+// Scroll the page while the mouse is held near the viewport edge, so the selection can grow
+// past what is visible. Runs every animation frame while drawing, moving or resizing.
+function startRegionAutoScroll() {
+  if (regionAutoScrollId) return;
+  const step = function() {
+    regionAutoScrollId = null;
+    if (!regionSelectorActive || !regionMouse || !regionPointerActive()) return;
+    const iw = window.innerWidth;
+    const ih = window.innerHeight;
+    const speed = function(dist) {
+      return Math.ceil(REGION_SCROLL_MAX * Math.min(1, (REGION_EDGE - dist) / REGION_EDGE));
+    };
+    let sx = 0;
+    let sy = 0;
+    if (regionMouse.y > ih - REGION_EDGE) sy = speed(ih - regionMouse.y);
+    else if (regionMouse.y < REGION_EDGE) sy = -speed(regionMouse.y);
+    if (regionMouse.x > iw - REGION_EDGE) sx = speed(iw - regionMouse.x);
+    else if (regionMouse.x < REGION_EDGE) sx = -speed(regionMouse.x);
+    if (sx || sy) {
+      const beforeX = window.scrollX;
+      const beforeY = window.scrollY;
+      window.scrollBy(sx, sy);
+      if (window.scrollX !== beforeX || window.scrollY !== beforeY) {
+        if (regionDrag) handleRegionDrag(regionMouse.x, regionMouse.y);
+        else updateDrawnRegion(regionMouse.x, regionMouse.y);
+      }
+    }
+    regionAutoScrollId = requestAnimationFrame(step);
+  };
+  regionAutoScrollId = requestAnimationFrame(step);
+}
 
-  regionRect = { x: x, y: y, width: w, height: h };
+function stopRegionAutoScroll() {
+  if (regionAutoScrollId) cancelAnimationFrame(regionAutoScrollId);
+  regionAutoScrollId = null;
+}
+
+function onRegionScroll() {
+  if (!regionSelectorActive || !regionRect) return;
   updateRegionVisuals();
 }
 
 function updateRegionVisuals() {
   if (!regionRect || !regionOverlay) return;
-  const x = regionRect.x;
-  const y = regionRect.y;
+  // Convert page coordinates to viewport coordinates for drawing
+  const x = regionRect.x - window.scrollX;
+  const y = regionRect.y - window.scrollY;
   const w = regionRect.width;
   const h = regionRect.height;
+  const ih = window.innerHeight;
 
   updateOverlayPanels(x, y, w, h);
 
@@ -627,15 +719,26 @@ function updateRegionVisuals() {
   border.style.width = w + 'px';
   border.style.height = h + 'px';
 
+  // Keep the size label and buttons on screen even when the selection is taller than the viewport
+  const bottom = y + h;
+  let rowTop;
+  if (bottom + 48 <= ih) rowTop = bottom + 8;            // below the selection
+  else if (y - 40 >= 0) rowTop = y - 40;                 // above the selection
+  else rowTop = Math.min(bottom, ih) - 44;               // inside, at the bottom of the screen
+  rowTop = Math.max(4, rowTop);
+
   const actions = border.querySelector('#dsa-region-actions');
   if (actions) {
-    const spaceBelow = window.innerHeight - (y + h);
-    actions.style.top = spaceBelow >= 48 ? 'auto' : '-42px';
-    actions.style.bottom = spaceBelow >= 48 ? '-42px' : 'auto';
+    actions.style.top = (rowTop - y) + 'px';
+    actions.style.bottom = 'auto';
   }
 
   const info = border.querySelector('#dsa-region-size');
-  if (info) info.textContent = w + ' \u00d7 ' + h + (regionAdjustMode ? ' \u00b7 Enter to capture' : '');
+  if (info) {
+    info.style.top = (rowTop - y + 4) + 'px';
+    info.style.bottom = 'auto';
+    info.textContent = Math.round(w) + ' \u00d7 ' + Math.round(h) + (regionAdjustMode ? ' \u00b7 Enter to capture' : '');
+  }
 }
 
 function enterAdjustMode() {
@@ -652,24 +755,32 @@ function enterAdjustMode() {
 
 async function confirmRegionCapture() {
   if (!regionRect) return;
-  const r = regionRect;
+  const r = {
+    x: Math.round(regionRect.x),
+    y: Math.round(regionRect.y),
+    width: Math.round(regionRect.width),
+    height: Math.round(regionRect.height)
+  };
   const region = {
-    x: r.x + window.scrollX,
-    y: r.y + window.scrollY,
+    x: r.x,
+    y: r.y,
     width: r.width,
     height: r.height,
-    viewportX: r.x,
-    viewportY: r.y,
+    viewportX: r.x - window.scrollX,
+    viewportY: r.y - window.scrollY,
     viewportWidth: r.width,
     viewportHeight: r.height
   };
 
+  const doc = regionDocSize();
   const dims = {
-    width: Math.max(document.body.scrollWidth, document.body.offsetWidth, document.documentElement.scrollWidth, document.documentElement.offsetWidth, document.documentElement.clientWidth),
-    height: Math.max(document.body.scrollHeight, document.body.offsetHeight, document.documentElement.scrollHeight, document.documentElement.offsetHeight, document.documentElement.clientHeight),
+    width: doc.width,
+    height: doc.height,
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
-    devicePixelRatio: window.devicePixelRatio || 1
+    devicePixelRatio: window.devicePixelRatio || 1,
+    scrollX: window.scrollX,
+    scrollY: window.scrollY
   };
 
   stopRegionSelector();
@@ -799,7 +910,9 @@ function startRegionSelector(format) {
   regionFormat = format || 'png';
   regionSelectorActive = true;
   regionRect = null;
+  regionMouse = null;
   createRegionOverlay();
+  window.addEventListener('scroll', onRegionScroll, true);
   document.addEventListener('mousedown', onRegionMouseDown, true);
   document.addEventListener('mousemove', onRegionMouseMove, true);
   document.addEventListener('mouseup', onRegionMouseUp, true);
@@ -812,6 +925,9 @@ function stopRegionSelector() {
   regionAdjustMode = false;
   regionDrag = null;
   regionRect = null;
+  regionMouse = null;
+  stopRegionAutoScroll();
+  window.removeEventListener('scroll', onRegionScroll, true);
   document.removeEventListener('mousedown', onRegionMouseDown, true);
   document.removeEventListener('mousemove', onRegionMouseMove, true);
   document.removeEventListener('mouseup', onRegionMouseUp, true);
