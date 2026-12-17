@@ -36,7 +36,7 @@
       </div>
 
       <button id="startBtn" class="rec-btn rec-btn-primary" type="button">Start recording</button>
-      <p class="rec-note">Recordings are saved to your Downloads folder, in a SiteDNA sub-folder.</p>
+      <p class="rec-note">When you stop, you can preview the recording and choose where to save it.</p>
     </section>
 
     <!-- Recording -->
@@ -54,11 +54,13 @@
     <section id="doneView" class="rec-view" hidden>
       <video id="preview" class="rec-preview" controls playsinline></video>
       <p class="rec-sub" id="savedInfo"></p>
+      <button id="saveBtn" class="rec-btn rec-btn-primary" type="button">Save recording…</button>
       <div class="rec-actions">
-        <button id="showBtn" class="rec-btn" type="button">Show in folder</button>
-        <button id="saveAsBtn" class="rec-btn" type="button">Save as…</button>
+        <button id="quickSaveBtn" class="rec-btn" type="button">Save to Downloads</button>
+        <button id="showBtn" class="rec-btn" type="button" hidden>Show in folder</button>
+        <button id="discardBtn" class="rec-btn rec-btn-ghost-danger" type="button">Discard</button>
       </div>
-      <button id="againBtn" class="rec-btn rec-btn-primary" type="button">New recording</button>
+      <button id="againBtn" class="rec-btn" type="button">New recording</button>
     </section>
 
     <p id="recError" class="rec-error" hidden></p>

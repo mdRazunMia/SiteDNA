@@ -63,8 +63,11 @@ function initRecorder() {
     pausedTotal: 0,
     pausedAt: 0,
     timer: null,
+    blob: null,
     blobUrl: null,
     filename: '',
+    sizeText: '',
+    saved: false,
     downloadId: null
   };
 
@@ -238,54 +241,127 @@ function initRecorder() {
     var blob = new Blob(state.chunks, { type: state.format.mime.split(';')[0] });
     state.chunks = [];
     if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
+    state.blob = blob;
     state.blobUrl = URL.createObjectURL(blob);
-    state.filename = 'SiteDNA/screen-recording_' + timestamp() + '.' + state.format.ext;
+    state.filename = 'screen-recording_' + timestamp() + '.' + state.format.ext;
+    state.sizeText = (blob.size / (1024 * 1024)).toFixed(1) + ' MB';
+    state.saved = false;
+    state.downloadId = null;
     preview.src = state.blobUrl;
-    var mb = (blob.size / (1024 * 1024)).toFixed(1);
+    // Nothing is saved automatically: the user previews it and chooses where to save
+    setSaveUi();
     show(doneView);
-    save(false, function(ok) {
-      savedInfo.textContent = ok
-        ? 'Saved to Downloads/' + state.filename + ' (' + mb + ' MB).'
-        : 'Recording ready (' + mb + ' MB). Click "Save as…" to save it.';
-    });
   }
 
-  function save(saveAs, done) {
+  function setSaveUi(savedTo) {
+    var saveBtn = $('saveBtn');
+    var showBtn = $('showBtn');
+    if (state.saved) {
+      savedInfo.className = 'rec-sub rec-saved';
+      savedInfo.textContent = 'Saved' + (savedTo ? ' to ' + savedTo : '') + ' (' + state.sizeText + ').';
+      saveBtn.textContent = 'Save another copy…';
+      saveBtn.className = 'rec-btn';
+      $('againBtn').className = 'rec-btn rec-btn-primary';
+    } else {
+      savedInfo.className = 'rec-sub';
+      savedInfo.textContent = 'Recording ready (' + state.sizeText + '). Choose where to save it.';
+      saveBtn.textContent = 'Save recording…';
+      saveBtn.className = 'rec-btn rec-btn-primary';
+      $('againBtn').className = 'rec-btn';
+    }
+    showBtn.hidden = state.downloadId === null;
+  }
+
+  function mimeAccept() {
+    var type = state.format.mime.split(';')[0];
+    var accept = {};
+    accept[type] = ['.' + state.format.ext];
+    return [{ description: state.format.ext.toUpperCase() + ' video', accept: accept }];
+  }
+
+  // "Save recording…": the system Save dialog, so the user picks folder and file name
+  async function saveWithPicker() {
+    if (!state.blob) return;
+    showError('');
+    if (window.showSaveFilePicker) {
+      var handle;
+      try {
+        handle = await window.showSaveFilePicker({ suggestedName: state.filename, types: mimeAccept() });
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // user closed the dialog
+        // Fall back to Chrome's download Save As dialog
+        return saveWithDownloads(true);
+      }
+      try {
+        var writable = await handle.createWritable();
+        await writable.write(state.blob);
+        await writable.close();
+        state.saved = true;
+        setSaveUi(handle.name);
+      } catch (err) {
+        showError('Could not save the recording: ' + (err && err.message ? err.message : err));
+      }
+      return;
+    }
+    saveWithDownloads(true);
+  }
+
+  // "Save to Downloads" (or Chrome's Save As dialog when saveAs is true)
+  function saveWithDownloads(saveAs) {
     if (!state.blobUrl) return;
+    showError('');
     chrome.downloads.download({
       url: state.blobUrl,
-      filename: state.filename,
+      filename: 'SiteDNA/' + state.filename,
       saveAs: !!saveAs,
       conflictAction: 'uniquify'
     }, function(id) {
       var err = chrome.runtime.lastError;
       if (err || id === undefined) {
         if (!(err && /cancel/i.test(err.message))) showError('Could not save the recording' + (err ? ': ' + err.message : '.'));
-        if (done) done(false);
         return;
       }
       state.downloadId = id;
-      if (done) done(true);
+      state.saved = true;
+      setSaveUi(saveAs ? '' : 'Downloads/SiteDNA/' + state.filename);
     });
+  }
+
+  function clearRecording() {
+    preview.removeAttribute('src');
+    preview.load();
+    if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
+    state.blob = null;
+    state.blobUrl = null;
+    state.saved = false;
+    state.downloadId = null;
+    showError('');
+    show(setupView);
+  }
+
+  function confirmDiscard() {
+    return state.saved || !state.blob || window.confirm('This recording has not been saved. Discard it?');
   }
 
   startBtn.addEventListener('click', start);
   pauseBtn.addEventListener('click', togglePause);
   stopBtn.addEventListener('click', stop);
-  $('saveAsBtn').addEventListener('click', function() { save(true); });
+  $('saveBtn').addEventListener('click', saveWithPicker);
+  $('quickSaveBtn').addEventListener('click', function() { saveWithDownloads(false); });
   $('showBtn').addEventListener('click', function() {
     if (state.downloadId !== null) chrome.downloads.show(state.downloadId);
-    else chrome.downloads.showDefaultFolder();
+  });
+  $('discardBtn').addEventListener('click', function() {
+    if (confirmDiscard()) clearRecording();
   });
   $('againBtn').addEventListener('click', function() {
-    preview.removeAttribute('src');
-    preview.load();
-    showError('');
-    show(setupView);
+    if (confirmDiscard()) clearRecording();
   });
 
   window.addEventListener('beforeunload', function(e) {
-    if (state.recorder && state.recorder.state !== 'inactive') {
+    // Warn before closing while recording or with an unsaved recording
+    var recording = state.recorder && state.recorder.state !== 'inactive';
+    if (recording || (state.blob && !state.saved)) {
       e.preventDefault();
       e.returnValue = '';
     }

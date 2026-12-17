@@ -161,3 +161,10 @@ html, body {
 }
 
 .rec-error[hidden] { display: none; }
+
+.rec-btn[hidden] { display: none; }
+
+.rec-btn-ghost-danger { color: #fca5a5; }
+.rec-btn-ghost-danger:hover:not(:disabled) { background: #450a0a; border-color: #991b1b; }
+
+.rec-saved { color: #86efac; }
