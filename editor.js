@@ -78,7 +78,10 @@ function initEditor() {
 
   function clampSidebarWidth(w) {
     var max = Math.max(SIDEBAR_MIN, Math.round(window.innerWidth * 0.6));
-    return Math.min(max, Math.max(SIDEBAR_MIN, Math.round(w)));
+    w = Math.min(max, Math.max(SIDEBAR_MIN, w));
+    // Snap to whole device pixels so the panel's text isn't placed between pixels (blurry)
+    var dpr = window.devicePixelRatio || 1;
+    return Math.round(w * dpr) / dpr;
   }
 
   function setSidebarWidth(w, save) {
@@ -154,8 +157,9 @@ function initEditor() {
       imgY = (ay - rect.top) / viewScale();
     }
     zoom = newZoom;
-    canvas.style.width = (canvas.width * viewScale()) + 'px';
-    canvas.style.height = (canvas.height * viewScale()) + 'px';
+    // Whole CSS pixels keep the layout on the pixel grid (fractional sizes blur nearby text)
+    canvas.style.width = Math.round(canvas.width * viewScale()) + 'px';
+    canvas.style.height = Math.round(canvas.height * viewScale()) + 'px';
     if (zoomLevelEl) zoomLevelEl.textContent = Math.round(zoom * 100) + '%';
     if (area) {
       var newRect = canvas.getBoundingClientRect();

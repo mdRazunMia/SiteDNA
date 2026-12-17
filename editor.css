@@ -304,3 +304,62 @@ body.resizing-sidebar * {
   cursor: col-resize !important;
   user-select: none !important;
 }
+
+/* ===== Crisper, larger tools panel text ===== */
+html, body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Keep the (possibly huge) screenshot canvas in its own paint area so it can't affect
+   how the tools panel is rasterized */
+.canvas-area {
+  contain: paint;
+}
+
+.sidebar {
+  contain: layout paint;
+  font-size: 14px;
+}
+
+.panel h2 {
+  font-size: 13px;
+}
+
+.tool-btn {
+  font-size: 13.5px;
+  padding: 9px 10px;
+}
+
+.tool-btn svg,
+.btn-secondary svg {
+  width: 18px;
+  height: 18px;
+}
+
+.control-row label {
+  font-size: 13.5px;
+}
+
+.control-row select {
+  font-size: 13.5px;
+  padding: 7px 8px;
+}
+
+.btn-primary {
+  font-size: 14px;
+}
+
+.btn-secondary {
+  font-size: 13.5px;
+}
+
+.range-value {
+  font-size: 13px;
+}
+
+.zoom-btn.zoom-text,
+.zoom-level,
+.editor-size {
+  font-size: 13px;
+}
