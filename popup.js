@@ -118,21 +118,52 @@ function initApp() {
   }
 
   // Hostname chip in the top bar
+  // Current page chip: shows the host; clicking it copies the full page link
+  var pageLink = '';
+  var pageChipTimer = null;
+
   function updatePageHost(url) {
     var chip = document.getElementById('pageHost');
     if (!chip) return;
     var label = chip.querySelector('.chip-label');
     var host = PopupCards.hostnameOf(url);
     if (label) label.textContent = host; else chip.textContent = host;
-    chip.title = host === 'No page' ? 'No page to open' : host === 'Local file' ? 'Local file (cannot be opened from here)' : 'Open ' + host + ' in a new tab';
-    if (/^https?:\/\//i.test(url || '') && host !== 'No page') {
-      chip.href = url;
+    chip.classList.remove('chip-copied');
+    if (url && host !== 'No page') {
+      pageLink = url;
+      chip.disabled = false;
+      chip.title = 'Copy link: ' + url;
+      chip.setAttribute('aria-label', 'Copy link to ' + host);
       chip.classList.remove('chip-disabled');
     } else {
-      chip.removeAttribute('href');
+      pageLink = '';
+      chip.disabled = true;
+      chip.title = 'No page link to copy';
+      chip.removeAttribute('aria-label');
       chip.classList.add('chip-disabled');
     }
   }
+
+  (function() {
+    var chip = document.getElementById('pageHost');
+    if (!chip) return;
+    chip.addEventListener('click', function() {
+      if (!pageLink) return;
+      navigator.clipboard.writeText(pageLink).then(function() {
+        var label = chip.querySelector('.chip-label');
+        var host = PopupCards.hostnameOf(pageLink);
+        chip.classList.add('chip-copied');
+        if (label) label.textContent = 'Link copied!';
+        clearTimeout(pageChipTimer);
+        pageChipTimer = setTimeout(function() {
+          chip.classList.remove('chip-copied');
+          if (label) label.textContent = host;
+        }, 1500);
+      }).catch(function() {
+        showStatus('Could not copy the link.', 'error');
+      });
+    });
+  })();
 
   function sendToTab(tab, msg, callback, retries) {
     retries = retries || 2;

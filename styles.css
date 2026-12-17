@@ -169,6 +169,32 @@ a.chip[href]:hover {
   color: #7c3aed;
 }
 
+/* Current page chip is a button that copies the page link */
+button.chip {
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+button.chip:disabled {
+  cursor: default;
+}
+
+button.chip:not(:disabled):hover {
+  border-color: #c4b5fd;
+  color: #7c3aed;
+}
+
+button.chip:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+.chip .chip-icon-check { display: none; }
+.chip.chip-copied { border-color: #86efac; color: #15803d; }
+.chip.chip-copied .chip-icon-copy { display: none; }
+.chip.chip-copied .chip-icon-check { display: inline; }
+
 .chip-disabled {
   color: #64748b;
   cursor: default;
