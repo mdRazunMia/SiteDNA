@@ -9,6 +9,14 @@
   <div class="editor-app">
     <header class="editor-header">
       <h1>Screenshot Editor</h1>
+      <div class="zoom-controls" role="group" aria-label="Zoom">
+        <button type="button" class="zoom-btn" id="zoomOut" title="Zoom out (Ctrl -)">&minus;</button>
+        <span id="zoomLevel" class="zoom-level">100%</span>
+        <button type="button" class="zoom-btn" id="zoomIn" title="Zoom in (Ctrl +)">+</button>
+        <button type="button" class="zoom-btn zoom-text" id="zoomFitWidth" title="Fit width">Fit width</button>
+        <button type="button" class="zoom-btn zoom-text" id="zoomFitPage" title="Fit whole image (Ctrl 0)">Fit page</button>
+        <button type="button" class="zoom-btn zoom-text" id="zoomActual" title="Actual size">100%</button>
+      </div>
       <span id="editorSize" class="editor-size"></span>
     </header>
 

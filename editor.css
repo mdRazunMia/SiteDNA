@@ -46,11 +46,10 @@ html, body {
 .canvas-area {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
   background: #0b1120;
   overflow: auto;
   padding: 20px;
+  min-width: 0;
 }
 
 .canvas-wrap {
@@ -64,15 +63,52 @@ html, body {
   box-shadow: 0 20px 50px rgba(0,0,0,0.5);
   border-radius: 8px;
   overflow: hidden;
-  max-width: 100%;
-  max-height: 100%;
+  /* margin:auto centers the image when it is small, and lets it scroll from the top-left when large */
+  margin: auto;
+  flex-shrink: 0;
 }
 
 #editorCanvas {
   display: block;
-  max-width: 100%;
-  max-height: calc(100vh - 80px);
   cursor: crosshair;
+  /* width/height are set from JS (image size x zoom) */
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  margin-right: 16px;
+}
+
+.zoom-btn {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zoom-btn.zoom-text {
+  font-size: 12px;
+}
+
+.zoom-btn:hover {
+  background: #334155;
+}
+
+.zoom-level {
+  min-width: 48px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
 }
 
 .sidebar {

@@ -18,6 +18,12 @@ function initEditor() {
   var downloadBtn = document.getElementById('downloadScreenshot');
   var copyBtn = document.getElementById('copyScreenshot');
 
+  var canvasArea = document.querySelector('.canvas-area');
+  var zoomLevelEl = document.getElementById('zoomLevel');
+  var zoom = 1;
+  var ZOOM_MIN = 0.05;
+  var ZOOM_MAX = 4;
+
   var currentTool = 'none';
   var undoStack = [];
   var baseImage = null;
@@ -46,6 +52,7 @@ function initEditor() {
       undoStack = [baseImage];
       setTool('none');
       updateSizeLabel();
+      fitInitialZoom();
     };
     img.onerror = function() {
       alert('Failed to load screenshot.');
@@ -56,6 +63,89 @@ function initEditor() {
   function updateSizeLabel() {
     if (editorSize) editorSize.textContent = canvas.width + ' × ' + canvas.height + ' px';
   }
+
+  // ===== Zoom =====
+  // The canvas always holds the full-resolution image; zoom only changes its displayed size.
+  // Tall full-page screenshots open at "fit width" and scroll vertically instead of being
+  // squeezed into the window. Annotation sizes are in screen pixels, so they look the same
+  // at any zoom (see getSize).
+  function availableArea() {
+    var style = canvasArea ? getComputedStyle(canvasArea) : null;
+    var padX = style ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : 0;
+    var padY = style ? parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) : 0;
+    var w = (canvasArea ? canvasArea.clientWidth : window.innerWidth) - padX;
+    var h = (canvasArea ? canvasArea.clientHeight : window.innerHeight) - padY;
+    return { width: Math.max(50, w), height: Math.max(50, h) };
+  }
+
+  function setZoom(newZoom, anchor) {
+    if (!canvas.width) return;
+    newZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, newZoom));
+    // Keep the point under the cursor (or the view centre) in place while zooming
+    var area = canvasArea;
+    var rect = canvas.getBoundingClientRect();
+    var ax, ay, imgX, imgY;
+    if (area) {
+      var areaRect = area.getBoundingClientRect();
+      ax = anchor ? anchor.clientX : areaRect.left + area.clientWidth / 2;
+      ay = anchor ? anchor.clientY : areaRect.top + area.clientHeight / 2;
+      imgX = (ax - rect.left) / zoom;
+      imgY = (ay - rect.top) / zoom;
+    }
+    zoom = newZoom;
+    canvas.style.width = Math.round(canvas.width * zoom) + 'px';
+    canvas.style.height = Math.round(canvas.height * zoom) + 'px';
+    if (zoomLevelEl) zoomLevelEl.textContent = Math.round(zoom * 100) + '%';
+    if (area) {
+      var newRect = canvas.getBoundingClientRect();
+      area.scrollLeft += (newRect.left + imgX * zoom) - ax;
+      area.scrollTop += (newRect.top + imgY * zoom) - ay;
+    }
+  }
+
+  function fitWidthZoom() {
+    return Math.min(1, availableArea().width / canvas.width);
+  }
+
+  function fitPageZoom() {
+    var a = availableArea();
+    return Math.min(1, a.width / canvas.width, a.height / canvas.height);
+  }
+
+  function fitInitialZoom() {
+    // A tall page (much taller than the window) is shown at full width and scrolls;
+    // anything else is shown whole.
+    var a = availableArea();
+    var tall = canvas.height / canvas.width > (a.height / a.width) * 1.5;
+    setZoom(tall ? fitWidthZoom() : fitPageZoom());
+    if (canvasArea) { canvasArea.scrollTop = 0; canvasArea.scrollLeft = 0; }
+  }
+
+  function bindZoom(id, fn) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', fn);
+  }
+  bindZoom('zoomIn', function() { setZoom(zoom * 1.25); });
+  bindZoom('zoomOut', function() { setZoom(zoom / 1.25); });
+  bindZoom('zoomFitWidth', function() { setZoom(fitWidthZoom()); });
+  bindZoom('zoomFitPage', function() { setZoom(fitPageZoom()); });
+  bindZoom('zoomActual', function() { setZoom(1); });
+
+  // Ctrl/Cmd + mouse wheel zooms around the cursor; a plain wheel scrolls the image
+  if (canvasArea) {
+    canvasArea.addEventListener('wheel', function(e) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e);
+    }, { passive: false });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); setZoom(zoom * 1.25); }
+    else if (e.key === '-') { e.preventDefault(); setZoom(zoom / 1.25); }
+    else if (e.key === '0') { e.preventDefault(); setZoom(fitPageZoom()); }
+  });
 
   // ===== Tools =====
   function setTool(tool) {
@@ -69,7 +159,7 @@ function initEditor() {
   }
 
   function getBlurIntensity() {
-    return blurInput ? parseInt(blurInput.value, 10) : 10;
+    return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / zoom));
   }
 
   if (blurInput) {
@@ -99,8 +189,9 @@ function initEditor() {
     return colorInput ? colorInput.value : '#ef4444';
   }
 
+  // Sizes are chosen in screen pixels; convert to image pixels for the current zoom
   function getSize() {
-    return sizeInput ? parseInt(sizeInput.value, 10) : 4;
+    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / zoom;
   }
 
   function getPoint(e) {
@@ -116,7 +207,9 @@ function initEditor() {
   function saveState() {
     var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
     undoStack.push(data);
-    if (undoStack.length > 30) undoStack.shift();
+    // Full-page screenshots are huge; keep the undo history under ~400 MB (always at least 3 steps)
+    var maxStates = Math.max(3, Math.min(30, Math.floor(400e6 / (data.data.length || 1))));
+    while (undoStack.length > maxStates) undoStack.splice(1, 1); // keep the original image at index 0
   }
 
   function restoreState(data) {
@@ -189,8 +282,8 @@ function initEditor() {
     } else if (currentTool === 'blur') {
       ctx.save();
       ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = Math.max(1, 1 / zoom);
+      ctx.setLineDash([6 / zoom, 4 / zoom]);
       ctx.strokeRect(x, y, w, h);
       ctx.restore();
     }
@@ -228,7 +321,7 @@ function initEditor() {
     saveState();
     var point = getPoint(e);
     var color = getColor();
-    var size = Math.max(getSize() * 3, 14);
+    var size = Math.max(getSize() * 3, 14 / zoom);
     ctx.save();
     ctx.fillStyle = color;
     ctx.font = 'bold ' + size + 'px "Segoe UI", system-ui, sans-serif';
