@@ -72,9 +72,9 @@ function initEditor() {
   // ===== Resizable tools panel =====
   var sidebar = document.getElementById('editorSidebar');
   var resizer = document.getElementById('sidebarResizer');
-  var SIDEBAR_KEY = 'sitedna.editorSidebarWidth';
-  var SIDEBAR_DEFAULT = 300;
-  var SIDEBAR_MIN = 240;
+  var SIDEBAR_KEY = 'sitedna.editorSidebarWidth.v2';
+  var SIDEBAR_DEFAULT = 380;
+  var SIDEBAR_MIN = 340;
 
   function clampSidebarWidth(w) {
     var max = Math.max(SIDEBAR_MIN, Math.round(window.innerWidth * 0.6));

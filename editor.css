@@ -112,8 +112,8 @@ html, body {
 }
 
 .sidebar {
-  width: 300px;
-  min-width: 240px;
+  width: 380px;
+  min-width: 340px;
   max-width: 60vw;
   flex-shrink: 0;
   background: #1e293b;
@@ -319,47 +319,81 @@ html, body {
 
 .sidebar {
   contain: layout paint;
-  font-size: 14px;
+  font-size: 16px;
+  padding: 18px;
+  gap: 18px;
+}
+
+.panel {
+  padding: 16px;
 }
 
 .panel h2 {
-  font-size: 13px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.tool-grid {
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .tool-btn {
-  font-size: 13.5px;
-  padding: 9px 10px;
+  font-size: 15px;
+  padding: 11px 12px;
+  gap: 9px;
 }
 
 .tool-btn svg,
 .btn-secondary svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
+}
+
+.control-row {
+  margin-bottom: 14px;
 }
 
 .control-row label {
-  font-size: 13.5px;
+  font-size: 15px;
+}
+
+.control-row input[type="color"] {
+  width: 36px;
+  height: 36px;
 }
 
 .control-row select {
-  font-size: 13.5px;
-  padding: 7px 8px;
+  font-size: 15px;
+  padding: 8px 10px;
 }
 
 .btn-primary {
-  font-size: 14px;
+  font-size: 16px;
+  padding: 12px;
+  margin-bottom: 10px;
 }
 
 .btn-secondary {
-  font-size: 13.5px;
+  font-size: 15px;
+  padding: 10px;
 }
 
 .range-value {
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.editor-header h1 {
+  font-size: 18px;
+}
+
+.zoom-btn {
+  height: 32px;
+  font-size: 16px;
 }
 
 .zoom-btn.zoom-text,
 .zoom-level,
 .editor-size {
-  font-size: 13px;
+  font-size: 14px;
 }
