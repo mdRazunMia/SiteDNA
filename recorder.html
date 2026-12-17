@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SiteDNA Screen Recorder</title>
+  <link rel="stylesheet" href="recorder.css">
+</head>
+<body>
+  <main class="rec-app">
+    <header class="rec-header">
+      <span class="rec-dot" id="recDot"></span>
+      <h1>Screen Recorder</h1>
+    </header>
+
+    <!-- Setup -->
+    <section id="setupView" class="rec-view">
+      <p class="rec-sub">Record your screen, a window or a browser tab. After you click Start, Chrome asks what to share.</p>
+
+      <div class="rec-field">
+        <label class="rec-check"><input type="checkbox" id="optSystemAudio" checked> Record tab / system audio</label>
+        <label class="rec-check"><input type="checkbox" id="optMic"> Record microphone</label>
+      </div>
+
+      <div class="rec-row">
+        <label for="optQuality">Quality</label>
+        <select id="optQuality">
+          <option value="720">720p</option>
+          <option value="1080" selected>1080p</option>
+          <option value="source">Original size</option>
+        </select>
+      </div>
+
+      <div class="rec-row">
+        <label for="optFormat">Format</label>
+        <select id="optFormat"></select>
+      </div>
+
+      <button id="startBtn" class="rec-btn rec-btn-primary" type="button">Start recording</button>
+      <p class="rec-note">Recordings are saved to your Downloads folder, in a SiteDNA sub-folder.</p>
+    </section>
+
+    <!-- Recording -->
+    <section id="recordingView" class="rec-view" hidden>
+      <div class="rec-timer" id="recTimer">00:00</div>
+      <p class="rec-sub" id="recState">Recording…</p>
+      <div class="rec-actions">
+        <button id="pauseBtn" class="rec-btn" type="button">Pause</button>
+        <button id="stopBtn" class="rec-btn rec-btn-danger" type="button">Stop &amp; save</button>
+      </div>
+      <p class="rec-note">You can minimize this window while recording. Closing it stops the recording.</p>
+    </section>
+
+    <!-- Done -->
+    <section id="doneView" class="rec-view" hidden>
+      <video id="preview" class="rec-preview" controls playsinline></video>
+      <p class="rec-sub" id="savedInfo"></p>
+      <div class="rec-actions">
+        <button id="showBtn" class="rec-btn" type="button">Show in folder</button>
+        <button id="saveAsBtn" class="rec-btn" type="button">Save as…</button>
+      </div>
+      <button id="againBtn" class="rec-btn rec-btn-primary" type="button">New recording</button>
+    </section>
+
+    <p id="recError" class="rec-error" hidden></p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script src="recorder.js"></script>
+</body>
+</html>

@@ -2050,3 +2050,15 @@ a.chip[href]:hover {
   word-break: break-all;
   tab-size: 2;
 }
+
+/* ===== SCREEN RECORDING ===== */
+.recording-panel {
+  margin-top: 14px;
+}
+
+.recording-panel .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}

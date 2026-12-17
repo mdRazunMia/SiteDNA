@@ -665,6 +665,30 @@ function initApp() {
         });
       });
   }
+  // ===== SCREEN RECORDING =====
+  // Opens the recorder in its own window (it must stay open while recording, which the popup can't).
+  var openRecorderBtn = document.getElementById('openRecorder');
+  if (openRecorderBtn) {
+    openRecorderBtn.addEventListener('click', function() {
+      var recorderUrl = chrome.runtime.getURL('recorder.html');
+      chrome.tabs.query({ url: recorderUrl }, function(tabs) {
+        if (tabs && tabs.length) {
+          // Reuse an open recorder instead of starting a second one
+          chrome.windows.update(tabs[0].windowId, { focused: true, state: 'normal' });
+          window.close();
+          return;
+        }
+        chrome.windows.create({ url: recorderUrl, type: 'popup', width: 480, height: 640 }, function() {
+          if (chrome.runtime.lastError) {
+            showStatus('Could not open the recorder: ' + chrome.runtime.lastError.message, 'error');
+            return;
+          }
+          window.close();
+        });
+      });
+    });
+  }
+
   // ===== SCREENSHOT =====
 
   var captureBtn = document.getElementById('captureScreenshot');
