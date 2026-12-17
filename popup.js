@@ -212,6 +212,51 @@ function initApp() {
     renderImages([]);
   }
 
+  function extractDesign(tab, done) {
+    sendToTab(tab, { action: 'extractDesignSystem' }, function(response) {
+      if (!response || !response.success) {
+        showStatus('Design System: ' + (response && response.error ? response.error : 'No response'), 'error');
+        renderDesignSystem(getEmptyDesignSystem());
+        if (done) done(false);
+        return;
+      }
+      extractedData = response.data || getEmptyDesignSystem();
+      renderDesignSystem(extractedData);
+      if (done) done(true);
+    });
+  }
+
+  // Design tab: Rescan re-extracts the design system from the current page
+  var designRescanBtn = document.getElementById('designRescan');
+  if (designRescanBtn) {
+    designRescanBtn.addEventListener('click', function() {
+      chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+        if (!tabs || !tabs[0]) {
+          showStatus('Could not access current tab.', 'error');
+          return;
+        }
+        var tab = tabs[0];
+        pageUrl = tab.url || '';
+        pageTitle = tab.title || '';
+        updatePageHost(pageUrl);
+        designRescanBtn.disabled = true;
+        designRescanBtn.textContent = 'Scanning…';
+        var finish = function(ok) {
+          designRescanBtn.disabled = false;
+          designRescanBtn.textContent = 'Rescan';
+          if (ok) showStatus('Design system rescanned.', 'success');
+        };
+        ensureContentScript(tab, function() {
+          extractDesign(tab, finish);
+        });
+        // ensureContentScript does not call back on unsupported pages; re-enable the button anyway
+        setTimeout(function() {
+          if (designRescanBtn.disabled) finish(false);
+        }, 15000);
+      });
+    });
+  }
+
   // Extract everything via content script messaging
   chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
     if (!tabs || !tabs[0]) {
@@ -225,15 +270,7 @@ function initApp() {
 
     ensureContentScript(tab, function() {
       // 1. Design System
-      sendToTab(tab, { action: 'extractDesignSystem' }, function(response) {
-        if (!response || !response.success) {
-          showStatus('Design System: ' + (response && response.error ? response.error : 'No response'), 'error');
-          renderDesignSystem(getEmptyDesignSystem());
-          return;
-        }
-        extractedData = response.data || getEmptyDesignSystem();
-        renderDesignSystem(extractedData);
-      });
+      extractDesign(tab);
 
       // 2. Images
       sendToTab(tab, { action: 'extractImages' }, function(response) {
