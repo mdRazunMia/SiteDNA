@@ -43,6 +43,12 @@
             <input type="range" id="annotationSize" min="2" max="40" value="4">
           </div>
 
+          <div class="control-row" id="blurIntensityRow" hidden>
+            <label for="blurIntensity">Blur</label>
+            <input type="range" id="blurIntensity" min="2" max="40" value="10">
+            <span id="blurIntensityValue" class="range-value">10px</span>
+          </div>
+
           <div class="control-row">
             <button class="btn-secondary" id="annotationUndo" title="Undo last annotation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg><span>Undo</span></button>
             <button class="btn-secondary" id="annotationClear" title="Remove all annotations"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>Clear</span></button>

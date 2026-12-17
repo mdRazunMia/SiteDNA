@@ -9,6 +9,9 @@ function initEditor() {
   var toolbar = document.querySelector('.tool-grid');
   var colorInput = document.getElementById('annotationColor');
   var sizeInput = document.getElementById('annotationSize');
+  var blurRow = document.getElementById('blurIntensityRow');
+  var blurInput = document.getElementById('blurIntensity');
+  var blurValue = document.getElementById('blurIntensityValue');
   var undoBtn = document.getElementById('annotationUndo');
   var clearBtn = document.getElementById('annotationClear');
   var formatSelect = document.getElementById('editorFormat');
@@ -61,6 +64,27 @@ function initEditor() {
       btn.classList.toggle('active', btn.dataset.tool === tool);
     });
     canvas.style.cursor = tool === 'none' ? 'default' : 'crosshair';
+    // Only show the blur intensity slider while the blur tool is selected
+    if (blurRow) blurRow.hidden = tool !== 'blur';
+  }
+
+  function getBlurIntensity() {
+    return blurInput ? parseInt(blurInput.value, 10) : 10;
+  }
+
+  if (blurInput) {
+    try {
+      var savedBlur = localStorage.getItem('sitedna.blurIntensity');
+      if (savedBlur) blurInput.value = savedBlur;
+    } catch (e) {}
+    var syncBlurLabel = function() {
+      if (blurValue) blurValue.textContent = blurInput.value + 'px';
+    };
+    syncBlurLabel();
+    blurInput.addEventListener('input', function() {
+      syncBlurLabel();
+      try { localStorage.setItem('sitedna.blurIntensity', blurInput.value); } catch (e) {}
+    });
   }
 
   if (toolbar) {
@@ -173,18 +197,29 @@ function initEditor() {
   }
 
   function applyBlur(x1, y1, x2, y2) {
-    var x = Math.min(x1, x2);
-    var y = Math.min(y1, y2);
-    var w = Math.abs(x2 - x1);
-    var h = Math.abs(y2 - y1);
+    var x = Math.max(0, Math.round(Math.min(x1, x2)));
+    var y = Math.max(0, Math.round(Math.min(y1, y2)));
+    var w = Math.min(canvas.width - x, Math.round(Math.abs(x2 - x1)));
+    var h = Math.min(canvas.height - y, Math.round(Math.abs(y2 - y1)));
     if (w < 4 || h < 4) return;
+    var radius = getBlurIntensity();
+    // Blur a slightly larger area so the edges of the selection are not washed out
+    var pad = radius * 2;
+    var sx = Math.max(0, x - pad);
+    var sy = Math.max(0, y - pad);
+    var sw = Math.min(canvas.width, x + w + pad) - sx;
+    var sh = Math.min(canvas.height, y + h + pad) - sy;
+    var src = document.createElement('canvas');
+    src.width = sw;
+    src.height = sh;
+    src.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
     var off = document.createElement('canvas');
-    off.width = w;
-    off.height = h;
+    off.width = sw;
+    off.height = sh;
     var octx = off.getContext('2d');
-    octx.filter = 'blur(8px)';
-    octx.drawImage(canvas, x, y, w, h, 0, 0, w, h);
-    ctx.drawImage(off, x, y);
+    octx.filter = 'blur(' + radius + 'px)';
+    octx.drawImage(src, 0, 0);
+    ctx.drawImage(off, x - sx, y - sy, w, h, x, y, w, h);
   }
 
   function drawText(e) {
@@ -365,42 +400,53 @@ function initEditor() {
     });
   }
 
+  function flashCopied() {
+    copyBtn.textContent = 'Copied!';
+    setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1500);
+  }
+
+  function canvasToPngBlob() {
+    return new Promise(function(resolve, reject) {
+      canvas.toBlob(function(blob) {
+        if (blob) resolve(blob); else reject(new Error('Failed to export image'));
+      }, 'image/png');
+    });
+  }
+
   if (copyBtn) {
     copyBtn.addEventListener('click', function() {
       var format = formatSelect ? formatSelect.value : 'png';
-      getAnnotatedDataUrl(format, function(url) {
-        if (!url) { alert('Failed to prepare image.'); return; }
-        if (format === 'svg') {
-          fetch(url).then(function(resp) { return resp.text(); })
-            .then(function(text) {
-              navigator.clipboard.writeText(text).then(function() {
-                copyBtn.textContent = 'Copied!';
-                setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1500);
-              }).catch(function() { alert('Could not copy to clipboard.'); });
-            }).catch(function() { alert('Failed to read SVG.'); });
-          return;
-        }
-        var mimeType = format === 'jpg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-        var img = new Image();
-        img.onload = function() {
-          var c = document.createElement('canvas');
-          c.width = img.naturalWidth;
-          c.height = img.naturalHeight;
-          var cCtx = c.getContext('2d');
-          cCtx.drawImage(img, 0, 0);
-          c.toBlob(function(blob) {
-            if (!blob) { alert('Failed to convert for clipboard.'); return; }
-            navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
-              .then(function() {
-                copyBtn.textContent = 'Copied!';
-                setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1500);
-              })
-              .catch(function() { alert('Could not copy to clipboard.'); });
-          }, mimeType, 0.92);
-        };
-        img.onerror = function() { alert('Failed to process image.'); };
-        img.src = url;
-      });
+      // Make sure this window has focus; the clipboard rejects writes from an unfocused document
+      // (e.g. after the text prompt dialog closes).
+      window.focus();
+      if (format === 'svg') {
+        // Start the clipboard write right away, inside the click, with the text resolved later
+        var svgText = new Promise(function(resolve, reject) {
+          getAnnotatedDataUrl('svg', function(url) {
+            if (!url) { reject(new Error('Failed to prepare SVG')); return; }
+            fetch(url).then(function(resp) { return resp.text(); })
+              .then(function(text) { resolve(new Blob([text], { type: 'text/plain' })); }, reject);
+          });
+        });
+        navigator.clipboard.write([new ClipboardItem({ 'text/plain': svgText })])
+          .then(flashCopied)
+          .catch(function(err) { alert('Could not copy to clipboard: ' + (err && err.message ? err.message : err)); });
+        return;
+      }
+      // Browsers only accept PNG images on the clipboard, so always copy the current canvas as PNG.
+      // The ClipboardItem is created synchronously in the click handler with a promised blob, so the
+      // write keeps the user's click activation even when exporting a large, edited canvas takes a while.
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToPngBlob() })])
+        .then(flashCopied)
+        .catch(function(err) {
+          // Fallback: export first, then write the finished blob
+          canvasToPngBlob().then(function(blob) {
+            return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          }).then(flashCopied).catch(function(err2) {
+            var e2 = err2 || err;
+            alert('Could not copy to clipboard: ' + (e2 && e2.message ? e2.message : e2));
+          });
+        });
     });
   }
 
