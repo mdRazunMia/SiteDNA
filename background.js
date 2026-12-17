@@ -7,15 +7,36 @@ function generateId() {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'openEditor') {
     const id = generateId();
-    chrome.windows.create({
-      url: 'editor.html?id=' + encodeURIComponent(id),
-      type: 'popup',
-      width: 1280,
-      height: 800
-    }, function(win) {
-      editors[id] = { windowId: win.id, tabId: win.tabs[0].id, ready: false, pending: null };
-      sendResponse({ id: id });
-    });
+    // Open the editor as large as the browser window the screenshot came from, so screenshots
+    // can be shown at full size instead of being shrunk (which makes text small and blurry)
+    const create = function(bounds) {
+      const opts = {
+        url: 'editor.html?id=' + encodeURIComponent(id),
+        type: 'popup',
+        width: 1280,
+        height: 800
+      };
+      if (bounds && bounds.width && bounds.height) {
+        opts.width = Math.max(1000, bounds.width);
+        opts.height = Math.max(700, bounds.height);
+        if (typeof bounds.left === 'number') opts.left = bounds.left;
+        if (typeof bounds.top === 'number') opts.top = bounds.top;
+      }
+      chrome.windows.create(opts, function(win) {
+        editors[id] = { windowId: win.id, tabId: win.tabs[0].id, ready: false, pending: null };
+        sendResponse({ id: id });
+      });
+    };
+    const windowId = sender.tab ? sender.tab.windowId : undefined;
+    if (windowId !== undefined) {
+      chrome.windows.get(windowId, function(win) {
+        create(chrome.runtime.lastError ? null : win);
+      });
+    } else {
+      chrome.windows.getLastFocused(function(win) {
+        create(chrome.runtime.lastError ? null : win);
+      });
+    }
     return true;
   }
 

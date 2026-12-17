@@ -21,6 +21,11 @@ function initEditor() {
   var canvasArea = document.querySelector('.canvas-area');
   var zoomLevelEl = document.getElementById('zoomLevel');
   var zoom = 1;
+  // Screenshots are captured in device pixels (e.g. 1.25x or 2x on high-DPI screens).
+  // 100% zoom shows one image pixel per screen pixel, so text is as sharp and as big as on the page.
+  var pxScale = window.devicePixelRatio || 1;
+  // CSS pixels on screen per image pixel at the current zoom
+  function viewScale() { return zoom / pxScale; }
   var ZOOM_MIN = 0.05;
   var ZOOM_MAX = 4;
 
@@ -145,27 +150,28 @@ function initEditor() {
       var areaRect = area.getBoundingClientRect();
       ax = anchor ? anchor.clientX : areaRect.left + area.clientWidth / 2;
       ay = anchor ? anchor.clientY : areaRect.top + area.clientHeight / 2;
-      imgX = (ax - rect.left) / zoom;
-      imgY = (ay - rect.top) / zoom;
+      imgX = (ax - rect.left) / viewScale();
+      imgY = (ay - rect.top) / viewScale();
     }
     zoom = newZoom;
-    canvas.style.width = Math.round(canvas.width * zoom) + 'px';
-    canvas.style.height = Math.round(canvas.height * zoom) + 'px';
+    canvas.style.width = (canvas.width * viewScale()) + 'px';
+    canvas.style.height = (canvas.height * viewScale()) + 'px';
     if (zoomLevelEl) zoomLevelEl.textContent = Math.round(zoom * 100) + '%';
     if (area) {
       var newRect = canvas.getBoundingClientRect();
-      area.scrollLeft += (newRect.left + imgX * zoom) - ax;
-      area.scrollTop += (newRect.top + imgY * zoom) - ay;
+      area.scrollLeft += (newRect.left + imgX * viewScale()) - ax;
+      area.scrollTop += (newRect.top + imgY * viewScale()) - ay;
     }
   }
 
+  // Fit zooms never enlarge past 100% (that would only make the image blurry)
   function fitWidthZoom() {
-    return Math.min(1, availableArea().width / canvas.width);
+    return Math.min(1, availableArea().width * pxScale / canvas.width);
   }
 
   function fitPageZoom() {
     var a = availableArea();
-    return Math.min(1, a.width / canvas.width, a.height / canvas.height);
+    return Math.min(1, a.width * pxScale / canvas.width, a.height * pxScale / canvas.height);
   }
 
   function fitInitialZoom() {
@@ -215,7 +221,7 @@ function initEditor() {
   }
 
   function getBlurIntensity() {
-    return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / zoom));
+    return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / viewScale()));
   }
 
   if (blurInput) {
@@ -247,7 +253,7 @@ function initEditor() {
 
   // Sizes are chosen in screen pixels; convert to image pixels for the current zoom
   function getSize() {
-    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / zoom;
+    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / viewScale();
   }
 
   function getPoint(e) {
@@ -338,8 +344,8 @@ function initEditor() {
     } else if (currentTool === 'blur') {
       ctx.save();
       ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = Math.max(1, 1 / zoom);
-      ctx.setLineDash([6 / zoom, 4 / zoom]);
+      ctx.lineWidth = Math.max(1, 1 / viewScale());
+      ctx.setLineDash([6 / viewScale(), 4 / viewScale()]);
       ctx.strokeRect(x, y, w, h);
       ctx.restore();
     }
@@ -377,7 +383,7 @@ function initEditor() {
     saveState();
     var point = getPoint(e);
     var color = getColor();
-    var size = Math.max(getSize() * 3, 14 / zoom);
+    var size = Math.max(getSize() * 3, 14 / viewScale());
     ctx.save();
     ctx.fillStyle = color;
     ctx.font = 'bold ' + size + 'px "Segoe UI", system-ui, sans-serif';
