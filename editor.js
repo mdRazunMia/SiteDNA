@@ -64,6 +64,62 @@ function initEditor() {
     if (editorSize) editorSize.textContent = canvas.width + ' × ' + canvas.height + ' px';
   }
 
+  // ===== Resizable tools panel =====
+  var sidebar = document.getElementById('editorSidebar');
+  var resizer = document.getElementById('sidebarResizer');
+  var SIDEBAR_KEY = 'sitedna.editorSidebarWidth';
+  var SIDEBAR_DEFAULT = 300;
+  var SIDEBAR_MIN = 240;
+
+  function clampSidebarWidth(w) {
+    var max = Math.max(SIDEBAR_MIN, Math.round(window.innerWidth * 0.6));
+    return Math.min(max, Math.max(SIDEBAR_MIN, Math.round(w)));
+  }
+
+  function setSidebarWidth(w, save) {
+    if (!sidebar) return;
+    w = clampSidebarWidth(w);
+    sidebar.style.width = w + 'px';
+    if (save) { try { localStorage.setItem(SIDEBAR_KEY, String(w)); } catch (e) {} }
+  }
+
+  try {
+    var savedSidebar = parseInt(localStorage.getItem(SIDEBAR_KEY), 10);
+    if (savedSidebar) setSidebarWidth(savedSidebar, false);
+  } catch (e) {}
+
+  if (resizer && sidebar) {
+    resizer.addEventListener('mousedown', function(e) {
+      e.preventDefault();
+      var startX = e.clientX;
+      var startW = sidebar.getBoundingClientRect().width;
+      resizer.classList.add('dragging');
+      document.body.classList.add('resizing-sidebar');
+      function onMove(ev) {
+        // The panel is on the right, so dragging left makes it wider
+        setSidebarWidth(startW + (startX - ev.clientX), false);
+      }
+      function onUp() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        resizer.classList.remove('dragging');
+        document.body.classList.remove('resizing-sidebar');
+        setSidebarWidth(sidebar.getBoundingClientRect().width, true);
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+    resizer.addEventListener('dblclick', function() { setSidebarWidth(SIDEBAR_DEFAULT, true); });
+    resizer.addEventListener('keydown', function(e) {
+      var w = sidebar.getBoundingClientRect().width;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setSidebarWidth(w + 20, true); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); setSidebarWidth(w - 20, true); }
+    });
+    window.addEventListener('resize', function() {
+      setSidebarWidth(sidebar.getBoundingClientRect().width, false);
+    });
+  }
+
   // ===== Zoom =====
   // The canvas always holds the full-resolution image; zoom only changes its displayed size.
   // Tall full-page screenshots open at "fit width" and scroll vertically instead of being

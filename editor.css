@@ -112,7 +112,10 @@ html, body {
 }
 
 .sidebar {
-  width: 284px;
+  width: 300px;
+  min-width: 240px;
+  max-width: 60vw;
+  flex-shrink: 0;
   background: #1e293b;
   border-left: 1px solid #334155;
   padding: 16px;
@@ -278,4 +281,26 @@ html, body {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: #94a3b8;
+}
+
+/* Drag handle between the image and the tools panel */
+.sidebar-resizer {
+  flex: 0 0 6px;
+  cursor: col-resize;
+  background: #1e293b;
+  border-left: 1px solid #334155;
+  transition: background 0.15s;
+}
+
+.sidebar-resizer:hover,
+.sidebar-resizer.dragging,
+.sidebar-resizer:focus-visible {
+  background: #6366f1;
+  outline: none;
+}
+
+body.resizing-sidebar,
+body.resizing-sidebar * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
