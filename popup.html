@@ -338,6 +338,21 @@
             <pre id="inspectorCode"></pre>
           </div>
         </div>
+
+        <div class="panel font-finder-panel">
+          <div class="ds-header"><h2>Font Identifier</h2></div>
+          <p class="ds-desc">Hover any text on the page to see its font, size, weight, line height and color. Click text to copy its font CSS. Press Esc to stop.</p>
+          <div id="fontFinderStatus" class="inspector-status off">Font Identifier is <strong>OFF</strong></div>
+          <button id="toggleFontFinder" class="btn-primary" type="button">Identify Fonts</button>
+          <div id="fontFinderResult" class="font-finder-result" hidden>
+            <div class="ds-header" style="margin-top:12px;">
+              <h3>Last Identified Font</h3>
+              <button id="copyFontFinderCSS" class="btn-copy" type="button" title="Copy font CSS">Copy</button>
+            </div>
+            <div id="fontFinderName" class="font-finder-name"></div>
+            <dl id="fontFinderDetails" class="font-finder-details"></dl>
+          </div>
+        </div>
       </div>
 
       <div id="images" class="tab-content">

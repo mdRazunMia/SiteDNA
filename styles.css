@@ -2130,3 +2130,13 @@ button.chip:focus-visible {
   justify-content: center;
   gap: 8px;
 }
+
+/* Font Identifier */
+.font-finder-panel { margin-top: 16px; }
+.font-finder-panel .ds-desc { margin-bottom: 12px; }
+.font-finder-result { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 12px 12px; margin-top: 12px; }
+.font-finder-name { font-size: 20px; font-weight: 600; color: #0f172a; margin: 4px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-finder-details { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 12px; }
+.font-finder-details dt { color: #64748b; }
+.font-finder-details dd { margin: 0; color: #0f172a; font-weight: 600; text-align: right; word-break: break-word; display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.font-finder-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #cbd5e1; }
