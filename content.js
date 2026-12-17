@@ -968,6 +968,10 @@ function onPickerClick(e) {
     document.execCommand('copy');
   } catch (err) {}
   document.body.removeChild(textarea);
+  // Also try the async Clipboard API (works on pages where execCommand is blocked)
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(pixel.hex).catch(function() {});
+  }
   showPickerToast('Copied ' + pixel.hex + '!');
 
   lastPickedColor = { hex: pixel.hex, rgb: 'rgb(' + pixel.r + ', ' + pixel.g + ', ' + pixel.b + ')', role: 'Pixel' };
@@ -975,6 +979,13 @@ function onPickerClick(e) {
     colorHistory.unshift(lastPickedColor);
     if (colorHistory.length > 20) colorHistory.pop();
   }
+
+  // Tell the background to save the color to history and reopen the popup on the Colors tab
+  try {
+    chrome.runtime.sendMessage({ action: 'colorPicked', color: lastPickedColor }, function() {
+      void chrome.runtime.lastError;
+    });
+  } catch (err) {}
 
   e.preventDefault();
   e.stopPropagation();

@@ -79,6 +79,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 
+  if (request.action === 'colorPicked') {
+    const windowId = sender.tab ? sender.tab.windowId : undefined;
+    saveColorToHistory(request.color)
+      .then(() => reopenPopup(windowId))
+      .then(() => sendResponse({ success: true }))
+      .catch(err => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+
   if (request.action === 'captureViewport') {
     captureVisibleTabAsync(null, { format: 'png' })
       .then(dataUrl => sendResponse({ success: true, dataUrl }))
@@ -237,4 +246,43 @@ async function cropImage(dataUrl, x, y, w, h, dpr, format) {
     reader.onerror = reject;
     reader.readAsDataURL(croppedBlob);
   });
+}
+
+// ===== COLOR PICKER HISTORY =====
+
+const COLOR_HISTORY_LIMIT = 30;
+
+async function saveColorToHistory(color) {
+  if (!color || !color.hex) return;
+  const entry = { hex: color.hex, rgb: color.rgb || '', time: Date.now() };
+  const stored = await chrome.storage.local.get({ colorHistory: [] });
+  const history = (stored.colorHistory || []).filter(c => c.hex.toLowerCase() !== entry.hex.toLowerCase());
+  history.unshift(entry);
+  if (history.length > COLOR_HISTORY_LIMIT) history.length = COLOR_HISTORY_LIMIT;
+  await chrome.storage.local.set({
+    colorHistory: history,
+    lastPickedColor: entry,
+    // The popup copies this again on open (in case the page blocked the copy) and clears it
+    pendingColorCopy: entry.hex,
+    // Open the popup on the Colors tab
+    popupActiveTab: 'colorpicker'
+  });
+}
+
+async function reopenPopup(windowId) {
+  // chrome.action.openPopup is available to all extensions from Chrome 127.
+  // It opens the popup for the active tab of the given window, so the user's page stays selected.
+  if (chrome.action && typeof chrome.action.openPopup === 'function') {
+    try {
+      await chrome.action.openPopup(windowId !== undefined ? { windowId } : undefined);
+      return;
+    } catch (err) {
+      console.log('[colorPicked] openPopup failed:', err && err.message);
+    }
+  }
+  // Fallback for older Chrome: show a badge so the user knows to click the icon
+  try {
+    await chrome.action.setBadgeBackgroundColor({ color: '#22c55e' });
+    await chrome.action.setBadgeText({ text: '1' });
+  } catch (e) {}
 }

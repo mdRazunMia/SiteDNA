@@ -1345,11 +1345,71 @@ a.chip[href]:hover {
 }
 
 .history-hex {
+  font-size: 12px;
+  font-family: monospace;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.color-history-list.color-history-list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.history-row:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.history-row .history-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.history-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.history-rgb {
   font-size: 10px;
   font-family: monospace;
-  font-weight: 600;
-  color: #334155;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
+.history-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.history-copy.copied {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #fff;
+}
+
 
 /* Annotation */
 #screenshotCanvas {

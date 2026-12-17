@@ -2,7 +2,7 @@ function initEditor() {
   var editorId = new URLSearchParams(window.location.search).get('id') || 'default';
 
   var canvas = document.getElementById('editorCanvas');
-  var ctx = canvas.getContext('2d');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
   var canvasWrap = document.getElementById('canvasWrap');
   var editorSize = document.getElementById('editorSize');
 

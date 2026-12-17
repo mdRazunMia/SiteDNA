@@ -40,17 +40,33 @@ function initApp() {
   if (typeof PopupDevtools !== 'undefined') PopupDevtools.init({ showStatus: showStatus });
 
   // Tab switching
+  function activateTab(tabName) {
+    var target = document.getElementById(tabName);
+    if (!target) return false;
+    tabBtns.forEach(function(b) { b.classList.toggle('active', b.dataset.tab === tabName); });
+    document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+    target.classList.add('active');
+    if (tabName === 'design') showDesignOverview();
+    if (typeof PopupDevtools !== 'undefined') PopupDevtools.show(tabName);
+    if (mainEl) mainEl.scrollTop = 0;
+    return true;
+  }
+
   tabBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
-      tabBtns.forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
-      document.getElementById(btn.dataset.tab).classList.add('active');
-      if (btn.dataset.tab === 'design') showDesignOverview();
-      if (typeof PopupDevtools !== 'undefined') PopupDevtools.show(btn.dataset.tab);
-      if (mainEl) mainEl.scrollTop = 0;
+      activateTab(btn.dataset.tab);
+      // Remember the selected tab so the popup reopens on it
+      chrome.storage.local.set({ popupActiveTab: btn.dataset.tab });
     });
   });
+
+  // Restore the previously selected tab (the color picker sets this to "colorpicker")
+  chrome.storage.local.get({ popupActiveTab: null }, function(res) {
+    if (res.popupActiveTab && res.popupActiveTab !== 'design') activateTab(res.popupActiveTab);
+  });
+
+  // Clear the fallback badge shown when the popup could not be reopened automatically
+  try { chrome.action.setBadgeText({ text: '' }); } catch (e) {}
 
   // Design overview cards <-> detail views
 
@@ -335,22 +351,102 @@ function initApp() {
     }
   }
 
+  function copyColorValue(value, btn) {
+    navigator.clipboard.writeText(value).then(function() {
+      showStatus('Copied ' + value + ' to clipboard!', 'success');
+      if (btn) {
+        var original = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(function() { btn.textContent = original; btn.classList.remove('copied'); }, 1200);
+      }
+    }).catch(function() {
+      showStatus('Could not copy ' + value + '.', 'error');
+    });
+  }
+
+  function isSafeColor(hex) {
+    return typeof hex === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(hex);
+  }
+
   function renderColorHistory() {
     if (!colorHistoryList || !colorHistoryDiv) return;
     colorHistoryDiv.style.display = colorHistory.length > 0 ? 'block' : 'none';
     colorHistoryList.innerHTML = '';
     colorHistory.forEach(function(c) {
-      var chip = document.createElement('div');
-      chip.className = 'history-chip';
-      chip.innerHTML = '<div class="history-swatch" style="background:' + c.hex + '"></div><span class="history-hex">' + c.hex + '</span>';
-      chip.addEventListener('click', function() {
-        navigator.clipboard.writeText(c.hex);
-        showStatus('Copied ' + c.hex + ' to clipboard!', 'success');
-      });
-      chip.title = 'Click to copy ' + c.hex;
-      colorHistoryList.appendChild(chip);
+      if (!c || !isSafeColor(c.hex)) return;
+      var row = document.createElement('div');
+      row.className = 'history-row';
+
+      var swatch = document.createElement('div');
+      swatch.className = 'history-swatch';
+      swatch.style.background = c.hex;
+      swatch.title = 'Click to copy ' + c.hex;
+      swatch.addEventListener('click', function() { copyColorValue(c.hex); });
+
+      var info = document.createElement('div');
+      info.className = 'history-info';
+      var hexEl = document.createElement('span');
+      hexEl.className = 'history-hex';
+      hexEl.textContent = c.hex;
+      info.appendChild(hexEl);
+      if (c.rgb) {
+        var rgbEl = document.createElement('span');
+        rgbEl.className = 'history-rgb';
+        rgbEl.textContent = c.rgb;
+        info.appendChild(rgbEl);
+      }
+
+      var actions = document.createElement('div');
+      actions.className = 'history-actions';
+      var copyHex = document.createElement('button');
+      copyHex.className = 'btn-copy history-copy';
+      copyHex.textContent = 'HEX';
+      copyHex.title = 'Copy ' + c.hex;
+      copyHex.addEventListener('click', function() { copyColorValue(c.hex, copyHex); });
+      actions.appendChild(copyHex);
+      if (c.rgb) {
+        var copyRgb = document.createElement('button');
+        copyRgb.className = 'btn-copy history-copy';
+        copyRgb.textContent = 'RGB';
+        copyRgb.title = 'Copy ' + c.rgb;
+        copyRgb.addEventListener('click', function() { copyColorValue(c.rgb, copyRgb); });
+        actions.appendChild(copyRgb);
+      }
+
+      row.appendChild(swatch);
+      row.appendChild(info);
+      row.appendChild(actions);
+      colorHistoryList.appendChild(row);
     });
   }
+
+  // Load saved history and the last picked color; copy a freshly picked color again
+  chrome.storage.local.get({ colorHistory: [], lastPickedColor: null, pendingColorCopy: null }, function(res) {
+    colorHistory = res.colorHistory || [];
+    renderColorHistory();
+    if (res.lastPickedColor && isSafeColor(res.lastPickedColor.hex)) {
+      updatePickerUI(false, res.lastPickedColor);
+    }
+    if (res.pendingColorCopy && isSafeColor(res.pendingColorCopy)) {
+      chrome.storage.local.remove('pendingColorCopy');
+      // Re-copy from the popup in case the page blocked the copy
+      copyColorValue(res.pendingColorCopy);
+    }
+  });
+
+  // Keep the history in sync if it changes while the popup is open
+  chrome.storage.onChanged.addListener(function(changes, area) {
+    if (area !== 'local') return;
+    if (changes.colorHistory) {
+      colorHistory = changes.colorHistory.newValue || [];
+      renderColorHistory();
+    }
+    if (changes.lastPickedColor && changes.lastPickedColor.newValue) {
+      updatePickerUI(pickerActive, changes.lastPickedColor.newValue);
+    }
+  });
+
 
   if (pickerBtn) {
     pickerBtn.addEventListener('click', function() {
@@ -379,8 +475,7 @@ function initApp() {
   if (copyPickedBtn) {
     copyPickedBtn.addEventListener('click', function() {
       if (lastPickedColor) {
-        navigator.clipboard.writeText(lastPickedColor);
-        showStatus('Copied ' + lastPickedColor + '!', 'success');
+        copyColorValue(lastPickedColor, copyPickedBtn);
       }
     });
   }
@@ -389,6 +484,9 @@ function initApp() {
     clearHistoryBtn.addEventListener('click', function() {
       colorHistory = [];
       renderColorHistory();
+      chrome.storage.local.remove(['colorHistory', 'lastPickedColor']);
+      if (pickedColorDiv) pickedColorDiv.style.display = 'none';
+      lastPickedColor = null;
     });
   }
 
@@ -410,12 +508,8 @@ function initApp() {
         if (!response || !response.color) return;
         var c = response.color;
         if (c.hex !== lastPickedColor) {
+          // History is saved by the background script; just update the display here
           updatePickerUI(true, c);
-          if (!colorHistory.find(function(h) { return h.hex === c.hex; })) {
-            colorHistory.unshift(c);
-            if (colorHistory.length > 20) colorHistory.pop();
-            renderColorHistory();
-          }
         }
       });
     });
