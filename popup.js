@@ -52,17 +52,38 @@ function initApp() {
     return true;
   }
 
+  // Remember the selected tab so the popup always reopens on it, for every tab.
+  // localStorage is synchronous, so the saved tab is shown immediately without flashing the Design tab.
+  var ACTIVE_TAB_KEY = 'sitedna.activeTab';
+
+  function saveActiveTab(tabName) {
+    try { localStorage.setItem(ACTIVE_TAB_KEY, tabName); } catch (e) {}
+    chrome.storage.local.set({ popupActiveTab: tabName });
+  }
+
   tabBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
       activateTab(btn.dataset.tab);
-      // Remember the selected tab so the popup reopens on it
-      chrome.storage.local.set({ popupActiveTab: btn.dataset.tab });
+      saveActiveTab(btn.dataset.tab);
     });
   });
 
-  // Restore the previously selected tab (the color picker sets this to "colorpicker")
-  chrome.storage.local.get({ popupActiveTab: null }, function(res) {
-    if (res.popupActiveTab && res.popupActiveTab !== 'design') activateTab(res.popupActiveTab);
+  var savedTab = null;
+  try { savedTab = localStorage.getItem(ACTIVE_TAB_KEY); } catch (e) {}
+  if (savedTab && savedTab !== 'design' && !activateTab(savedTab)) {
+    savedTab = null; // the saved tab no longer exists
+  }
+
+  // The background script asks for a specific tab with popupOpenTab (e.g. the color picker opens
+  // the Colors tab after a pick). It is one-shot: it becomes the remembered tab and is then cleared.
+  chrome.storage.local.get({ popupOpenTab: null, popupActiveTab: null }, function(res) {
+    if (res.popupOpenTab) {
+      chrome.storage.local.remove('popupOpenTab');
+      if (activateTab(res.popupOpenTab)) saveActiveTab(res.popupOpenTab);
+    } else if (!savedTab && res.popupActiveTab && res.popupActiveTab !== 'design') {
+      // Migrate a tab saved by the previous version
+      if (activateTab(res.popupActiveTab)) saveActiveTab(res.popupActiveTab);
+    }
   });
 
   // Clear the fallback badge shown when the popup could not be reopened automatically

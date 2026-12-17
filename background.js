@@ -264,8 +264,8 @@ async function saveColorToHistory(color) {
     lastPickedColor: entry,
     // The popup copies this again on open (in case the page blocked the copy) and clears it
     pendingColorCopy: entry.hex,
-    // Open the popup on the Colors tab
-    popupActiveTab: 'colorpicker'
+    // Ask the popup to open on the Colors tab (one-shot; the popup clears it)
+    popupOpenTab: 'colorpicker'
   });
 }
 
