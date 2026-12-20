@@ -38,6 +38,14 @@ function initApp() {
   }
 
   if (typeof PopupDevtools !== 'undefined') PopupDevtools.init({ showStatus: showStatus });
+  if (typeof PopupTools !== 'undefined') {
+    PopupTools.init({
+      showStatus: showStatus,
+      sendToTab: sendToTab,
+      getDesign: function() { return { data: extractedData, title: pageTitle, url: pageUrl }; },
+      generateMarkdown: generateMarkdown
+    });
+  }
 
   // Tab switching
   function activateTab(tabName) {
@@ -48,6 +56,7 @@ function initApp() {
     target.classList.add('active');
     if (tabName === 'design') showDesignOverview();
     if (typeof PopupDevtools !== 'undefined') PopupDevtools.show(tabName);
+    if (typeof PopupTools !== 'undefined') PopupTools.show(tabName);
     if (mainEl) mainEl.scrollTop = 0;
     return true;
   }
@@ -176,7 +185,7 @@ function initApp() {
             console.log('[sendToTab] injecting content.js');
             chrome.scripting.executeScript({
               target: { tabId: tab.id },
-              files: ['font-finder.js', 'content.js']
+              files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'content.js']
             }, function() {});
           }
           setTimeout(function() { sendToTab(tab, msg, callback, retries - 1); }, 300);
@@ -206,7 +215,7 @@ function initApp() {
           console.log('[ensureContentScript] last attempt, injecting content.js');
           chrome.scripting.executeScript({
             target: { tabId: tab.id },
-            files: ['font-finder.js', 'content.js']
+            files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'content.js']
           }, function() {
             if (chrome.runtime.lastError) {
               console.log('[ensureContentScript] injection failed:', chrome.runtime.lastError.message);
@@ -321,6 +330,11 @@ function initApp() {
   // Download Design System as .md
   if (downloadDSBtn) {
     downloadDSBtn.addEventListener('click', function() {
+      var exportFmt = typeof PopupTools !== 'undefined' ? PopupTools.exportFormat() : 'md';
+      if (exportFmt !== 'md') {
+        PopupTools.exportDesign(exportFmt, 'download');
+        return;
+      }
       if (!extractedData) {
         showStatus('No design system data yet.', 'error');
         return;
@@ -542,6 +556,7 @@ function initApp() {
       if (pickedHex) pickedHex.textContent = color.hex;
       if (pickedRGB) pickedRGB.textContent = color.rgb;
       lastPickedColor = color.hex;
+      if (typeof PopupTools !== 'undefined') PopupTools.setColor(color.hex);
     }
   }
 
@@ -576,7 +591,10 @@ function initApp() {
       swatch.className = 'history-swatch';
       swatch.style.background = c.hex;
       swatch.title = 'Click to copy ' + c.hex;
-      swatch.addEventListener('click', function() { copyColorValue(c.hex); });
+      swatch.addEventListener('click', function() {
+        copyColorValue(c.hex);
+        if (typeof PopupTools !== 'undefined') PopupTools.setColor(c.hex);
+      });
 
       var info = document.createElement('div');
       info.className = 'history-info';
@@ -770,10 +788,12 @@ function initApp() {
                   });
                 return;
               }
-              fetchImageAsBlob(images[i].src, format).then(function(blob) {
-                var ext = format === 'original' ? sanitizeExt(images[i].ext) : sanitizeExt(format);
+              var itemFormat = images[i].kind === 'video' ? 'original' : format;
+              fetchImageAsBlob(images[i].src, itemFormat).then(function(blob) {
+                var ext = itemFormat === 'original' ? sanitizeExt(images[i].ext) : sanitizeExt(itemFormat);
                 if (ext === 'jpeg') ext = 'jpg';
-                zip.file('image_' + String(i + 1).padStart(3, '0') + '.' + ext, blob);
+                var prefix = images[i].kind === 'video' ? 'video_' : images[i].kind === 'icon' ? 'icon_' : 'image_';
+                zip.file(prefix + String(i + 1).padStart(3, '0') + '.' + ext, blob);
                 completed++;
                 showStatus('Zipping ' + completed + '/' + images.length + '...', 'info');
                 processNext(i + 1);
@@ -854,6 +874,11 @@ function initApp() {
       if (isCapturing) return;
 
       var mode = getScreenshotMode();
+
+      if (mode === 'element') {
+        if (typeof PopupTools !== 'undefined') PopupTools.startElementShot(screenshotFormat ? screenshotFormat.value : 'png');
+        return;
+      }
 
       if (mode === 'region') {
         var fmt = screenshotFormat ? screenshotFormat.value : 'png';
@@ -1403,12 +1428,30 @@ function initApp() {
     images.forEach(function(img, index) {
       var div = document.createElement('div');
       div.className = 'image-item';
-      var imgEl = document.createElement('img');
+      var kind = img.kind || (img.ext === 'svg' ? 'svg' : 'image');
+      div.dataset.kind = kind;
+      var imgEl;
+      if (kind === 'video') {
+        imgEl = document.createElement('video');
+        imgEl.muted = true;
+        imgEl.preload = 'metadata';
+        imgEl.playsInline = true;
+        imgEl.addEventListener('mouseenter', function() { imgEl.play().catch(function() {}); });
+        imgEl.addEventListener('mouseleave', function() { imgEl.pause(); });
+      } else {
+        imgEl = document.createElement('img');
+        imgEl.alt = '';
+        imgEl.loading = 'lazy';
+      }
       imgEl.src = img.src;
-      imgEl.alt = '';
-      imgEl.loading = 'lazy';
       imgEl.addEventListener('error', function() { imgEl.style.display = 'none'; });
       div.appendChild(imgEl);
+      if (kind !== 'image') {
+        var kindBadge = document.createElement('span');
+        kindBadge.className = 'asset-kind asset-kind-' + kind;
+        kindBadge.textContent = { svg: 'SVG', icon: 'Icon', social: 'Social', video: 'Video' }[kind] || kind;
+        div.appendChild(kindBadge);
+      }
       var actionsDiv = document.createElement('div');
       actionsDiv.className = 'image-actions';
       actionsDiv.innerHTML =
@@ -1426,18 +1469,21 @@ function initApp() {
       div.appendChild(actionsDiv);
       var btn = div.querySelector('.btn-download-img');
       var sel = div.querySelector('.image-format-select');
+      if (kind === 'video') sel.style.display = 'none';
       btn.addEventListener('click', function(e) {
         e.stopPropagation();
-        downloadSingleImage(img.src, img.ext, index, sel);
+        downloadSingleImage(img.src, img.ext, index, kind === 'video' ? null : sel, kind);
       });
       previewDiv.appendChild(div);
     });
+    if (typeof PopupTools !== 'undefined') PopupTools.applyAssetFilter();
   }
 
-  function downloadSingleImage(src, originalExt, index, formatSelect) {
+  function downloadSingleImage(src, originalExt, index, formatSelect, kind) {
     var perImageFormat = formatSelect ? formatSelect.value : 'global';
     var formatEl = document.getElementById('imageFormat');
     var format = perImageFormat === 'global' ? (formatEl ? formatEl.value : 'original') : perImageFormat;
+    if (kind === 'video') format = 'original';
     showStatus('Downloading image ' + (index + 1) + ' (' + format + ')...', 'info');
     fetchImageAsBlob(src, format).then(function(blob) {
       var ext = format === 'original' ? originalExt : format;
@@ -1445,7 +1491,7 @@ function initApp() {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'image_' + String(index + 1).padStart(3, '0') + '.' + ext;
+      a.download = (kind === 'video' ? 'video_' : kind === 'icon' ? 'icon_' : 'image_') + String(index + 1).padStart(3, '0') + '.' + ext;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

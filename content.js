@@ -1325,15 +1325,44 @@ function extractDesignSystem() {
 
 // ===== IMAGE EXTRACTION =====
 
+function assetExt(src, fallback) {
+  if (/^data:image\/svg/i.test(src)) return 'svg';
+  const m = String(src).split('#')[0].split('?')[0].match(/\.([a-z0-9]{2,5})$/i);
+  return m ? m[1].toLowerCase() : fallback;
+}
+
 function extractImages() {
   const images = [];
   const seen = new Set();
 
+  function addAsset(src, kind, fallbackExt) {
+    if (!src || /^blob:/i.test(src)) return;
+    let abs = src;
+    try { abs = new URL(src, document.baseURI).href; } catch (e) { return; }
+    if (seen.has(abs)) return;
+    seen.add(abs);
+    const ext = assetExt(abs, fallbackExt || 'png');
+    images.push({ src: abs, ext: ext, kind: kind === 'image' && ext === 'svg' ? 'svg' : kind });
+  }
+
+  // Social share images (Open Graph / Twitter)
+  document.querySelectorAll('meta[property="og:image"], meta[property="og:image:secure_url"], meta[name="twitter:image"], meta[property="twitter:image"], meta[name="twitter:image:src"]').forEach(function(m) {
+    addAsset((m.getAttribute('content') || '').trim(), 'social', 'jpg');
+  });
+
+  // Favicons and app icons
+  let hasIcon = false;
+  document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel~="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"], link[rel="mask-icon"]').forEach(function(l) {
+    const href = l.getAttribute('href');
+    if (href) { hasIcon = true; addAsset(href, 'icon', 'png'); }
+  });
+  if (!hasIcon && /^https?:/.test(location.protocol)) addAsset('/favicon.ico', 'icon', 'ico');
+
   document.querySelectorAll('img').forEach(function(img) {
     if (img.src && !seen.has(img.src)) {
       seen.add(img.src);
-      const ext = (img.src.split('.').pop().split('?')[0].toLowerCase()) || 'png';
-      images.push({ src: img.src, ext: ext });
+      const ext = assetExt(img.src, 'png');
+      images.push({ src: img.src, ext: ext, kind: ext === 'svg' ? 'svg' : 'image' });
     }
   });
 
@@ -1345,8 +1374,8 @@ function extractImages() {
       if (match && match[1] && !seen.has(match[1])) {
         seen.add(match[1]);
         const src = match[1].startsWith('http') ? match[1] : new URL(match[1], document.baseURI).href;
-        const ext = (src.split('.').pop().split('?')[0].toLowerCase()) || 'png';
-        images.push({ src: src, ext: ext });
+        const ext = assetExt(src, 'png');
+        images.push({ src: src, ext: ext, kind: ext === 'svg' ? 'svg' : 'image' });
       }
     }
   });
@@ -1357,9 +1386,16 @@ function extractImages() {
     const dataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgStr)));
     if (!seen.has(dataUrl)) {
       seen.add(dataUrl);
-      images.push({ src: dataUrl, ext: 'svg' });
+      images.push({ src: dataUrl, ext: 'svg', kind: 'svg' });
     }
   });
 
-  return images.slice(0, 200);
+  // Videos (streams that play from blob: URLs cannot be downloaded and are skipped)
+  document.querySelectorAll('video').forEach(function(v) {
+    const sources = [v.getAttribute('src')].concat(Array.prototype.map.call(v.querySelectorAll('source[src]'), function(s) { return s.getAttribute('src'); }));
+    sources.forEach(function(s) { if (s) addAsset(s, 'video', 'mp4'); });
+    if (v.poster) addAsset(v.poster, 'image', 'jpg');
+  });
+
+  return images.slice(0, 250);
 }

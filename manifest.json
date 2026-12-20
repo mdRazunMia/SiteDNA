@@ -11,7 +11,8 @@
     "clipboardWrite",
     "tabs",
     "identity",
-    "storage"
+    "storage",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -21,8 +22,15 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["font-finder.js", "content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "design-tools.js",
+        "font-finder.js",
+        "page-tools.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -38,5 +46,43 @@
     "16": "icon16.png",
     "48": "icon48.png",
     "128": "icon128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "Open SiteDNA"
+    },
+    "toggle-color-picker": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Pick a color from the page"
+    },
+    "toggle-font-identifier": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Identify fonts on hover"
+    },
+    "capture-visible": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Screenshot the visible area"
+    },
+    "element-screenshot": {
+      "description": "Screenshot an element"
+    },
+    "toggle-ruler": {
+      "description": "Ruler and spacing"
+    },
+    "toggle-edit-page": {
+      "description": "Edit page mode"
+    },
+    "copy-element-code": {
+      "description": "Copy an element as code"
+    }
   }
 }
