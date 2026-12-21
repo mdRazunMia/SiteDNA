@@ -355,7 +355,7 @@ Safari is not included: it needs the extension converted with Apple's `xcrun saf
 
 ## Account & Sign-in
 
-The extension is free, but you must sign in before using it. Open the popup and choose **Continue with Google**, or sign in / sign up with email and password. The screenshot editor also requires a signed-in session; if you are signed out it shows "Sign in required".
+The extension is free, but you must sign in before using it. Open the popup and choose **Continue with Google**. (Email and password sign-in is turned off for now.) The screenshot editor also requires a signed-in session; if you are signed out it shows "Sign in required".
 
 Only a session token (access and refresh tokens) is stored in `chrome.storage.local`. Passwords are never stored by the extension. An already-stored session keeps working offline.
 
