@@ -23,6 +23,12 @@
   - [6. Asset Extraction & Bulk ZIP Export (`Assets` Tab)](#6-asset-extraction--bulk-zip-export-assets-tab)
   - [7. Tech Stack Detection (`Tech Stack` Tab)](#7-tech-stack-detection-tech-stack-tab)
   - [8. Script Explorer (`JS Inspector` Tab)](#8-script-explorer-js-inspector-tab)
+  - [9. Color Tools: Formats, Shades, Contrast & Palettes (`Colors` Tab)](#9-color-tools-formats-shades-contrast--palettes-colors-tab)
+  - [10. Design Token Export Formats (`Design` Tab)](#10-design-token-export-formats-design-tab)
+  - [11. Element Screenshot & Responsive Preview (`Capture` Tab)](#11-element-screenshot--responsive-preview-capture-tab)
+  - [12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)](#12-ruler-edit-page--copy-element-as-code-inspect-tab)
+  - [13. SEO & Accessibility (`SEO & A11y` Tab)](#13-seo--accessibility-seo--a11y-tab)
+  - [14. Keyboard Shortcuts (`Shortcuts` Tab)](#14-keyboard-shortcuts-shortcuts-tab)
 - [Keyboard Shortcuts & Controls](#keyboard-shortcuts--controls)
 - [Installation](#installation)
 - [Account & Sign-in](#account--sign-in)
@@ -43,14 +49,23 @@
 | **Capture** | Visible viewport, full-page scroll & stitch, or resizable custom region | Opens directly in the built-in Screenshot Editor (`PNG`, `JPG`, `WebP`, `SVG`) |
 | **Screenshot Editor** | Annotate captures with text, arrows, shapes, highlights, freehand pen, and blur | Undo/Clear, change format, download file, or copy to clipboard |
 | **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
+| **Contrast & Color Tools** (`Colors` tab) | HEX / RGB / HSL / OKLCH for the picked color, a 50–950 shade scale, a WCAG contrast checker with a suggested passing color, and named saved palettes | Copy any value, shades as CSS variables or Tailwind, palettes as CSS |
+| **Token Export** (`Design` tab) | The extracted design system as CSS custom properties, a Tailwind `theme.extend` config, or W3C design-token JSON | Download or copy, next to Markdown |
+| **Element Screenshot** (`Capture` tab) | Click one element to capture exactly its box (scrolls for tall elements) | Opens in the Screenshot Editor |
+| **Responsive Preview** | The page at phone, large phone, tablet, laptop and desktop widths side by side, with zoom and rotate | Screenshot the whole preview into the editor |
+| **Ruler & Spacing** (`Inspect` tab) | Hover for a margin / padding / size overlay, pin an element and hover another for the gap, drag to measure an area | Esc to stop |
+| **Edit Page** (`Inspect` tab) | Type on the live page to change text; Alt+click hides elements | Clean screenshots and quick mockups |
+| **Copy Element as Code** (`Inspect` tab) | Click any element to copy its HTML plus the CSS that styles it | Copy HTML / CSS / both, or open in CodePen |
+| **SEO & A11y** | Google result and social card previews, meta and Open Graph tags, heading outline, SEO checks; accessibility quick check, color-blindness / low-vision simulator, keyboard focus order | Copy the report; outline issues on the page |
+| **Keyboard Shortcuts** | Open the popup, pick a color, identify fonts, screenshot, measure, edit or copy code without opening the popup | Change keys on Chrome's shortcuts page |
 | **Font Identifier** (`Inspect` tab) | Hover any text to see its rendered font, fallback stack, size, weight, line height, letter spacing, and color | Click text to copy its font CSS; last font shown in the popup |
-| **Assets** | Discovers `<img>`, CSS `background-image`, and inline `<svg>` elements | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
+| **Assets** | Discovers `<img>`, CSS `background-image`, inline `<svg>`, favicons and app icons, Open Graph / Twitter share images, and `<video>` files | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
 | **Tech Stack** | Detects frameworks, CMS, UI/CSS libraries, JS libraries, analytics, chat, monitoring, CDNs, fonts, and widgets, with versions where the page exposes them | Grouped cards with Confirmed / Likely tags; copy the list as text |
 | **JS Inspector** | Lists every external, inline, and injected script with host, size, and async/defer/module flags | Filter by first-party / third-party / inline, read any script's code, copy or download it, or get `scripts-<host>.zip` |
 
 ### Popup layout
 
-The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the seven tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
+The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, SEO & A11y, Shortcuts), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
 
 The **Design** tab opens on a **Design Tokens** overview with six cards (Color Palette, Typography, Font Families, Spacing Scale, Shadows & Effects, Border Radius), each showing a preview and a count. Clicking a card opens its full list; click any item to copy it, and use **← Back** to return to the overview.
 
@@ -214,6 +229,38 @@ Scripts are fetched from the popup without cookies, so files that need a login s
 
 ---
 
+### 9. Color Tools: Formats, Shades, Contrast & Palettes (`Colors` Tab)
+
+- **Formats & Shades** shows the picked color (or any color from the swatch input) as HEX, RGB, HSL and OKLCH, plus an 11-step 50–950 scale built in OKLCH so the hue stays true. Click any value or shade to copy it; **Copy shades as CSS** / **Copy as Tailwind** copy the whole scale. Picking a color or clicking a history swatch updates it.
+- **Contrast Checker** rates a text / background pair against WCAG 2.2: AA and AAA for normal and large text, and 3:1 for UI components. When normal text fails AA it suggests the closest passing text color in the same hue (**Use it** applies it). Translucent colors are blended before rating. **Check as text color** / **Check as background** send the current color here.
+- **Saved Palettes** keeps up to 30 named palettes in `chrome.storage.local` (`savedPalettes`): **Save picked colors** stores the pick history, **Save page palette** stores the Design tab's colors. Click a name to rename, a swatch to copy it (right-click to load it into Formats & Shades), **CSS** to copy the palette as custom properties.
+
+### 10. Design Token Export Formats (`Design` Tab)
+
+The export menu next to **Export** offers Markdown (as before), **CSS variables** (`design-tokens-<host>.css`, a `:root` block grouped by color, font, font size, spacing, radius and shadow), a **Tailwind config** (`tailwind.config.js` with `theme.extend`), and **design-token JSON** (W3C Design Tokens format with `$type` / `$value`). **Copy** puts the same text on the clipboard. Colors are named by role (`text-1`, `background-2`, ...). The chosen format is remembered.
+
+### 11. Element Screenshot & Responsive Preview (`Capture` Tab)
+
+- **Element** mode: the popup closes, hover highlights elements with their size, and a click captures exactly that element's box (tall elements are scrolled and stitched) and opens it in the Screenshot Editor. Esc cancels.
+- **Responsive Preview** opens `responsive.html` in a new tab with the page in frames at 375, 430, 768, 1280 and 1440 px wide (toggle devices, zoom 25–100%, rotate, reload). **Screenshot** sends the whole preview to the editor. To let sites that forbid framing (`X-Frame-Options`, CSP `frame-ancestors`) load, a session rule removes those two response headers for frames inside that preview tab only, and is removed when the tab closes. Pages load signed out in the preview.
+
+### 12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)
+
+- **Ruler & Spacing**: hover shows margin (orange), padding (green) and content (blue) with size and values; click pins an element (red dashed), then hovering another draws the distances between them (or the inset distances when one is inside the other); drag anywhere draws a measured box. Esc clears, Esc again stops.
+- **Edit Page** turns on `designMode` so any text can be edited, and Alt+click hides an element. A bar at the bottom has **Undo hide**, **Show all** and **Done**. Hidden elements stay hidden until the page reloads, so you can take a clean screenshot.
+- **Copy Element as Code**: click an element to copy its HTML (ids, classes, inline handlers and scripts removed, URLs made absolute) with generated classes and the CSS that differs from browser defaults (first 400 elements). The popup shows the last copied element with **HTML**, **CSS**, **Both** and **CodePen** buttons (stored as `lastElementCode`).
+
+### 13. SEO & Accessibility (`SEO & A11y` Tab)
+
+- **SEO & Meta**: a Google-style result preview, an Open Graph / Twitter social card preview, 14 checks (title and description length, one H1, heading order, canonical, lang, viewport, robots, Open Graph, Twitter card, image alt text, JSON-LD structured data, favicon), all meta tags (click to copy), the heading outline, word count and internal / external link counts.
+- **Accessibility** quick check: low-contrast text (computed against the real background, large text at 3:1), images without alt, unlabeled form fields, links and buttons without a name, empty or skipped headings, missing page language, positive tabindex and duplicate ids, each with examples and **Show** to outline them on the page. The **vision simulator** filters the page for protanopia, deuteranopia, tritanopia, grayscale, blur and low contrast; **Keyboard focus order** numbers every focusable element in Tab order. **Copy report** copies either report as text.
+
+### 14. Keyboard Shortcuts (`Shortcuts` Tab)
+
+Lists every command with its current keys and links to `chrome://extensions/shortcuts` to change them. Chrome allows four suggested keys: **Alt+Shift+D** open SiteDNA, **Alt+Shift+K** pick a color, **Alt+Shift+F** identify fonts, **Alt+Shift+S** screenshot the visible area. **Screenshot an element**, **Ruler and spacing**, **Copy an element as code** and **Edit page mode** can be given keys there. Tools started by a shortcut work without opening the popup.
+
+---
+
 ## Keyboard Shortcuts & Controls
 
 | Context | Shortcut / Control | Action |
@@ -222,6 +269,10 @@ Scripts are fetched from the popup without cookies, so files that need a login s
 | **Color Picker** | `Escape` | Cancel and exit picker |
 | **Font Identifier** | `Click` | Copy the hovered text's font CSS |
 | **Font Identifier** | `Escape` | Exit font identifier |
+| **Element Screenshot / Copy as Code** | `Click` / `Escape` | Capture or copy the hovered element / cancel |
+| **Ruler & Spacing** | `Click` / `Drag` / `Escape` | Pin an element / measure an area / clear, then exit |
+| **Edit Page** | `Alt + Click` | Hide an element (Undo hide in the bottom bar) |
+| **Anywhere** | `Alt + Shift + D / K / F / S` | Open SiteDNA / pick a color / identify fonts / screenshot (changeable) |
 | **Custom Region Capture** | `Click & Drag` | Draw initial selection area |
 | **Custom Region Capture** | `Enter` *(Adjust Mode)* | Confirm and capture selected region |
 | **Custom Region Capture** | `Escape` | Cancel region selection |
@@ -276,6 +327,7 @@ Defined in [`manifest.json`](manifest.json):
 | `storage` | Keep the sign-in session in `chrome.storage.local` |
 | `tabs` | Query the active tab and capture visible tab frames (`captureVisibleTab`) |
 | `<all_urls>` | Allow inspection, color picking, screenshot capture, and extraction across websites |
+| `declarativeNetRequestWithHostAccess` | Responsive Preview only: remove `X-Frame-Options` / CSP from frames inside the preview tab so sites can be shown at several widths |
 
 ---
 
@@ -285,9 +337,13 @@ Defined in [`manifest.json`](manifest.json):
 design-system-extractor/
 ├── manifest.json          # Chrome Extension Manifest V3 configuration & permissions
 ├── background.js          # Service worker: editor window management, viewport/segment capture, OffscreenCanvas crop & stitch
+├── design-tools.js        # Pure helpers (colors, OKLCH shades, WCAG contrast, token export, SEO checks); loaded in the popup and as a content script; tested in tests/design-tools.test.js
+├── page-tools.js          # Content script: element screenshot, ruler & spacing, edit page, copy element as code, SEO data, accessibility check, vision simulator, focus order ("pt:" messages)
+├── popup-tools.js         # Popup controller for the color tools, token export, element/responsive capture, Inspect tools, asset filters, SEO & A11y and Shortcuts tabs
+├── responsive.html / .js  # Responsive Preview page
 ├── font-finder.js         # Content script loaded before content.js: hover Font Identifier (+ pure helpers, tested in tests/font-finder.test.js)
 ├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay
-├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector tabs)
+├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, SEO & A11y, Shortcuts tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
 ├── popup-cards.js         # Pure helpers for the Design tab token cards (preview slicing, hostname chip text)
 ├── page-scan.js           # Page scanner (runs in the page) + tech-detection rules and script-list helpers

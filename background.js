@@ -22,9 +22,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (typeof bounds.left === 'number') opts.left = bounds.left;
         if (typeof bounds.top === 'number') opts.top = bounds.top;
       }
-      chrome.windows.create(opts, function(win) {
+      const done = function(win) {
         editors[id] = { windowId: win.id, tabId: win.tabs[0].id, ready: false, pending: null };
         sendResponse({ id: id });
+      };
+      chrome.windows.create(opts, function(win) {
+        if (win && !chrome.runtime.lastError) { done(win); return; }
+        // Chrome refuses bounds that fall mostly off-screen (small screens): let it place the window
+        chrome.windows.create({ url: opts.url, type: 'popup', width: 1000, height: 700 }, function(win2) {
+          if (win2 && !chrome.runtime.lastError) { done(win2); return; }
+          sendResponse({ error: chrome.runtime.lastError ? chrome.runtime.lastError.message : 'Could not open the editor' });
+        });
       });
     };
     const windowId = sender.tab ? sender.tab.windowId : undefined;
@@ -104,6 +112,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     const windowId = sender.tab ? sender.tab.windowId : undefined;
     saveColorToHistory(request.color)
       .then(() => reopenPopup(windowId))
+      .then(() => sendResponse({ success: true }))
+      .catch(err => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+
+  if (request.action === 'responsive:allowFrames') {
+    allowFramesInTab(sender.tab && sender.tab.id)
       .then(() => sendResponse({ success: true }))
       .catch(err => sendResponse({ success: false, error: err.message }));
     return true;
@@ -350,3 +365,75 @@ async function reopenPopup(windowId) {
     await chrome.action.setBadgeText({ text: '1' });
   } catch (e) {}
 }
+
+// ===== RESPONSIVE PREVIEW =====
+// The preview page shows sites in iframes. Many sites forbid framing with X-Frame-Options or
+// CSP frame-ancestors, so for frames inside the preview tab only, those headers are removed.
+
+async function allowFramesInTab(tabId) {
+  if (!tabId || !chrome.declarativeNetRequest) return;
+  await chrome.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [tabId],
+    addRules: [{
+      id: tabId,
+      priority: 1,
+      action: {
+        type: 'modifyHeaders',
+        responseHeaders: [
+          { header: 'x-frame-options', operation: 'remove' },
+          { header: 'content-security-policy', operation: 'remove' }
+        ]
+      },
+      condition: { tabIds: [tabId], resourceTypes: ['sub_frame'] }
+    }]
+  });
+}
+
+chrome.tabs.onRemoved.addListener(function(tabId) {
+  if (!chrome.declarativeNetRequest) return;
+  chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [tabId] }).catch(function() {});
+});
+
+// ===== KEYBOARD SHORTCUTS =====
+
+const PAGE_SCRIPTS = ['design-tools.js', 'font-finder.js', 'page-tools.js', 'content.js'];
+
+async function ensurePageScripts(tabId) {
+  try {
+    const r = await sendMessageToTabAsync(tabId, { action: 'ping' });
+    if (r && r.success) return true;
+  } catch (e) { /* not injected yet */ }
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tabId }, files: PAGE_SCRIPTS });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+chrome.commands.onCommand.addListener(async function(command, tab) {
+  if (!tab || !tab.id || !/^https?:/.test(tab.url || '')) return;
+  if (!(await ensurePageScripts(tab.id))) return;
+  try {
+    if (command === 'toggle-color-picker') {
+      const st = await sendMessageToTabAsync(tab.id, { action: 'getPickerState' });
+      await sendMessageToTabAsync(tab.id, { action: st && st.active ? 'disableColorPicker' : 'enableColorPicker' });
+    } else if (command === 'toggle-font-identifier') {
+      const st = await sendMessageToTabAsync(tab.id, { action: 'getFontFinderState' });
+      await sendMessageToTabAsync(tab.id, { action: st && st.active ? 'disableFontFinder' : 'enableFontFinder' });
+    } else if (command === 'capture-visible') {
+      const dataUrl = await captureVisibleTabAsync(tab.windowId, { format: 'png' });
+      await sendMessageToTabAsync(tab.id, { action: 'pt:openEditor', dataUrl: dataUrl, format: 'png' });
+    } else if (command === 'element-screenshot') {
+      await sendMessageToTabAsync(tab.id, { action: 'pt:start', mode: 'element-shot', format: 'png', toggle: true });
+    } else if (command === 'toggle-ruler') {
+      await sendMessageToTabAsync(tab.id, { action: 'pt:start', mode: 'ruler', toggle: true });
+    } else if (command === 'toggle-edit-page') {
+      await sendMessageToTabAsync(tab.id, { action: 'pt:start', mode: 'edit', toggle: true });
+    } else if (command === 'copy-element-code') {
+      await sendMessageToTabAsync(tab.id, { action: 'pt:start', mode: 'copy-code', toggle: true });
+    }
+  } catch (err) {
+    console.log('[command] ' + command + ' failed:', err && err.message);
+  }
+});

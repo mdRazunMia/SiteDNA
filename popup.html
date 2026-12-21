@@ -77,6 +77,14 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           <span>JS Inspector</span>
         </button>
+        <button type="button" class="tab-btn nav-item" data-tab="audit">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>SEO &amp; A11y</span>
+        </button>
+        <button type="button" class="tab-btn nav-item" data-tab="shortcuts">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+          <span>Shortcuts</span>
+        </button>
       </nav>
 
       <div class="sidebar-account">
@@ -106,9 +114,16 @@
           </div>
           <div class="head-actions">
             <button type="button" id="designRescan" class="btn-ghost" title="Scan the page again">Rescan</button>
-            <button id="downloadDesignSystem" type="button" class="btn-download" title="Download design system as .md">
+            <select id="designExportFormat" class="export-select" title="Export format">
+              <option value="md">Markdown (.md)</option>
+              <option value="css">CSS variables (.css)</option>
+              <option value="tailwind">Tailwind config (.js)</option>
+              <option value="json">Design tokens (.json)</option>
+            </select>
+            <button id="copyDesignExport" type="button" class="btn-ghost" title="Copy the export to the clipboard">Copy</button>
+            <button id="downloadDesignSystem" type="button" class="btn-download" title="Download the design system">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Export .md
+              Export
             </button>
           </div>
         </div>
@@ -261,6 +276,58 @@
             <div id="colorHistoryList" class="color-history-list"></div>
           </div>
         </div>
+
+        <div class="panel tool-panel" id="colorToolsPanel">
+          <div class="ds-header">
+            <h2>Formats &amp; Shades</h2>
+            <input type="color" id="formatColorPick" class="color-input" value="#7c3aed" title="Choose a color">
+          </div>
+          <p class="ds-desc">Every format of the picked color, and a 50 to 950 shade scale. Click any value to copy it.</p>
+          <div id="colorFormats" class="format-chips"></div>
+          <div id="shadeScale" class="shade-scale"></div>
+          <div class="row-actions">
+            <button type="button" id="copyShadesCss" class="btn-ghost btn-sm">Copy shades as CSS</button>
+            <button type="button" id="copyShadesTw" class="btn-ghost btn-sm">Copy as Tailwind</button>
+            <button type="button" id="useAsText" class="btn-ghost btn-sm">Check as text color</button>
+            <button type="button" id="useAsBg" class="btn-ghost btn-sm">Check as background</button>
+          </div>
+        </div>
+
+        <div class="panel tool-panel" id="contrastPanel">
+          <div class="ds-header"><h2>Contrast Checker</h2></div>
+          <p class="ds-desc">WCAG 2.2 contrast for text on a background. Normal text needs 4.5:1 (AA), large text 3:1.</p>
+          <div class="contrast-inputs">
+            <label class="contrast-field"><span>Text</span>
+              <span class="contrast-input-wrap"><input type="color" id="ccFgPick" class="color-input" value="#6b7280"><input type="text" id="ccFg" value="#6b7280" spellcheck="false" maxlength="32"></span>
+            </label>
+            <button type="button" id="ccSwap" class="btn-ghost btn-sm" title="Swap colors">&#8646;</button>
+            <label class="contrast-field"><span>Background</span>
+              <span class="contrast-input-wrap"><input type="color" id="ccBgPick" class="color-input" value="#ffffff"><input type="text" id="ccBg" value="#ffffff" spellcheck="false" maxlength="32"></span>
+            </label>
+          </div>
+          <div class="contrast-result">
+            <div id="ccPreview" class="contrast-preview"><span class="cc-large">Large text 24px</span><span class="cc-normal">Normal body text sample, 14px.</span></div>
+            <div class="contrast-score"><span id="ccRatio" class="contrast-ratio">-</span><span class="contrast-label">contrast ratio</span></div>
+          </div>
+          <div id="ccBadges" class="contrast-badges"></div>
+          <div id="ccFix" class="contrast-fix" hidden>
+            Closest passing text color:
+            <button type="button" id="ccFixBtn" class="fix-chip"></button>
+            <button type="button" id="ccFixApply" class="btn-ghost btn-sm">Use it</button>
+          </div>
+        </div>
+
+        <div class="panel tool-panel" id="palettePanel">
+          <div class="ds-header">
+            <h2>Saved Palettes</h2>
+            <div class="row-actions tight">
+              <button type="button" id="saveHistoryPalette" class="btn-copy">Save picked colors</button>
+              <button type="button" id="savePagePalette" class="btn-copy">Save page palette</button>
+            </div>
+          </div>
+          <p class="ds-desc">Keep colors under a name. Click a swatch to copy it, or copy a whole palette as CSS variables.</p>
+          <div id="paletteList" class="palette-list"></div>
+        </div>
       </div>
 
       <div id="screenshot" class="tab-content">
@@ -271,7 +338,7 @@
           </div>
         </div>
         <div class="panel">
-          <p class="ds-desc"><strong>Custom Region</strong> blurs the page so you can drag-select any area.</p>
+          <p class="ds-desc"><strong>Custom Region</strong> blurs the page so you can drag-select any area. <strong>Element</strong> lets you click one element (a card, a button, a section) to capture exactly that.</p>
 
           <div class="screenshot-mode">
             <label class="mode-option">
@@ -285,6 +352,10 @@
             <label class="mode-option">
               <input type="radio" name="screenshotMode" value="region">
               <span>Custom Region</span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="screenshotMode" value="element">
+              <span>Element</span>
             </label>
           </div>
 
@@ -316,6 +387,14 @@
           <button id="openRecorder" class="btn-primary" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             Record Screen
+          </button>
+        </div>
+
+        <div class="panel tool-panel">
+          <p class="ds-desc"><strong>Responsive Preview</strong> shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
+          <button id="openResponsive" class="btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6"/></svg>
+            Open Responsive Preview
           </button>
         </div>
       </div>
@@ -353,13 +432,43 @@
             <dl id="fontFinderDetails" class="font-finder-details"></dl>
           </div>
         </div>
+
+        <div class="panel tool-panel">
+          <div class="ds-header"><h2>Ruler &amp; Spacing</h2></div>
+          <p class="ds-desc">Hover to see margin (orange), padding (green) and size. Click an element to pin it, then hover another to measure the gap. Drag anywhere to measure an area. Esc to stop.</p>
+          <button id="toggleRuler" class="btn-primary" type="button" data-pt-mode="ruler">Measure Page</button>
+        </div>
+
+        <div class="panel tool-panel">
+          <div class="ds-header"><h2>Edit Page</h2></div>
+          <p class="ds-desc">Type on the page to change any text, and Alt+click to hide elements. It's handy for mockups and clean screenshots. Changes stay until you reload.</p>
+          <button id="toggleEditPage" class="btn-primary" type="button" data-pt-mode="edit">Edit Page</button>
+        </div>
+
+        <div class="panel tool-panel">
+          <div class="ds-header"><h2>Copy Element as Code</h2></div>
+          <p class="ds-desc">Click any element to copy its HTML with the CSS that styles it, ready to paste or open in CodePen.</p>
+          <button id="pickElementCode" class="btn-primary" type="button" data-pt-mode="copy-code">Pick an Element</button>
+          <div id="elementCodeResult" class="element-code" hidden>
+            <div class="ds-header" style="margin-top:12px;">
+              <h3 id="elementCodeTitle">Last copied element</h3>
+              <div class="row-actions tight">
+                <button type="button" id="copyElementHtml" class="btn-copy">HTML</button>
+                <button type="button" id="copyElementCss" class="btn-copy">CSS</button>
+                <button type="button" id="copyElementBoth" class="btn-copy">Both</button>
+                <button type="button" id="openCodepen" class="btn-copy">CodePen</button>
+              </div>
+            </div>
+            <pre id="elementCodePreview" class="element-code-preview"></pre>
+          </div>
+        </div>
       </div>
 
       <div id="images" class="tab-content">
         <div class="page-head">
           <div class="page-head-text">
             <h1>Assets</h1>
-            <p class="page-sub">Preview and download the images found on this page.</p>
+            <p class="page-sub">Preview and download the images, icons, social images and videos found on this page.</p>
           </div>
         </div>
         <div class="panel">
@@ -372,6 +481,14 @@
               <option value="webp">WebP</option>
               <option value="svg">SVG</option>
             </select>
+          </div>
+          <div class="asset-filters" role="group" aria-label="Filter assets">
+            <button type="button" class="asset-filter active" data-kind="all">All</button>
+            <button type="button" class="asset-filter" data-kind="image">Images</button>
+            <button type="button" class="asset-filter" data-kind="svg">SVG</button>
+            <button type="button" class="asset-filter" data-kind="icon">Icons</button>
+            <button type="button" class="asset-filter" data-kind="social">Social</button>
+            <button type="button" class="asset-filter" data-kind="video">Video</button>
           </div>
           <div id="imageCount">Loading...</div>
           <div id="imagePreview" class="image-grid"></div>
@@ -449,6 +566,92 @@
         </div>
       </div>
 
+      <div id="audit" class="tab-content">
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1>SEO &amp; Accessibility</h1>
+            <p class="page-sub">Meta tags, social previews, headings, and a quick accessibility check.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="auditRescan" class="btn-ghost">Rescan</button>
+            <button type="button" id="copyAudit" class="btn-download" disabled>Copy report</button>
+          </div>
+        </div>
+        <div class="audit-switch" role="group" aria-label="Report">
+          <button type="button" class="audit-view active" data-view="seo">SEO &amp; Meta</button>
+          <button type="button" class="audit-view" data-view="a11y">Accessibility</button>
+        </div>
+
+        <div id="seoView">
+          <p id="seoSummary" class="scan-summary">Open this tab to scan the page.</p>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Search result</h2></div>
+            <div id="serpPreview" class="serp-preview"></div>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Social card</h2></div>
+            <div id="socialPreview" class="social-preview"></div>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Checks</h2></div>
+            <div id="seoChecks" class="check-list"></div>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Meta tags</h2></div>
+            <dl id="seoMeta" class="kv-list"></dl>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Heading outline</h2></div>
+            <div id="seoHeadings" class="heading-outline"></div>
+          </div>
+        </div>
+
+        <div id="a11yView" hidden>
+          <p id="a11ySummary" class="scan-summary">Open this view to check the page.</p>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Issues</h2></div>
+            <div id="a11yChecks" class="check-list"></div>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Vision simulator</h2></div>
+            <p class="ds-desc">See the page as people with color blindness or low vision might.</p>
+            <div id="simButtons" class="sim-buttons" role="group" aria-label="Vision simulation">
+              <button type="button" class="sim-btn active" data-sim="none">Normal</button>
+              <button type="button" class="sim-btn" data-sim="protanopia">Protanopia</button>
+              <button type="button" class="sim-btn" data-sim="deuteranopia">Deuteranopia</button>
+              <button type="button" class="sim-btn" data-sim="tritanopia">Tritanopia</button>
+              <button type="button" class="sim-btn" data-sim="achromatopsia">Grayscale</button>
+              <button type="button" class="sim-btn" data-sim="blur">Blurred</button>
+              <button type="button" class="sim-btn" data-sim="lowcontrast">Low contrast</button>
+            </div>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header">
+              <h2>Keyboard focus order</h2>
+              <button type="button" id="toggleFocusOrder" class="btn-copy">Show on page</button>
+            </div>
+            <p class="ds-desc">Numbers every element you can reach with Tab, in the order the keyboard visits them.</p>
+          </div>
+          <p class="scan-note">This is an automated quick check. It can't replace testing with a screen reader and a keyboard.</p>
+        </div>
+      </div>
+
+      <div id="shortcuts" class="tab-content">
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1>Keyboard Shortcuts</h1>
+            <p class="page-sub">Start any tool without opening the popup.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="editShortcuts" class="btn-download">Change shortcuts</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="shortcutList" class="shortcut-list"></div>
+          <p class="ds-desc" style="margin-top:12px;margin-bottom:0;">Chrome lets an extension suggest up to four shortcuts. Give the others any keys you like on Chrome's shortcuts page.</p>
+        </div>
+      </div>
+
       <div id="status" class="status" role="status"></div>
     </main>
   </div>
@@ -456,6 +659,8 @@
   <script src="popup-cards.js"></script>
   <script src="page-scan.js"></script>
   <script src="popup-devtools.js"></script>
+  <script src="design-tools.js"></script>
+  <script src="popup-tools.js"></script>
   <script src="popup.js"></script>
   <script src="popup-auth.js"></script>
 </body>
