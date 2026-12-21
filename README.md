@@ -328,8 +328,9 @@ The repository root is the Chrome/Chromium development build (it keeps the manif
 
 `node scripts/build.js` checks that every file the pages reference is packaged and writes:
 
-| Package | Upload to |
+| Package | Use for |
 |---|---|
+| `dist/design-scanner-unpacked-<version>.zip` | The website's Download button ("Load unpacked"). Keeps the manifest `key`, so the extension ID and Google sign-in redirect stay `agbfcbkocannfjgmibaanfhobpigikpe` |
 | `dist/design-scanner-chromium-<version>.zip` | [Chrome Web Store](https://chrome.google.com/webstore/devconsole) (Brave installs from here too), [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/), [Opera add-ons](https://addons.opera.com/developer/) |
 | `dist/design-scanner-firefox-<version>.zip` | [Firefox Add-ons (AMO)](https://addons.mozilla.org/developers/) |
 
@@ -354,7 +355,7 @@ Safari is not included: it needs the extension converted with Apple's `xcrun saf
 
 ## Account & Sign-in
 
-The extension is free, but you must sign in before using it. Open the popup and choose **Continue with Google**, or sign in / sign up with email and password. The screenshot editor also requires a signed-in session; if you are signed out it shows "Sign in required".
+The extension is free, but you must sign in before using it. Open the popup and choose **Continue with Google**. (Email and password sign-in is turned off for now.) The screenshot editor also requires a signed-in session; if you are signed out it shows "Sign in required".
 
 Only a session token (access and refresh tokens) is stored in `chrome.storage.local`. Passwords are never stored by the extension. An already-stored session keeps working offline.
 
@@ -364,13 +365,14 @@ Only a session token (access and refresh tokens) is stored in `chrome.storage.lo
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Go to **Authentication -> Providers** and enable **Email** and **Google**. For Google, create an OAuth client in Google Cloud and paste its client ID and secret; add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI in Google Cloud.
-3. Go to **Authentication -> URL Configuration** and add `https://agbfcbkocannfjgmibaanfhobpigikpe.chromiumapp.org/` to **Redirect URLs**.
+3. Go to **Authentication -> URL Configuration** and add `https://agbfcbkocannfjgmibaanfhobpigikpe.chromiumapp.org/**` to **Redirect URLs** (the ID of the repo folder and of the website's unpacked download; the `**` also allows the `?code=` that comes back). If this is missing, Supabase sends Google sign-in to the **Site URL** (the landing page) instead of back to the extension. Add each store's extension URL the same way.
 4. Copy the **Project URL** and **anon public key** into `config.js`.
-5. Go to **Authentication -> Email Templates -> Reset Password** and include the code `{{ .Token }}` in the template body (for example "Your reset code is {{ .Token }}"). Users type this 6-digit code into the extension to set a new password.
-6. In **Authentication -> URL Configuration**, set **Site URL** to the landing page or another real page, so email-confirmation links do not land on `localhost:3000`.
-7. Publish the Google OAuth consent screen (set it to **In production**); otherwise only the listed test users can sign in with Google.
-8. In **Authentication -> Providers -> Email**, keep **Confirm email** on and set the minimum password length to at least 8 (the extension asks for 8). Turn on **leaked password protection** and keep the default rate limits. If you add database tables, enable Row Level Security on them, because the publishable key in `config.js` is public.
-9. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
+5. Email sign-up needs a confirmation email. Supabase's built-in email service only delivers to members of your Supabase team and only a few emails per hour, so other people's sign-ups fail with "Email address not authorized" or a rate-limit error. Either set up your own SMTP under **Authentication -> Emails -> SMTP Settings** (for example Resend, Brevo or Amazon SES), or turn off **Confirm email** under **Authentication -> Sign In / Providers -> Email** so new accounts can sign in right away.
+6. Go to **Authentication -> Email Templates -> Reset Password** and include the code `{{ .Token }}` in the template body (for example "Your reset code is {{ .Token }}"). Users type this 6-digit code into the extension to set a new password.
+7. In **Authentication -> URL Configuration**, set **Site URL** to the landing page or another real page, so email-confirmation links do not land on `localhost:3000`.
+8. Publish the Google OAuth consent screen (set it to **In production**); otherwise only the listed test users can sign in with Google.
+9. In **Authentication -> Providers -> Email**, set the minimum password length to at least 8 (the extension asks for 8). Turn on **leaked password protection** and keep the default rate limits. If you add database tables, enable Row Level Security on them, because the publishable key in `config.js` is public.
+10. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
 
 ---
 

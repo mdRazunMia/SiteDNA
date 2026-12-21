@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// Builds store-ready packages:
+// Builds three packages:
+//   dist/unpacked/  + dist/design-scanner-unpacked-<version>.zip
+//       The website's Download (people load it with "Load unpacked"). Keeps the manifest key, so
+//       the extension ID, and with it the Google sign-in redirect URL, is the same on every computer.
 //   dist/chromium/  + dist/design-scanner-chromium-<version>.zip
 //       Chrome Web Store (also used by Brave), Microsoft Edge Add-ons, Opera add-ons
 //   dist/firefox/   + dist/design-scanner-firefox-<version>.zip
@@ -39,11 +42,19 @@ function chromiumManifest(m) {
   return m;
 }
 
+// Unpacked installs get a random ID unless the manifest has a key. Supabase only redirects Google
+// sign-in back to an allowed extension URL, so a random ID sends users to the website instead.
+function unpackedManifest(m) {
+  m = JSON.parse(JSON.stringify(m));
+  if (!m.key) throw new Error('manifest.json needs its "key" for the unpacked download');
+  return m;
+}
+
 function firefoxManifest(m) {
   m = chromiumManifest(m);
   delete m.minimum_chrome_version;
   // Firefox runs MV3 backgrounds as event pages, not service workers
-  m.background = { scripts: ['background.js'] };
+  m.background = { scripts: ['config.js', 'auth.js', 'background.js'] };
   m.browser_specific_settings = {
     gecko: {
       id: GECKO_ID,
@@ -113,13 +124,14 @@ function build(name, manifest) {
     });
 }
 
-module.exports = { FILES: FILES, chromiumManifest: chromiumManifest, firefoxManifest: firefoxManifest, checkReferences: checkReferences };
+module.exports = { FILES: FILES, unpackedManifest: unpackedManifest, chromiumManifest: chromiumManifest, firefoxManifest: firefoxManifest, checkReferences: checkReferences };
 
 if (require.main === module) {
   var source = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   try { checkReferences(source); } catch (err) { console.error(err.message); process.exit(1); }
   fs.mkdirSync(DIST, { recursive: true });
-  build('chromium', chromiumManifest(source))
+  build('unpacked', unpackedManifest(source))
+    .then(function () { return build('chromium', chromiumManifest(source)); })
     .then(function () { return build('firefox', firefoxManifest(source)); })
     .catch(function (err) { console.error(err.message); process.exit(1); });
 }

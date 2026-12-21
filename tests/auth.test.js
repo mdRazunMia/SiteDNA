@@ -226,3 +226,35 @@ test('signInWithGoogle explains when the browser has no identity API', async fun
   delete globalThis.chrome.identity;
   await assert.rejects(SiteAuth.signInWithGoogle(), /not available in this browser/);
 });
+
+test('signUp explains an address Supabase cannot email', async function () {
+  globalThis.fetch = function () { return jsonResponse(400, { error_code: 'email_address_not_authorized', msg: 'Email address "a@b.com" cannot be used as it is not authorized' }); };
+  await assert.rejects(SiteAuth.signUp('a@b.com', 'password1'), /couldn't send a confirmation email/);
+});
+
+test('signUp reports an already-registered email (no identities returned)', async function () {
+  globalThis.fetch = function () { return jsonResponse(200, { id: 'u', email: 'a@b.com', identities: [] }); };
+  await assert.rejects(SiteAuth.signUp('a@b.com', 'password1'), /already exists/);
+});
+
+test('signUp asks for confirmation when no session comes back', async function () {
+  globalThis.fetch = function () { return jsonResponse(200, { id: 'u', email: 'a@b.com', identities: [{ id: 'i' }] }); };
+  var r = await SiteAuth.signUp('a@b.com', 'password1');
+  assert.strictEqual(r.needsConfirmation, true);
+});
+
+test('signInWithPassword explains an unconfirmed email', async function () {
+  globalThis.fetch = function () { return jsonResponse(400, { error_code: 'email_not_confirmed', msg: 'Email not confirmed' }); };
+  await assert.rejects(SiteAuth.signInWithPassword('a@b.com', 'password1'), /confirm your email first/);
+});
+
+test('Opera: no getRedirectURL, redirect built from the extension ID', async function () {
+  var authUrl = null;
+  globalThis.chrome.runtime = { id: 'abcdefghijklmnopabcdefghijklmnop' };
+  globalThis.chrome.identity = {
+    launchWebAuthFlow: function (o) { authUrl = o.url; return Promise.resolve('https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/?code=x'); }
+  };
+  globalThis.fetch = function () { return jsonResponse(200, { access_token: 'A', refresh_token: 'R', expires_in: 3600, user: { id: 'u', email: 'e@x.com' } }); };
+  await SiteAuth.signInWithGoogle();
+  assert.strictEqual(decodeURIComponent(authUrl.match(/redirect_to=([^&]+)/)[1]), 'https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/');
+});

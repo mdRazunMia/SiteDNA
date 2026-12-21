@@ -768,6 +768,8 @@
       .footer-inner { flex-direction: column; text-align: center; gap: 16px; }
       .footer-links { flex-wrap: wrap; justify-content: center; }
     }
+    .auth-notice { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.12); z-index: 60; margin: 0; padding: 12px 20px; text-align: center; font-weight: 600; font-size: 15px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .auth-notice.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
   </style>
 </head>
 <body>
@@ -787,6 +789,7 @@
     </div>
   </nav>
 
+  <div id="authNotice" class="auth-notice" role="status" hidden></div>
   <main>
     <!-- HERO -->
     <section class="hero">
@@ -796,11 +799,11 @@
           <h1>Extract, Inspect & <span class="highlight">Capture</span> Any Website</h1>
           <p>The ultimate browser toolkit for designers and developers. Instantly pull design tokens, pick colors with a pixel-perfect eyedropper, identify and download fonts, check contrast, capture and annotate screenshots, record your screen, inspect CSS, animations and JavaScript, detect the tech stack, audit SEO, accessibility and performance, and download every asset — all from one popup.</p>
           <div class="hero-actions">
-            <a class="button download" href="https://drive.google.com/uc?export=download&id=1xR19tloSsVO96Gs2UZKUlf-NedTtx4PD" target="_blank" rel="noopener">Download</a>
+            <a class="button download" href="#install">Download</a>
             <a class="button" href="#install">Install Free</a>
             <a class="button secondary" href="#features">Explore Features</a>
           </div>
-          <p style="margin:0 0 14px;color:var(--muted);font-size:14px;">Free — sign in with Google or email</p>
+          <p style="margin:0 0 14px;color:var(--muted);font-size:14px;">Free — sign in with your Google account</p>
           <div class="trust-row">
             <span>Only runs on the tab you open it on</span>
             <span>Export Markdown, ZIP & PDF</span>
@@ -1136,16 +1139,28 @@
         <div class="install-copy">
           <div class="section-label">Installation</div>
           <h2>Ready in 30 seconds.</h2>
-          <p>Store listings are on the way. Until then, download the extension and load it in Chrome, Edge, Opera or Brave. No build step and no dependencies. You'll sign in with a free Google or email account the first time you open it.</p>
-          <p>The Firefox version will be available from Firefox Add-ons.</p>
-          <a class="button download" href="https://drive.google.com/uc?export=download&id=1xR19tloSsVO96Gs2UZKUlf-NedTtx4PD" target="_blank" rel="noopener">Download</a>
+          <p>Store listings are on the way. Until then, download the version for your browser and load it yourself. No build step and no dependencies. You'll sign in with your Google account the first time you open it.</p>
+          <div class="install-downloads" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;">
+            <a class="button download" href="https://drive.google.com/uc?export=download&id=1vOLZfeFgUDT6J_FLuzj0TprVXB1Hibfm" target="_blank" rel="noopener">Download for Chrome, Edge, Opera &amp; Brave</a>
+            <a class="button download" href="https://drive.google.com/uc?export=download&id=1RW2G7d-WVNonVcDM6AV3r54J-vIoBkN5" target="_blank" rel="noopener">Download for Firefox</a>
+          </div>
         </div>
-        <ol class="install-list">
-          <li><b>1</b><span>Download and unzip the extension.</span></li>
-          <li><b>2</b><span>Open your browser's extensions page (<code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">chrome://extensions</code>, <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">edge://extensions</code>, <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">opera://extensions</code> or <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">brave://extensions</code>) and turn on <strong>Developer mode</strong>.</span></li>
-          <li><b>3</b><span>Click <strong>Load unpacked</strong> and select the unzipped folder.</span></li>
-          <li><b>4</b><span>Pin the extension, open it on any page and sign in. Some downloads and Responsive Preview ask for access to all sites the first time you use them.</span></li>
-        </ol>
+        <div>
+          <h3 style="margin:0 0 12px;font-size:17px;">Chrome, Edge, Opera &amp; Brave</h3>
+          <ol class="install-list">
+            <li><b>1</b><span>Download the Chrome, Edge, Opera &amp; Brave zip and unzip it.</span></li>
+            <li><b>2</b><span>Open your browser's extensions page (<code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">chrome://extensions</code>, <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">edge://extensions</code>, <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">opera://extensions</code> or <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">brave://extensions</code>) and turn on <strong>Developer mode</strong>.</span></li>
+            <li><b>3</b><span>Click <strong>Load unpacked</strong> and select the unzipped folder.</span></li>
+            <li><b>4</b><span>Pin the extension, open it on any page and sign in with Google. Some downloads and Responsive Preview ask for access to all sites the first time you use them.</span></li>
+          </ol>
+          <h3 style="margin:24px 0 12px;font-size:17px;">Firefox (version 140 or newer)</h3>
+          <ol class="install-list">
+            <li><b>1</b><span>Download the Firefox zip. You don't need to unzip it.</span></li>
+            <li><b>2</b><span>Open <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">about:debugging#/runtime/this-firefox</code> and click <strong>Load Temporary Add-on…</strong></span></li>
+            <li><b>3</b><span>Select the zip, then pin Design Scanner from the extensions menu and sign in with Google.</span></li>
+            <li><b>4</b><span>Firefox removes temporary add-ons when it closes, so load it again after a restart. A permanent version is coming to Firefox Add-ons.</span></li>
+          </ol>
+        </div>
       </div>
     </section>
 
@@ -1189,7 +1204,7 @@
         <p>Install the extension, open any page, and discover the design system behind it in seconds.</p>
         <div class="cta-buttons">
           <a class="button" href="#install">Install Free</a>
-          <a class="button download" href="https://drive.google.com/uc?export=download&id=1xR19tloSsVO96Gs2UZKUlf-NedTtx4PD" target="_blank" rel="noopener">Download</a>
+          <a class="button download" href="#install">Download</a>
           <a class="button secondary" href="https://github.com/mdRazunMia/SiteDNA">View on GitHub</a>
         </div>
       </div>
@@ -1239,6 +1254,35 @@
         }
       });
     });
+  </script>
+  <script>
+    // Supabase sends people here after they confirm their email, and when a sign-in can't return to
+    // the extension. Explain what happened, and remove any tokens from the address bar.
+    (function () {
+      var hash = new URLSearchParams(location.hash.slice(1));
+      var query = new URLSearchParams(location.search);
+      var note = document.getElementById('authNotice');
+      var text = '', warn = false;
+      if (hash.get('error_description') || query.get('error_description')) {
+        text = 'Sign-in didn\u2019t finish: ' + (hash.get('error_description') || query.get('error_description')) + '. Open Design Scanner and try again.';
+        warn = true;
+      } else if (hash.get('type') === 'signup' || hash.get('type') === 'email_change') {
+        text = 'Your email is confirmed. Click the Design Scanner icon in your toolbar and sign in.';
+      } else if (hash.get('type') === 'recovery') {
+        text = 'Open Design Scanner and enter the code from the email to set a new password.';
+      } else if (hash.get('access_token') || query.get('code')) {
+        text = 'Sign-in couldn\u2019t return to the extension. Open Design Scanner and try again, or sign in with email.';
+        warn = true;
+      }
+      if (hash.get('access_token') || hash.get('refresh_token') || query.get('code') || hash.get('error')) {
+        history.replaceState(null, '', location.pathname);
+      }
+      if (text && note) {
+        note.textContent = text;
+        if (warn) note.classList.add('warn');
+        note.hidden = false;
+      }
+    })();
   </script>
 </body>
 </html>

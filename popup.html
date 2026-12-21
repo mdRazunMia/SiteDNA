@@ -12,14 +12,37 @@
 </head>
 <body>
   <div id="authView" class="auth-view" hidden>
-    <div class="auth-card">
-      <h1 class="auth-title"><img class="auth-logo" src="icon128.png" alt=""><span>Design<span class="brand-accent">Scanner</span></span></h1>
-      <div id="signInControls">
-      <p class="auth-sub">Sign in to use Design Scanner. It's free.</p>
-      <button id="googleBtn" type="button" class="btn-google">
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-        Continue with Google
-      </button>
+    <section class="auth-specimen" aria-hidden="true">
+      <div class="spec-scan"></div>
+      <p class="spec-url">northfield.studio</p>
+      <div class="spec-type">
+        <span class="spec-aa">Aa</span>
+        <span class="spec-type-meta"><b>Satoshi</b><br>Bold 700, 48 / 56</span>
+      </div>
+      <ul class="spec-swatches">
+        <li style="--c:#2f6f5e"><i></i>#2F6F5E</li>
+        <li style="--c:#f2c14e"><i></i>#F2C14E</li>
+        <li style="--c:#e8eef0"><i></i>#E8EEF0</li>
+        <li style="--c:#1c2321"><i></i>#1C2321</li>
+      </ul>
+      <div class="spec-space">
+        <span style="--w:4px"></span><span style="--w:8px"></span><span style="--w:16px"></span><span style="--w:24px"></span><span style="--w:40px"></span>
+        <em>Spacing 4, 8, 16, 24, 40</em>
+      </div>
+      <p class="spec-caption">Colors, type and spacing, read straight from the page you're on.</p>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-mark"><img src="icon128.png" alt=""><span>Design<span class="brand-accent">Scanner</span></span></div>
+      <div id="signInControls" class="auth-body">
+        <h1 class="auth-heading">Sign in to start scanning</h1>
+        <p class="auth-sub">One free account for every site you inspect. Your scans stay in your browser.</p>
+        <button id="googleBtn" type="button" class="btn-google">
+          <span class="g-icon"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></span>
+          <span class="g-label">Continue with Google</span>
+        </button>
+      <!-- Email and password sign-in is turned off for now (Google only). To bring it back, remove this
+           comment wrapper and the one around resetView below, and set EMAIL_SIGN_IN = true in popup-auth.js.
       <div class="auth-divider"><span>or</span></div>
       <input id="authEmail" class="auth-input" type="email" placeholder="Email" autocomplete="email">
       <input id="authPassword" class="auth-input" type="password" placeholder="Password" autocomplete="current-password">
@@ -28,7 +51,10 @@
         <button id="signUpBtn" type="button" class="btn-secondary">Create account</button>
       </div>
       <a href="#" id="forgotLink" class="auth-link">Forgot password?</a>
+      -->
+        <div id="authMessage" class="auth-message" role="alert"></div>
       </div>
+      <!--
       <div id="resetView" hidden>
         <p class="auth-sub">We emailed you a 6-digit code. Enter it with your new password.</p>
         <input id="resetCode" class="auth-input" type="text" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code">
@@ -38,8 +64,9 @@
         </div>
         <a href="#" id="resetBackLink" class="auth-link">Back to sign in</a>
       </div>
-      <div id="authMessage" class="auth-message" role="alert"></div>
-    </div>
+      -->
+      <p class="auth-legal">By continuing you agree to the <a href="https://mdrazunmia.github.io/SiteDNA/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://mdrazunmia.github.io/SiteDNA/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    </section>
   </div>
 
   <div class="app-shell" id="appView" hidden>

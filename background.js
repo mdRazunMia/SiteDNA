@@ -1,3 +1,10 @@
+// Sign-in helpers. Google sign-in runs here, not in the popup: the popup closes as soon as the
+// Google window takes focus, which would cut the sign-in off halfway.
+// (Firefox lists config.js and auth.js as background scripts instead.)
+if (typeof importScripts === 'function' && typeof SiteAuth === 'undefined') {
+  try { importScripts('config.js', 'auth.js'); } catch (e) { /* sign-in unavailable */ }
+}
+
 const editors = {};
 
 function generateId() {
@@ -48,6 +55,13 @@ restrictStorageAccess();
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (!request || typeof request.action !== 'string') return false;
   if (!sender || sender.id !== chrome.runtime.id) return false;
+
+  if (request.action === 'auth:google') {
+    if (!fromExtensionPage(sender)) return false;
+    signInWithGoogleInBackground(sender)
+      .then(result => sendResponse(result));
+    return true;
+  }
 
   if (request.action === 'saveResult') {
     if (!fromContentScript(sender)) return false;
@@ -387,6 +401,34 @@ async function cropImage(dataUrl, x, y, w, h, dpr, format) {
     reader.onerror = reject;
     reader.readAsDataURL(croppedBlob);
   });
+}
+
+// ===== GOOGLE SIGN-IN =====
+
+let googleSignInRunning = null;
+
+function signInWithGoogleInBackground(sender) {
+  if (typeof SiteAuth === 'undefined') {
+    return Promise.resolve({ success: false, error: 'Sign-in is not available. Please reload the extension.' });
+  }
+  // A second click while the Google window is open reuses the same sign-in
+  if (googleSignInRunning) return googleSignInRunning;
+  const windowId = sender && sender.tab ? sender.tab.windowId : undefined;
+  googleSignInRunning = chrome.storage.local.remove('authError')
+    .then(() => SiteAuth.signInWithGoogle())
+    .then(
+      () => ({ success: true }),
+      err => {
+        const message = (err && err.message) || 'Google sign-in failed. Please try again.';
+        // The popup has usually closed by now; it shows this message the next time it opens
+        return chrome.storage.local.set({ authError: message }).then(() => ({ success: false, error: message }));
+      })
+    .then(result => {
+      googleSignInRunning = null;
+      // Bring the popup back so the user lands in the extension, signed in (or sees the error)
+      return reopenPopup(windowId).catch(function() {}).then(() => result);
+    });
+  return googleSignInRunning;
 }
 
 // ===== COLOR PICKER HISTORY =====
