@@ -23,6 +23,8 @@
     ['googleBtn', 'signInBtn', 'signUpBtn', 'resetBtn'].forEach(function(id) {
       if ($(id)) $(id).disabled = pending;
     });
+    var label = document.querySelector('#googleBtn .g-label');
+    if (label) label.textContent = pending ? 'Waiting for Google…' : 'Continue with Google';
     ['forgotLink', 'resetBackLink'].forEach(function(id) {
       if ($(id)) $(id).classList.toggle('disabled', pending);
     });
