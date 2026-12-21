@@ -1,4 +1,6 @@
 keys/
 *.pem
+*.crx
 .superpowers/
 node_modules/
+dist/

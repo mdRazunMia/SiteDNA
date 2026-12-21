@@ -1,13 +1,13 @@
-# Design Scanner (`Design System & Image Extractor`)
+# Design Scanner
 
-> **Extract design tokens, pick pixel colors, capture & annotate screenshots, inspect computed CSS, and export page assets — all locally in Chrome (Manifest V3).**
+> **Extract design tokens, pick pixel colors, capture & annotate screenshots, inspect computed CSS, and export page assets — all locally in your browser (Manifest V3: Chrome, Edge, Firefox, Opera, Brave).**
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![Version](https://img.shields.io/badge/Version-1.2.0-6366f1)](manifest.json)
+[![Version](https://img.shields.io/badge/Version-1.3.0-6366f1)](manifest.json)
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
 [![No CDN Libraries](https://img.shields.io/badge/Libraries-Bundled%20(No%20CDN)-success)](popup.html)
 
-**Design Scanner** (manifest name: **Design System & Image Extractor**) is a self-contained Chrome extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. A free account is required to sign in; design extraction itself still runs locally in your browser.
+**Design Scanner** is a self-contained browser extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. A free account is required to sign in; design extraction itself still runs locally in your browser.
 
 ---
 
@@ -312,7 +312,43 @@ Lists every command with its current keys and links to `chrome://extensions/shor
 2. Open `chrome://extensions` in Google Chrome (or any Chromium-based browser).
 3. Toggle **Developer mode** ON in the top-right corner.
 4. Click **Load unpacked** and select the `design-system-extractor` folder.
-5. Pin **Design System & Image Extractor** (Design Scanner) to your browser toolbar and open it on any web page.
+5. Pin **Design Scanner** to your browser toolbar and open it on any web page.
+
+The repository root is the Chrome/Chromium development build (it keeps the manifest `key` so the extension ID, and with it the Google sign-in redirect URL, stays the same). For Firefox or a store upload, use the packages from `node scripts/build.js` (see below).
+
+### Load in Firefox (temporary add-on)
+
+1. Run `node scripts/build.js`.
+2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
+3. Pick `dist/firefox/manifest.json`. Firefox 140 or newer is required.
+
+---
+
+## Publishing to browser stores
+
+`node scripts/build.js` checks that every file the pages reference is packaged and writes:
+
+| Package | Upload to |
+|---|---|
+| `dist/design-scanner-chromium-<version>.zip` | [Chrome Web Store](https://chrome.google.com/webstore/devconsole) (Brave installs from here too), [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/), [Opera add-ons](https://addons.opera.com/developer/) |
+| `dist/design-scanner-firefox-<version>.zip` | [Firefox Add-ons (AMO)](https://addons.mozilla.org/developers/) |
+
+The packages leave out the website (landing, privacy, terms), docs, tests and `keys/`. The store builds drop the manifest `key` (stores assign their own). The Firefox build uses an event-page background, a fixed add-on ID (`design-scanner@mdrazunmia.github.io`, which can't change after the first upload) and declares its data collection (`authenticationInfo`, `personallyIdentifyingInfo` required for sign-in; `websiteContent` optional, for CodePen export).
+
+Each store gives the extension its own ID, so Google sign-in needs that store's redirect URL in Supabase (**Authentication -> URL Configuration -> Redirect URLs**):
+
+- Chrome Web Store, Edge, Opera: `https://<extension-id>.chromiumapp.org/` using the ID the store shows after the first upload.
+- Firefox: the `identity.getRedirectURL()` value, `https://<hash>.extensions.allizom.org/` (open the extension's popup, then run `chrome.identity.getRedirectURL()` in its console to see it).
+
+Store listing answers that match the code:
+
+- **Single purpose:** inspect and export a website's design (colors, fonts, spacing, assets, screenshots).
+- **Host permissions:** none required. `activeTab` covers the current tab; `<all_urls>` is optional and only requested when you download files hosted on other domains or open Responsive Preview.
+- **Remote code:** none. All scripts are bundled; there is no `eval` in extension code.
+- **Data use:** email (and Google name/picture) for sign-in only; page content stays local except a user-confirmed CodePen export. Privacy policy: `privacy.html` on the website.
+
+Safari is not included: it needs the extension converted with Apple's `xcrun safari-web-extension-converter` and built in Xcode on a Mac, then submitted through App Store Connect.
+
 
 ---
 
@@ -333,7 +369,8 @@ Only a session token (access and refresh tokens) is stored in `chrome.storage.lo
 5. Go to **Authentication -> Email Templates -> Reset Password** and include the code `{{ .Token }}` in the template body (for example "Your reset code is {{ .Token }}"). Users type this 6-digit code into the extension to set a new password.
 6. In **Authentication -> URL Configuration**, set **Site URL** to the landing page or another real page, so email-confirmation links do not land on `localhost:3000`.
 7. Publish the Google OAuth consent screen (set it to **In production**); otherwise only the listed test users can sign in with Google.
-8. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
+8. In **Authentication -> Providers -> Email**, keep **Confirm email** on and set the minimum password length to at least 8 (the extension asks for 8). Turn on **leaked password protection** and keep the default rate limits. If you add database tables, enable Row Level Security on them, because the publishable key in `config.js` is public.
+9. Back up `keys/sitedna-key.pem` and never commit it. It pins the extension ID (via the `key` in `manifest.json`); losing it changes the ID and breaks the redirect URL.
 
 ---
 
@@ -343,15 +380,22 @@ Defined in [`manifest.json`](manifest.json):
 
 | Permission | Purpose |
 |---|---|
-| `activeTab` | Access the active tab to extract styles/assets and capture screenshots |
-| `scripting` | Programmatically inject `content.js` on demand if not yet loaded in the tab |
+| `activeTab` | Access the current tab after you open the popup or use a shortcut: extract styles/assets, capture screenshots |
+| `scripting` | Inject the page scripts on demand. Nothing runs on pages you haven't opened the extension on |
 | `downloads` | Support saving exported files and archives |
 | `clipboardWrite` | Copy HEX colors, computed CSS blocks, and annotated screenshots to the clipboard |
 | `identity` | Run the Google sign-in flow (`chrome.identity.launchWebAuthFlow`) |
-| `storage` | Keep the sign-in session in `chrome.storage.local` |
-| `tabs` | Query the active tab and capture visible tab frames (`captureVisibleTab`) |
-| `<all_urls>` | Allow inspection, color picking, screenshot capture, and extraction across websites |
-| `declarativeNetRequestWithHostAccess` | Responsive Preview only: remove `X-Frame-Options` / CSP from frames inside the preview tab so sites can be shown at several widths |
+| `storage` | Keep the sign-in session in `chrome.storage.local` (hidden from content scripts) |
+| `<all_urls>` (optional) | Asked for only when needed: downloading images/fonts/scripts from other domains, Responsive Preview |
+| `declarativeNetRequestWithHostAccess` | Responsive Preview only: remove `X-Frame-Options` / CSP from frames inside the preview tab while it shows the preview |
+
+### Security notes
+
+- Page data shown in the popup is written with `textContent` and `element.style`, never `innerHTML`.
+- The background checks who sent each message: screenshot and save actions only from the extension's own content scripts, the frame-header rule only from `responsive.html`, for its own tab, removed when the tab leaves the preview.
+- Google sign-in uses the OAuth PKCE flow (a one-time code, no tokens in the redirect URL).
+- Content scripts ignore synthetic (`isTrusted: false`) clicks while a picker mode is active.
+- Assets are fetched without cookies, and only `http(s)`, `data:` and `blob:` URLs.
 
 ---
 
@@ -396,8 +440,11 @@ design-system-extractor/
 
 ## Bundled Libraries
 
-- **[JSZip](https://stuk.github.io/jszip/)** (`lib/jszip.min.js`) — Client-side `.zip` archive creation for bulk asset downloads.
-- **[FileSaver.js](https://github.com/eligrey/FileSaver.js/)** (`lib/FileSaver.min.js`) — Cross-browser file saving helper (with an anchor-element fallback in `popup.js`).
+- **[JSZip](https://stuk.github.io/jszip/)** 3.10.1 (`lib/jszip.min.js`) — Client-side `.zip` archive creation for bulk asset downloads.
+- **[FileSaver.js](https://github.com/eligrey/FileSaver.js/)** 2.0.5 (`lib/FileSaver.min.js`) — Cross-browser file saving helper (with an anchor-element fallback in `popup.js`).
+- **[js-beautify](https://github.com/beautifier/js-beautify)** (`lib/js-beautify.js`) — Formats scripts in the JS Inspector, run in a Web Worker.
+
+JSZip 3.10.1 and FileSaver 2.0.5 are the unmodified files from their npm releases, so store reviewers can match them.
 
 All dependencies are bundled locally — no external CDN requests are made.
 

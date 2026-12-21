@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy — Design Scanner</title>
-  <meta name="description" content="How the Design Scanner Chrome extension handles your data.">
+  <meta name="description" content="How the Design Scanner browser extension handles your data.">
   <link rel="icon" href="icon128.png">
   <link rel="stylesheet" href="legal.css">
 </head>
@@ -25,13 +25,13 @@
 
   <main class="doc">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: December 16, 2026</p>
+    <p class="updated">Last updated: December 21, 2026</p>
 
     <div class="summary">
       <p><strong>In short:</strong> we keep only what is needed to sign you in, which is your email address and, if you use Google, your name and profile picture. The pages you scan, the colors and assets you extract and the screenshots you take stay in your browser. We never send them to us, and we never sell your data.</p>
     </div>
 
-    <p>This policy explains how the Design Scanner Chrome extension (also published as "Design System &amp; Image Extractor") and this website handle your information. "We" means the developer of Design Scanner.</p>
+    <p>This policy explains how the Design Scanner browser extension (for Chrome, Edge, Firefox, Opera and Brave) and this website handle your information. "We" means the developer of Design Scanner.</p>
 
     <h2>Information we collect</h2>
     <ul>
@@ -45,7 +45,11 @@
       <li>Design tokens, colors, fonts, images, CSS or other content you extract from a page.</li>
       <li>Screenshots and annotations you create in the screenshot editor.</li>
     </ul>
-    <p>All extraction and screenshot work runs locally in your browser. Files you export are saved straight to your computer through Chrome's downloads feature.</p>
+    <p>All extraction and screenshot work runs locally in your browser. Files you export are saved straight to your computer through your browser's downloads feature.</p>
+
+    <h2>Information sent to others only when you ask</h2>
+    <p><strong>CodePen export.</strong> If you use "Copy element as code" and then click CodePen (and confirm), the HTML and CSS of the element you picked, and the name of the site it came from, are sent to codepen.io so it can open them in a new pen. Nothing is sent unless you click it, and the data then falls under CodePen's privacy policy. In Firefox you are also asked for permission to share website content.</p>
+    <p><strong>Downloads from other sites.</strong> When you download a page's images, fonts or scripts, the extension fetches those files directly from the servers that host them, without sending your cookies. We do not see these requests.</p>
 
     <h2>How we use your information</h2>
     <ul>
@@ -59,14 +63,18 @@
     <ul>
       <li><strong>Supabase.</strong> Accounts are managed by <a href="https://supabase.com/privacy">Supabase</a>, our authentication provider, which stores your account information on our behalf.</li>
       <li><strong>Google.</strong> If you choose "Continue with Google", the sign-in happens on Google's own page under <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</li>
-      <li><strong>Your browser.</strong> To keep you signed in, the extension saves a sign-in session (access and refresh tokens, plus your email, name and picture) in Chrome's local extension storage on your device. It never stores your password. Signing out removes this session.</li>
+      <li><strong>Your browser.</strong> To keep you signed in, the extension saves a sign-in session (access and refresh tokens, plus your email, name and picture) in the browser's local extension storage on your device, where web pages and the extension's page scripts cannot read it. It never stores your password. Signing out removes this session.</li>
     </ul>
 
     <h2>Google user data</h2>
     <p>Design Scanner uses information received from Google only to sign you in and to show your name and picture in the extension. It does not use this information for any other purpose and does not transfer it to anyone else. Its use follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 
     <h2>Extension permissions</h2>
-    <p>The extension asks Chrome for permission to read pages you choose to scan, take screenshots, save downloads, copy to your clipboard, open the Google sign-in window and keep your sign-in session. These permissions are used only for the extension's features, on your device.</p>
+    <p>By default the extension can only access the tab you are on, and only after you open it or use one of its keyboard shortcuts. It does not run on other pages. It also asks for permission to take screenshots, save downloads, copy to your clipboard, open the Google sign-in window and keep your sign-in session.</p>
+    <p>Some features ask for optional access to all sites the first time you use them: downloading images, fonts or scripts that a page loads from other domains, and Responsive Preview. You can decline, or remove this access later in your browser's extension settings.</p>
+    <p>Responsive Preview shows a site in frames inside the preview tab. Many sites block being shown in a frame, so while the preview tab is open, the extension removes the frame-blocking headers (X-Frame-Options and Content-Security-Policy) from pages loaded inside that tab's frames only. Other tabs are never changed, and the change stops when you close the preview or leave it.</p>
+    <p>These permissions are used only for the extension's features, on your device.</p>
+    <p>Fonts you download from a site may be licensed by their owners. Check a font's license before you use it.</p>
 
     <h2>Keeping and deleting your data</h2>
     <p>We keep your account information for as long as you have an account. You can ask us to delete your account and its data at any time using the contact details below. We will delete it from our authentication provider within 30 days. Uninstalling the extension or signing out removes the data stored in your browser.</p>
