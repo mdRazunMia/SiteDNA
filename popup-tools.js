@@ -349,9 +349,12 @@ var PopupTools = (function () {
     var b = $('openResponsive');
     if (!b) return;
     b.addEventListener('click', function () {
-      withTab(function (tab) {
-        chrome.tabs.create({ url: chrome.runtime.getURL('responsive.html') + '?url=' + encodeURIComponent(tab.url), index: tab.index + 1 });
-        window.close();
+      // Removing frame-blocking headers needs host access, so ask first (inside the click)
+      HostAccess.withAccess(function () {
+        withTab(function (tab) {
+          chrome.tabs.create({ url: chrome.runtime.getURL('responsive.html') + '?url=' + encodeURIComponent(tab.url), index: tab.index + 1 });
+          window.close();
+        });
       });
     });
   }
@@ -409,9 +412,41 @@ var PopupTools = (function () {
     $('elementCodePreview').textContent = preview + '\n\n/* CSS */\n' + css;
   }
 
+  // CodePen export sends the copied element's HTML and CSS to codepen.io, so it takes a second
+  // click to confirm. Firefox also asks for its "website content" data permission.
+  var codepenArmed = 0;
+  var dataConsent = { supported: false };
+  try {
+    chrome.permissions.getAll(function (p) {
+      void chrome.runtime.lastError;
+      dataConsent.supported = !!(p && p.data_collection);
+    });
+  } catch (e) {}
+
   function openCodepen() {
     var c = state.elementCode;
     if (!c) return;
+    var b = $('openCodepen');
+    if (!codepenArmed || Date.now() - codepenArmed > 6000) {
+      codepenArmed = Date.now();
+      if (b) b.textContent = 'Send to CodePen?';
+      status('This sends the element\'s HTML and CSS to codepen.io. Click again to continue.', 'info');
+      setTimeout(function () { if (b && Date.now() - codepenArmed >= 6000) b.textContent = 'CodePen'; }, 6100);
+      return;
+    }
+    codepenArmed = 0;
+    if (b) b.textContent = 'CodePen';
+    if (dataConsent.supported) {
+      chrome.permissions.request({ data_collection: ['websiteContent'] }).then(function (ok) {
+        if (ok) postToCodepen(c);
+        else status('CodePen export needs permission to share website content.', 'error');
+      }, function () { status('CodePen export needs permission to share website content.', 'error'); });
+      return;
+    }
+    postToCodepen(c);
+  }
+
+  function postToCodepen(c) {
     var form = document.createElement('form');
     form.method = 'POST';
     form.action = 'https://codepen.io/pen/define';
@@ -686,7 +721,7 @@ var PopupTools = (function () {
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
       }).forEach(function (c) {
         var row = el('div', 'shortcut-row');
-        row.appendChild(el('span', 'shortcut-desc', c.name === '_execute_action' ? 'Open SiteDNA' : (c.description || c.name)));
+        row.appendChild(el('span', 'shortcut-desc', c.name === '_execute_action' ? 'Open Design Scanner' : (c.description || c.name)));
         var keys = el('span', 'shortcut-keys' + (c.shortcut ? '' : ' unset'));
         if (c.shortcut) {
           c.shortcut.split('+').forEach(function (k, i) {

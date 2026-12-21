@@ -1,4 +1,11 @@
 function initApp() {
+  // "Inspector is <strong>ON</strong>" without innerHTML
+  function setOnOff(el, label, on) {
+    el.textContent = label + ' is ';
+    var strong = document.createElement('strong');
+    strong.textContent = on ? 'ON' : 'OFF';
+    el.appendChild(strong);
+  }
   const tabBtns = document.querySelectorAll('.tab-btn');
   const downloadBtn = document.getElementById('downloadAll');
   const downloadDSBtn = document.getElementById('downloadDesignSystem');
@@ -177,13 +184,10 @@ function initApp() {
 
   function sendToTab(tab, msg, callback, retries) {
     retries = retries || 2;
-    console.log('[sendToTab] sending', msg.action, 'to tab', tab.id, 'retries left:', retries);
     chrome.tabs.sendMessage(tab.id, msg, function(response) {
       if (chrome.runtime.lastError) {
-        console.log('[sendToTab] error for', msg.action, ':', chrome.runtime.lastError.message);
         if (retries > 0) {
           if (retries === 2) {
-            console.log('[sendToTab] injecting content.js');
             chrome.scripting.executeScript({
               target: { tabId: tab.id },
               files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
@@ -191,19 +195,16 @@ function initApp() {
           }
           setTimeout(function() { sendToTab(tab, msg, callback, retries - 1); }, 300);
         } else {
-          console.log('[sendToTab] all retries exhausted for', msg.action);
           if (callback) callback(null);
         }
         return;
       }
-      console.log('[sendToTab] success for', msg.action, ':', response ? (response.success ? 'ok' : 'fail') : 'no response');
       if (callback) callback(response);
     });
   }
 
   function ensureContentScript(tab, callback, attempts) {
     attempts = attempts || 3;
-    console.log('[ensureContentScript] checking tab', tab.id, tab.url, 'attempts left:', attempts);
     if (!tab.url || (!tab.url.startsWith('http://') && !tab.url.startsWith('https://') && !tab.url.startsWith('file://'))) {
       showStatus('This page does not support extraction.', 'error');
       emptyRender();
@@ -211,15 +212,12 @@ function initApp() {
     }
     chrome.tabs.sendMessage(tab.id, { action: 'ping' }, function(response) {
       if (chrome.runtime.lastError || !response) {
-        console.log('[ensureContentScript] ping failed:', chrome.runtime.lastError ? chrome.runtime.lastError.message : 'no response');
         if (attempts <= 1) {
-          console.log('[ensureContentScript] last attempt, injecting content.js');
           chrome.scripting.executeScript({
             target: { tabId: tab.id },
             files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
           }, function() {
             if (chrome.runtime.lastError) {
-              console.log('[ensureContentScript] injection failed:', chrome.runtime.lastError.message);
               showStatus('Could not inject content script.', 'error');
               emptyRender();
               return;
@@ -227,23 +225,19 @@ function initApp() {
             setTimeout(function() {
               chrome.tabs.sendMessage(tab.id, { action: 'ping' }, function(resp) {
                 if (chrome.runtime.lastError || !resp) {
-                  console.log('[ensureContentScript] post-inject ping failed');
                   showStatus('Content script not responding.', 'error');
                   emptyRender();
                   return;
                 }
-                console.log('[ensureContentScript] post-inject ping succeeded');
                 callback(tab);
               });
             }, 150);
           });
         } else {
-          console.log('[ensureContentScript] retrying in 200ms');
           setTimeout(function() { ensureContentScript(tab, callback, attempts - 1); }, 200);
         }
         return;
       }
-      console.log('[ensureContentScript] ping succeeded');
       callback(tab);
     });
   }
@@ -366,7 +360,7 @@ function initApp() {
   function updateInspectorUI(active, css) {
     inspectorActive = active;
     if (inspectorStatus) {
-      inspectorStatus.innerHTML = 'Inspector is <strong>' + (active ? 'ON' : 'OFF') + '</strong>';
+      setOnOff(inspectorStatus, 'Inspector', active);
       inspectorStatus.className = 'inspector-status ' + (active ? 'on' : 'off');
     }
     if (inspectorBtn) inspectorBtn.textContent = active ? 'Disable Inspector' : 'Enable Inspector';
@@ -437,7 +431,7 @@ function initApp() {
   function updateFontFinderUI(active) {
     fontFinderActive = !!active;
     if (fontFinderStatus) {
-      fontFinderStatus.innerHTML = 'Font Identifier is <strong>' + (fontFinderActive ? 'ON' : 'OFF') + '</strong>';
+      setOnOff(fontFinderStatus, 'Font Identifier', fontFinderActive);
       fontFinderStatus.className = 'inspector-status ' + (fontFinderActive ? 'on' : 'off');
     }
     if (fontFinderBtn) fontFinderBtn.textContent = fontFinderActive ? 'Stop Identifying' : 'Identify Fonts';
@@ -547,7 +541,7 @@ function initApp() {
   function updatePickerUI(active, color) {
     pickerActive = active;
     if (pickerStatus) {
-      pickerStatus.innerHTML = 'Picker is <strong>' + (active ? 'ON' : 'OFF') + '</strong>';
+      setOnOff(pickerStatus, 'Picker', active);
       pickerStatus.className = 'inspector-status ' + (active ? 'on' : 'off');
     }
     if (pickerBtn) pickerBtn.textContent = active ? 'Disable Picker' : 'Enable Picker';
@@ -731,6 +725,10 @@ function initApp() {
   // Download Images as ZIP
   if (downloadBtn) {
     downloadBtn.addEventListener('click', function() {
+      HostAccess.withAccess(downloadImagesZip);
+    });
+    function downloadImagesZip(hasAccess) {
+      if (!hasAccess) showStatus('Without access to all sites, images from other domains may be skipped.', 'info');
       var formatEl = document.getElementById('imageFormat');
       var format = formatEl ? formatEl.value : 'original';
       showStatus('Preparing ZIP...', 'info');
@@ -763,14 +761,12 @@ function initApp() {
 
             function processNext(i) {
               if (i >= images.length) {
-                console.log('[ZIP] Finished adding files. Success:', completed, 'Failed:', failed);
                 if (completed === 0) {
                   showStatus('No images could be fetched. This may be a CORS issue.', 'error');
                   return;
                 }
                 zip.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'STORE' })
                   .then(function(content) {
-                    console.log('[ZIP] Generated blob size:', content.size);
                     if (typeof saveAs !== 'undefined') {
                       try {
                         saveAs(content, 'images.zip');
@@ -820,7 +816,7 @@ function initApp() {
             processNext(0);
           });
         });
-      });
+    }
   }
   // ===== SCREEN RECORDING =====
   // Opens the recorder in its own window (it must stay open while recording, which the popup can't).
@@ -1154,17 +1150,37 @@ function initApp() {
     if (shadowCount) shadowCount.textContent = (data.shadows || []).length + ' values';
     if (radiusCount) radiusCount.textContent = (data.radius || []).length + ' values';
 
+    // Every value below comes from the scanned page, so it is written with textContent and
+    // element.style only, never with innerHTML (a page could name a font "<form ...>").
+    function node(tag, className, text) {
+      var n = document.createElement(tag);
+      if (className) n.className = className;
+      if (text !== undefined && text !== null) n.textContent = String(text);
+      return n;
+    }
+    function emptyNote(container, text) {
+      container.textContent = '';
+      var p = node('p', 'empty-note', text);
+      p.style.fontSize = '12px';
+      p.style.color = '#94a3b8';
+      container.appendChild(p);
+    }
+    function str(v) { return v === undefined || v === null ? '' : String(v); }
+
     // Colors
     var colorsContainer = document.getElementById('colors');
     if (colorsContainer) {
-      colorsContainer.innerHTML = '';
+      colorsContainer.textContent = '';
       var colors = data.colors || [];
       if (colors.length > 0) {
         colors.forEach(function(item) {
           var hex = toHex(item.value);
-          var div = document.createElement('div');
-          div.className = 'color-card';
-          div.innerHTML = '<div class="color-swatch" style="background-color: ' + item.value + '"></div><span class="color-hex">' + hex + '</span><span class="color-role">' + (item.role || 'color') + '</span>';
+          var div = node('div', 'color-card');
+          var swatch = node('div', 'color-swatch');
+          swatch.style.backgroundColor = str(item.value);
+          div.appendChild(swatch);
+          div.appendChild(node('span', 'color-hex', hex));
+          div.appendChild(node('span', 'color-role', item.role || 'color'));
           div.addEventListener('click', function() {
             navigator.clipboard.writeText(hex);
             showStatus('Copied ' + hex + ' to clipboard!', 'success');
@@ -1172,38 +1188,56 @@ function initApp() {
           colorsContainer.appendChild(div);
         });
       } else {
-        colorsContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No colors found.</p>';
+        emptyNote(colorsContainer, 'No colors found.');
       }
     }
 
     // Typography
     var typographyContainer = document.getElementById('typography');
     if (typographyContainer) {
-      typographyContainer.innerHTML = '';
+      typographyContainer.textContent = '';
       var typography = data.typography || [];
       if (typography.length > 0) {
         typography.forEach(function(t) {
-          var div = document.createElement('div');
-          div.className = 'type-card';
-          var family = (t.fontFamily || 'sans-serif').split(',')[0];
-          div.innerHTML = '<div class="type-header"><span class="type-tag">' + t.tag + '</span><div class="type-preview" style="font-family:' + (t.fontFamily || 'sans-serif') + ';font-size:' + (t.fontSize || 'inherit') + ';font-weight:' + (t.fontWeight || 'normal') + ';color:' + (t.color || '#000') + ';line-height:' + (t.lineHeight || 'normal') + ';letter-spacing:' + (t.letterSpacing || 'normal') + ';">The quick brown fox</div></div><div class="type-meta"><span>' + (t.fontSize || '-') + '</span><span>' + (t.fontWeight || '-') + '</span><span>' + (t.lineHeight || '-') + '</span><span>' + (t.letterSpacing || '-') + '</span><span>' + family + '</span></div>';
+          var div = node('div', 'type-card');
+          var family = str(t.fontFamily || 'sans-serif').split(',')[0];
+          var header = node('div', 'type-header');
+          header.appendChild(node('span', 'type-tag', t.tag));
+          var preview = node('div', 'type-preview', 'The quick brown fox');
+          preview.style.fontFamily = str(t.fontFamily || 'sans-serif');
+          preview.style.fontSize = str(t.fontSize || 'inherit');
+          preview.style.fontWeight = str(t.fontWeight || 'normal');
+          preview.style.color = str(t.color || '#000');
+          preview.style.lineHeight = str(t.lineHeight || 'normal');
+          preview.style.letterSpacing = str(t.letterSpacing || 'normal');
+          header.appendChild(preview);
+          div.appendChild(header);
+          var meta = node('div', 'type-meta');
+          [t.fontSize, t.fontWeight, t.lineHeight, t.letterSpacing].forEach(function(v) {
+            meta.appendChild(node('span', null, v || '-'));
+          });
+          meta.appendChild(node('span', null, family));
+          div.appendChild(meta);
           typographyContainer.appendChild(div);
         });
       } else {
-        typographyContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No typography found.</p>';
+        emptyNote(typographyContainer, 'No typography found.');
       }
     }
 
     // Fonts
     var fontsContainer = document.getElementById('fonts');
     if (fontsContainer) {
-      fontsContainer.innerHTML = '';
+      fontsContainer.textContent = '';
       var fonts = data.fonts || [];
       if (fonts.length > 0) {
         fonts.forEach(function(font) {
-          var div = document.createElement('div');
-          div.className = 'font-card';
-          div.innerHTML = '<span class="font-preview" style="font-family:' + font + '">Aa</span><span class="font-name">' + font + '</span>';
+          font = str(font);
+          var div = node('div', 'font-card');
+          var preview = node('span', 'font-preview', 'Aa');
+          preview.style.fontFamily = '"' + font.replace(/["\\]/g, '') + '"';
+          div.appendChild(preview);
+          div.appendChild(node('span', 'font-name', font));
           div.addEventListener('click', function() {
             navigator.clipboard.writeText(font);
             showStatus('Copied ' + font, 'success');
@@ -1211,62 +1245,64 @@ function initApp() {
           fontsContainer.appendChild(div);
         });
       } else {
-        fontsContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No fonts found.</p>';
+        emptyNote(fontsContainer, 'No fonts found.');
       }
     }
 
     // Spacing
     var spacingContainer = document.getElementById('spacing');
     if (spacingContainer) {
-      spacingContainer.innerHTML = '';
+      spacingContainer.textContent = '';
       var spacing = data.spacing || [];
       if (spacing.length > 0) {
         spacing.forEach(function(val) {
-          var span = document.createElement('span');
-          span.className = 'spacing-chip';
-          span.textContent = val;
+          var span = node('span', 'spacing-chip', val);
           span.addEventListener('click', function() {
-            navigator.clipboard.writeText(val);
+            navigator.clipboard.writeText(str(val));
             showStatus('Copied ' + val, 'success');
           });
           spacingContainer.appendChild(span);
         });
       } else {
-        spacingContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No spacing found.</p>';
+        emptyNote(spacingContainer, 'No spacing found.');
       }
     }
 
     // Shadows
     var shadowContainer = document.getElementById('shadows');
     if (shadowContainer) {
-      shadowContainer.innerHTML = '';
+      shadowContainer.textContent = '';
       var shadows = data.shadows || [];
       if (shadows.length > 0) {
         shadows.forEach(function(s) {
-          var div = document.createElement('div');
-          div.className = 'shadow-card';
-          div.innerHTML = '<div class="shadow-preview" style="box-shadow: ' + s + '"></div><span class="shadow-text">' + s + '</span>';
+          var div = node('div', 'shadow-card');
+          var preview = node('div', 'shadow-preview');
+          preview.style.boxShadow = str(s);
+          div.appendChild(preview);
+          div.appendChild(node('span', 'shadow-text', s));
           shadowContainer.appendChild(div);
         });
       } else {
-        shadowContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No shadows found.</p>';
+        emptyNote(shadowContainer, 'No shadows found.');
       }
     }
 
     // Radius
     var radiusContainer = document.getElementById('radius');
     if (radiusContainer) {
-      radiusContainer.innerHTML = '';
+      radiusContainer.textContent = '';
       var radius = data.radius || [];
       if (radius.length > 0) {
         radius.forEach(function(r) {
-          var div = document.createElement('div');
-          div.className = 'radius-card';
-          div.innerHTML = '<div class="radius-visual" style="border-radius: ' + r + ';"></div><span class="radius-value">' + r + '</span>';
+          var div = node('div', 'radius-card');
+          var visual = node('div', 'radius-visual');
+          visual.style.borderRadius = str(r);
+          div.appendChild(visual);
+          div.appendChild(node('span', 'radius-value', r));
           radiusContainer.appendChild(div);
         });
       } else {
-        radiusContainer.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No border radius found.</p>';
+        emptyNote(radiusContainer, 'No border radius found.');
       }
     }
 
@@ -1473,7 +1509,9 @@ function initApp() {
       if (kind === 'video') sel.style.display = 'none';
       btn.addEventListener('click', function(e) {
         e.stopPropagation();
-        downloadSingleImage(img.src, img.ext, index, kind === 'video' ? null : sel, kind);
+        HostAccess.withAccess(function() {
+          downloadSingleImage(img.src, img.ext, index, kind === 'video' ? null : sel, kind);
+        });
       });
       previewDiv.appendChild(div);
     });
@@ -1504,12 +1542,22 @@ function initApp() {
     });
   }
 
+  // Page-supplied asset URLs: only web and inline data/blob URLs, fetched without cookies
+  function isFetchableUrl(src) {
+    return typeof src === 'string' && /^(https?:|data:|blob:)/i.test(src);
+  }
+  function fetchAsset(src) {
+    if (!isFetchableUrl(src)) return Promise.reject(new Error('Unsupported address'));
+    return fetch(src, { credentials: 'omit' });
+  }
+
   function fetchImageAsBlob(src, format) {
+    if (!isFetchableUrl(src)) return Promise.reject(new Error('Unsupported address'));
     if (format === 'svg') {
       return fetchImageAsSvg(src);
     }
     if (format === 'original') {
-      return fetch(src).then(function(r) {
+      return fetchAsset(src).then(function(r) {
         if (!r.ok) throw new Error('Failed to fetch');
         return r.blob();
       });
@@ -1539,7 +1587,7 @@ function initApp() {
   // SVG files are kept as they are. Other images are embedded in an SVG
   // wrapper at their natural size (same approach as screenshot SVG export).
   function fetchImageAsSvg(src) {
-    return fetch(src).then(function(r) {
+    return fetchAsset(src).then(function(r) {
       if (!r.ok) throw new Error('Failed to fetch');
       return r.blob();
     }).then(function(blob) {

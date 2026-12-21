@@ -293,7 +293,7 @@ var PopupDevtools = (function () {
       sc.sizeEl = size;
       row.appendChild(size);
 
-      row.addEventListener('click', function () { openViewer(sc); });
+      row.addEventListener('click', function () { HostAccess.withAccess(function () { openViewer(sc); }); });
       list.appendChild(row);
     });
   }
@@ -518,7 +518,7 @@ var PopupDevtools = (function () {
     bind('jsBack', closeViewer);
     bind('jsCopy', copyCurrent);
     bind('jsDownload', downloadCurrent);
-    bind('jsZip', downloadZip);
+    bind('jsZip', function () { HostAccess.withAccess(function () { downloadZip(); }); });
     document.querySelectorAll('.js-filter').forEach(function (b) {
       b.addEventListener('click', function () { setFilter(b.dataset.filter); });
     });

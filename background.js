@@ -4,7 +4,59 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
+// ===== MESSAGE SENDERS =====
+// Only this extension's own pages and its own content scripts can message the background
+// (there is no externally_connectable), but each action still checks which of the two sent it.
+
+const EXT_ORIGIN = chrome.runtime.getURL('');
+
+function fromExtensionPage(sender, page) {
+  if (!sender || sender.id !== chrome.runtime.id || typeof sender.url !== 'string') return false;
+  if (sender.url.indexOf(EXT_ORIGIN) !== 0) return false;
+  return !page || sender.url.indexOf(chrome.runtime.getURL(page)) === 0;
+}
+
+function fromContentScript(sender) {
+  return !!(sender && sender.id === chrome.runtime.id && sender.tab && typeof sender.tab.id === 'number' &&
+    !fromExtensionPage(sender));
+}
+
+// Content scripts save their latest result through the background, so the sign-in session in
+// chrome.storage.local can be hidden from content scripts (see restrictStorageAccess below).
+const SAVABLE_KEYS = { lastElementCode: 1, lastIdentifiedFont: 1 };
+const MAX_SAVED_BYTES = 512 * 1024;
+
+function saveResult(key, value) {
+  if (!SAVABLE_KEYS[key] || !value || typeof value !== 'object') return Promise.reject(new Error('Not allowed'));
+  if (JSON.stringify(value).length > MAX_SAVED_BYTES) return Promise.reject(new Error('Too large'));
+  const o = {};
+  o[key] = value;
+  return chrome.storage.local.set(o);
+}
+
+// Hide chrome.storage.local (which holds the sign-in session) from content scripts, where supported.
+function restrictStorageAccess() {
+  try {
+    if (chrome.storage.local.setAccessLevel) {
+      const p = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+      if (p && p.catch) p.catch(function() {});
+    }
+  } catch (e) { /* not supported in this browser */ }
+}
+restrictStorageAccess();
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (!request || typeof request.action !== 'string') return false;
+  if (!sender || sender.id !== chrome.runtime.id) return false;
+
+  if (request.action === 'saveResult') {
+    if (!fromContentScript(sender)) return false;
+    saveResult(request.key, request.value)
+      .then(() => sendResponse({ success: true }))
+      .catch(err => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+
   if (request.action === 'openEditor') {
     const id = generateId();
     // Open the editor as large as the browser window the screenshot came from, so screenshots
@@ -87,6 +139,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === 'captureRegion') {
+    if (!fromContentScript(sender)) return false;
     const fmt = request.format || 'png';
     captureAndSendRegion(request.region, request.dims, sender.tab.id, fmt)
       .then(dataUrl => sendResponse({ success: true, dataUrl }))
@@ -95,6 +148,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === 'captureSegment') {
+    if (!fromContentScript(sender)) return false;
     captureSegment(request.x, request.y, sender.tab.id)
       .then(dataUrl => sendResponse({ success: true, dataUrl }))
       .catch(err => sendResponse({ success: false, error: err.message }));
@@ -109,6 +163,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === 'colorPicked') {
+    if (!fromContentScript(sender)) return false;
     const windowId = sender.tab ? sender.tab.windowId : undefined;
     saveColorToHistory(request.color)
       .then(() => reopenPopup(windowId))
@@ -118,14 +173,21 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === 'responsive:allowFrames') {
-    allowFramesInTab(sender.tab && sender.tab.id)
+    // Only the Responsive Preview page itself may relax framing headers, and only for its own tab
+    if (!fromExtensionPage(sender, 'responsive.html') || !sender.tab) {
+      sendResponse({ success: false, error: 'Not allowed' });
+      return false;
+    }
+    allowFramesInTab(sender.tab.id)
       .then(() => sendResponse({ success: true }))
       .catch(err => sendResponse({ success: false, error: err.message }));
     return true;
   }
 
   if (request.action === 'captureViewport') {
-    captureVisibleTabAsync(null, { format: 'png' })
+    // Capture the window the request came from (content script tab or the preview page's tab)
+    const winId = sender.tab ? sender.tab.windowId : null;
+    captureVisibleTabAsync(winId, { format: 'png' })
       .then(dataUrl => sendResponse({ success: true, dataUrl }))
       .catch(err => sendResponse({ success: false, error: err.message }));
     return true;
@@ -368,7 +430,13 @@ async function reopenPopup(windowId) {
 
 // ===== RESPONSIVE PREVIEW =====
 // The preview page shows sites in iframes. Many sites forbid framing with X-Frame-Options or
-// CSP frame-ancestors, so for frames inside the preview tab only, those headers are removed.
+// CSP frame-ancestors, so those headers are removed, but only:
+//  - for sub-frames inside the tab that shows responsive.html (the rule is keyed by tab id),
+//  - while that tab still shows the preview (the rule is removed as soon as it navigates away
+//    or closes),
+//  - and only when the user has granted host access (declarativeNetRequestWithHostAccess).
+
+const PREVIEW_URL = chrome.runtime.getURL('responsive.html');
 
 async function allowFramesInTab(tabId) {
   if (!tabId || !chrome.declarativeNetRequest) return;
@@ -389,9 +457,18 @@ async function allowFramesInTab(tabId) {
   });
 }
 
-chrome.tabs.onRemoved.addListener(function(tabId) {
+function removeFrameRule(tabId) {
   if (!chrome.declarativeNetRequest) return;
   chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [tabId] }).catch(function() {});
+}
+
+chrome.tabs.onRemoved.addListener(function(tabId) {
+  removeFrameRule(tabId);
+});
+
+// A tab that leaves the preview page (the user typed another address in it) loses the rule.
+chrome.tabs.onUpdated.addListener(function(tabId, changeInfo) {
+  if (changeInfo.url && changeInfo.url.indexOf(PREVIEW_URL) !== 0) removeFrameRule(tabId);
 });
 
 // ===== KEYBOARD SHORTCUTS =====

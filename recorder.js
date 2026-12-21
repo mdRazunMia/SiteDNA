@@ -219,7 +219,7 @@ function initRecorder() {
     pauseBtn.textContent = 'Pause';
     stateEl.textContent = 'Recording…';
     dot.className = 'rec-dot live';
-    document.title = '● Recording – SiteDNA';
+    document.title = '● Recording – Design Scanner';
     show(recordingView);
   }
 
@@ -257,7 +257,7 @@ function initRecorder() {
     clearInterval(state.timer);
     stopTracks();
     dot.className = 'rec-dot';
-    document.title = 'SiteDNA Screen Recorder';
+    document.title = 'Design Scanner Screen Recorder';
     stopBtn.disabled = false;
     pauseBtn.disabled = false;
     state.recorder = null;
@@ -344,7 +344,7 @@ function initRecorder() {
     showError('');
     chrome.downloads.download({
       url: state.blobUrl,
-      filename: 'SiteDNA/' + state.filename,
+      filename: 'Design Scanner/' + state.filename,
       saveAs: !!saveAs,
       conflictAction: 'uniquify'
     }, function(id) {
@@ -355,7 +355,7 @@ function initRecorder() {
       }
       state.downloadId = id;
       state.saved = true;
-      setSaveUi(saveAs ? '' : 'Downloads/SiteDNA/' + state.filename);
+      setSaveUi(saveAs ? '' : 'Downloads/Design Scanner/' + state.filename);
     });
   }
 

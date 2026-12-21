@@ -382,7 +382,12 @@ var PopupInsights = (function () {
     }).then(function () { b.disabled = false; b.textContent = 'Download All Fonts as ZIP'; });
   }
 
-  function safeFolder(s) { return String(s || 'font').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'font'; }
+  // ZIP folder names come from the page's font-family names: no path separators, no leading
+  // dots (".." would climb out of the extract folder), no control characters.
+  function safeFolder(s) {
+    var name = String(s || 'font').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, '-').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 80);
+    return name || 'font';
+  }
 
   function renderFonts() {
     var d = state.fonts;
@@ -449,7 +454,7 @@ var PopupInsights = (function () {
         row.appendChild(el('span', 'font-face-meta', meta));
         var b = btn('Download', 'btn-copy', src.url && !/^data:/i.test(src.url) ? src.url : 'Embedded font file');
         b.disabled = !src.url;
-        b.addEventListener('click', function () { downloadFace(face, b); });
+        b.addEventListener('click', function () { HostAccess.withAccess(function () { downloadFace(face, b); }); });
         row.appendChild(b);
         card.appendChild(row);
       });
@@ -472,7 +477,7 @@ var PopupInsights = (function () {
 
   function initFonts() {
     if (!$('fontsPanel')) return;
-    $('fontsZip').addEventListener('click', downloadAllFonts);
+    $('fontsZip').addEventListener('click', function () { HostAccess.withAccess(downloadAllFonts); });
     $('fontsRescan').addEventListener('click', function () { state.fonts = null; scanFonts(true); });
   }
 

@@ -35,7 +35,7 @@
     if (message) {
       setMessage(message, true);
     } else if (!SiteAuth.isConfigured()) {
-      setMessage('SiteDNA is not configured yet. Add your Supabase URL and anon key to config.js.', true);
+      setMessage('Design Scanner is not configured yet. Add your Supabase URL and anon key to config.js.', true);
     } else {
       setMessage('');
     }
@@ -108,7 +108,7 @@
     $('signUpBtn').addEventListener('click', function() {
       var c = credentials();
       if (!c.email || !c.password) { setMessage('Enter your email and password.', true); return; }
-      if (c.password.length < 6) { setMessage('Password must be at least 6 characters.', true); return; }
+      if (c.password.length < 8) { setMessage('Password must be at least 8 characters.', true); return; }
       run(function() { return SiteAuth.signUp(c.email, c.password); }, function(res) {
         if (res && res.needsConfirmation) {
           setMessage('Check your email to confirm your account, then sign in.', false);
@@ -141,7 +141,7 @@
       var code = $('resetCode').value.trim();
       var pw = $('resetPassword').value;
       if (!code || !pw) { setMessage('Enter the code and a new password.', true); return; }
-      if (pw.length < 6) { setMessage('Password must be at least 6 characters.', true); return; }
+      if (pw.length < 8) { setMessage('Password must be at least 8 characters.', true); return; }
       run(function() {
         return SiteAuth.verifyRecoveryCode(resetEmail, code).then(function(session) {
           return SiteAuth.updatePassword(pw).then(function() { return session; });

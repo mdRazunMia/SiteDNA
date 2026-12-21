@@ -106,7 +106,12 @@
   // ---- mode lifecycle ----
 
   var listeners = [];
-  function on(target, type, fn) { target.addEventListener(type, fn, true); listeners.push([target, type, fn]); }
+  // Mode handlers ignore events dispatched by page scripts (only real user input counts)
+  function on(target, type, fn) {
+    var guarded = function (e) { if (e && e.isTrusted === false) return; return fn.apply(this, arguments); };
+    target.addEventListener(type, guarded, true);
+    listeners.push([target, type, guarded]);
+  }
   function offAll() { listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], true); }); listeners = []; }
 
   function start(name, opts) {
@@ -273,8 +278,13 @@
       Array.prototype.slice.call(c.attributes).forEach(function (a) {
         var n = a.name.toLowerCase();
         if (n === 'id' || n === 'class' || n === 'style' || n.indexOf('on') === 0 || n.indexOf('data-') === 0 && n !== 'data-sdna-drop') c.removeAttribute(a.name);
-        else if (URL_ATTRS[n] && a.value && !/^(data:|#|javascript:)/i.test(a.value)) {
-          try { c.setAttribute(a.name, new URL(a.value, document.baseURI).href); } catch (e) {}
+        else if (URL_ATTRS[n] && a.value) {
+          // Browsers ignore leading spaces and control characters in URLs, so test the trimmed value
+          var v = a.value.replace(/^[\s\u0000-\u001f]+/, '');
+          if (/^(javascript|vbscript):/i.test(v.replace(/[\s\u0000-\u001f]/g, ''))) c.removeAttribute(a.name);
+          else if (!/^(data:|#)/i.test(v)) {
+            try { c.setAttribute(a.name, new URL(v, document.baseURI).href); } catch (e) {}
+          }
         } else if (n === 'srcset') c.removeAttribute(a.name);
       });
       var inSvg = o instanceof SVGElement && o.tagName.toLowerCase() !== 'svg';
@@ -320,9 +330,9 @@
   function copyElementCode(target) {
     var code;
     try { code = buildElementCode(target); } catch (e) { toast('Could not read that element: ' + e.message, 'error'); return; }
-    var both = '<!-- ' + code.selector + ' (copied with SiteDNA from ' + location.href + ') -->\n' + code.html + '\n\n<style>\n' + code.css + '\n</style>\n';
+    var both = '<!-- ' + code.selector + ' (copied with Design Scanner from ' + location.href + ') -->\n' + code.html + '\n\n<style>\n' + code.css + '\n</style>\n';
     copyText(both);
-    try { chrome.storage.local.set({ lastElementCode: { html: code.html, css: code.css, selector: code.selector, url: location.href, nodes: code.nodes, truncated: code.truncated, time: Date.now() } }); } catch (e) {}
+    try { chrome.runtime.sendMessage({ action: 'saveResult', key: 'lastElementCode', value: { html: code.html, css: code.css, selector: code.selector, url: location.href, nodes: code.nodes, truncated: code.truncated, time: Date.now() } }, function () { void chrome.runtime.lastError; }); } catch (e) {}
     toast('Copied ' + code.selector + ' as HTML + CSS' + (code.truncated ? ' (first 400 elements)' : ''));
   }
 
@@ -736,9 +746,16 @@
       svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.id = 'sdna-sim-filters';
       svg.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden;');
-      svg.innerHTML = Object.keys(SIM).map(function (k) {
-        return '<filter id="sdna-sim-' + k + '" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="' + SIM[k] + '"/></filter>';
-      }).join('');
+      Object.keys(SIM).forEach(function (k) {
+        var filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+        filter.setAttribute('id', 'sdna-sim-' + k);
+        filter.setAttribute('color-interpolation-filters', 'linearRGB');
+        var matrix = document.createElementNS('http://www.w3.org/2000/svg', 'feColorMatrix');
+        matrix.setAttribute('type', 'matrix');
+        matrix.setAttribute('values', SIM[k]);
+        filter.appendChild(matrix);
+        svg.appendChild(filter);
+      });
       (document.body || html).appendChild(svg);
     }
     if (SIM[type]) html.style.filter = 'url(#sdna-sim-' + type + ')';
