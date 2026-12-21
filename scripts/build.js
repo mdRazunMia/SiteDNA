@@ -61,6 +61,14 @@ function firefoxManifest(m) {
   return m;
 }
 
+// Text files are packaged with LF line endings, as stored in git, even when the Windows working
+// tree has CRLF. That keeps bundled libraries byte-identical to their releases for store review.
+function readNormalized(f) {
+  var buf = fs.readFileSync(path.join(ROOT, f));
+  if (!/\.(js|html|css|json)$/.test(f)) return buf;
+  return Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'));
+}
+
 function rmrf(p) { fs.rmSync(p, { recursive: true, force: true }); }
 
 // Every script, stylesheet and image an HTML page or the manifest refers to must be packaged.
@@ -91,7 +99,7 @@ function build(name, manifest) {
   FILES.forEach(function (f) {
     var data = f === 'manifest.json'
       ? Buffer.from(JSON.stringify(manifest, null, 2) + '\n')
-      : fs.readFileSync(path.join(ROOT, f));
+      : readNormalized(f);
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.writeFileSync(path.join(dir, f), data);
     // Fixed dates keep the ZIP identical between builds of the same source
