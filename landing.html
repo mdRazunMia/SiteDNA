@@ -768,6 +768,8 @@
       .footer-inner { flex-direction: column; text-align: center; gap: 16px; }
       .footer-links { flex-wrap: wrap; justify-content: center; }
     }
+    .auth-notice { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.12); z-index: 60; margin: 0; padding: 12px 20px; text-align: center; font-weight: 600; font-size: 15px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .auth-notice.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
   </style>
 </head>
 <body>
@@ -787,6 +789,7 @@
     </div>
   </nav>
 
+  <div id="authNotice" class="auth-notice" role="status" hidden></div>
   <main>
     <!-- HERO -->
     <section class="hero">
@@ -1239,6 +1242,35 @@
         }
       });
     });
+  </script>
+  <script>
+    // Supabase sends people here after they confirm their email, and when a sign-in can't return to
+    // the extension. Explain what happened, and remove any tokens from the address bar.
+    (function () {
+      var hash = new URLSearchParams(location.hash.slice(1));
+      var query = new URLSearchParams(location.search);
+      var note = document.getElementById('authNotice');
+      var text = '', warn = false;
+      if (hash.get('error_description') || query.get('error_description')) {
+        text = 'Sign-in didn\u2019t finish: ' + (hash.get('error_description') || query.get('error_description')) + '. Open Design Scanner and try again.';
+        warn = true;
+      } else if (hash.get('type') === 'signup' || hash.get('type') === 'email_change') {
+        text = 'Your email is confirmed. Click the Design Scanner icon in your toolbar and sign in.';
+      } else if (hash.get('type') === 'recovery') {
+        text = 'Open Design Scanner and enter the code from the email to set a new password.';
+      } else if (hash.get('access_token') || query.get('code')) {
+        text = 'Sign-in couldn\u2019t return to the extension. Open Design Scanner and try again, or sign in with email.';
+        warn = true;
+      }
+      if (hash.get('access_token') || hash.get('refresh_token') || query.get('code') || hash.get('error')) {
+        history.replaceState(null, '', location.pathname);
+      }
+      if (text && note) {
+        note.textContent = text;
+        if (warn) note.classList.add('warn');
+        note.hidden = false;
+      }
+    })();
   </script>
 </body>
 </html>

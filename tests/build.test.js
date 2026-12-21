@@ -22,11 +22,17 @@ test('Chromium package drops the manifest key', function () {
 test('Firefox package uses an event page and declares data collection', function () {
   var m = build.firefoxManifest(manifest);
   assert.strictEqual(m.key, undefined);
-  assert.deepStrictEqual(m.background, { scripts: ['background.js'] });
+  assert.deepStrictEqual(m.background, { scripts: ['config.js', 'auth.js', 'background.js'] });
   var g = m.browser_specific_settings.gecko;
   assert.match(g.id, /@/);
   assert.ok(parseFloat(g.strict_min_version) >= 140);
   assert.deepStrictEqual(g.data_collection_permissions.required, ['authenticationInfo', 'personallyIdentifyingInfo']);
   assert.deepStrictEqual(g.data_collection_permissions.optional, ['websiteContent']);
   assert.strictEqual(m.minimum_chrome_version, undefined);
+});
+
+test('unpacked download keeps the manifest key so the extension ID is stable', function () {
+  var m = build.unpackedManifest(manifest);
+  assert.strictEqual(m.key, manifest.key);
+  assert.ok(m.key && m.key.length > 100);
 });

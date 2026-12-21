@@ -77,6 +77,7 @@ var SiteAuth = (function () {
           var err = new Error((data && (data.error_description || data.msg || data.message || data.error)) ||
             'Request failed (' + res.status + ')');
           err.status = res.status;
+          err.code = (data && (data.error_code || data.code)) || '';
           throw err;
         }
         return data;
@@ -118,13 +119,47 @@ var SiteAuth = (function () {
     });
   }
 
+  // Supabase error codes and messages -> what the person should do next
+  function friendlyError(err) {
+    var code = String((err && err.code) || '');
+    var msg = String((err && err.message) || '');
+    var map = [
+      [/email_address_not_authorized|not authorized/i, 'We couldn\'t send a confirmation email to this address. Please sign in with Google, or try again later.'],
+      [/over_email_send_rate_limit|email rate limit|rate limit/i, 'Too many emails were sent just now. Please wait a while and try again, or sign in with Google.'],
+      [/user_already_exists|already registered|already exists/i, 'An account with this email already exists. Sign in instead, or use "Forgot password?".'],
+      [/email_not_confirmed|not confirmed/i, 'Please confirm your email first: open the link we sent you, then sign in here.'],
+      [/invalid_credentials|invalid login credentials/i, 'Wrong email or password.'],
+      [/signup_disabled|signups not allowed/i, 'New accounts can\'t be created right now. Please sign in with Google.'],
+      [/weak_password/i, msg || 'Please choose a stronger password.'],
+      [/email_address_invalid|invalid format|unable to validate email/i, 'Please enter a valid email address.']
+    ];
+    for (var i = 0; i < map.length; i++) {
+      if (map[i][0].test(code) || map[i][0].test(msg)) {
+        var e = new Error(map[i][1]);
+        e.status = err.status;
+        e.code = code;
+        return e;
+      }
+    }
+    return err;
+  }
+
   function signInWithPassword(email, password) {
     return api('/token?grant_type=password', { email: email, password: password })
-      .then(function (resp) { return saveSession(normalizeSession(resp, nowSec())); });
+      .then(function (resp) { return saveSession(normalizeSession(resp, nowSec())); })
+      .catch(function (err) { throw friendlyError(err); });
   }
 
   function signUp(email, password) {
-    return api('/signup', { email: email, password: password }).then(function (resp) {
+    return api('/signup', { email: email, password: password }).catch(function (err) {
+      throw friendlyError(err);
+    }).then(function (resp) {
+      // With email confirmation on, Supabase answers an already-registered address with a user
+      // that has no identities (and sends no email) instead of an error.
+      var user = resp.user || resp;
+      if (!resp.access_token && user && Array.isArray(user.identities) && user.identities.length === 0) {
+        throw friendlyError({ code: 'user_already_exists', message: 'already registered' });
+      }
       if (!resp.access_token) return { session: null, needsConfirmation: true };
       return saveSession(normalizeSession(resp, nowSec())).then(function (session) {
         return { session: session, needsConfirmation: false };
@@ -186,7 +221,12 @@ var SiteAuth = (function () {
         '&code_challenge=' + encodeURIComponent(challenge) +
         '&code_challenge_method=s256';
       return Promise.resolve(chrome.identity.launchWebAuthFlow({ url: url, interactive: true }))
-        .catch(function () { throw new Error('Google sign-in was cancelled.'); });
+        .catch(function () {
+          // The window was closed before Supabase sent it back to this extension. If it showed the
+          // website instead, Supabase doesn't allow this extension's redirect URL (see README).
+          if (typeof console !== 'undefined') console.warn('Google sign-in did not return. Redirect URL that must be allowed in Supabase: ' + chrome.identity.getRedirectURL());
+          throw new Error('Google sign-in was cancelled.');
+        });
     }).then(function (redirectUrl) {
       if (!redirectUrl) throw new Error('Google sign-in was cancelled.');
       var tok = parseAuthRedirect(redirectUrl);

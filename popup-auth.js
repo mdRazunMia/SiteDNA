@@ -96,7 +96,28 @@
 
   function wire() {
     $('googleBtn').addEventListener('click', function() {
-      run(function() { return SiteAuth.signInWithGoogle(); }, showApp);
+      // The background runs the Google window, because this popup closes when that window opens.
+      // The popup reopens when sign-in finishes; if it is still open, the storage listener below
+      // switches it to the app.
+      setMessage('Finish signing in with Google in the window that just opened.', false);
+      setPending(true);
+      chrome.runtime.sendMessage({ action: 'auth:google' }, function(res) {
+        void chrome.runtime.lastError;
+        setPending(false);
+        if (res && res.success) {
+          setMessage('');
+          SiteAuth.getSession().then(function(session) { if (session) showApp(session); });
+        } else {
+          chrome.storage.local.remove('authError');
+          setMessage((res && res.error) || 'Google sign-in failed. Please try again.', true);
+        }
+      });
+    });
+
+    chrome.storage.onChanged.addListener(function(changes, area) {
+      if (area !== 'local' || !changes.sitedna_session) return;
+      var s = changes.sitedna_session.newValue;
+      if (s && s.access_token && $('appView').hidden) showApp(s);
     });
 
     $('signInBtn').addEventListener('click', function() {
@@ -111,7 +132,7 @@
       if (c.password.length < 8) { setMessage('Password must be at least 8 characters.', true); return; }
       run(function() { return SiteAuth.signUp(c.email, c.password); }, function(res) {
         if (res && res.needsConfirmation) {
-          setMessage('Check your email to confirm your account, then sign in.', false);
+          setMessage('We sent a confirmation link to ' + c.email + '. Open it, then come back here and sign in. Check your spam folder if it doesn\'t arrive.', false);
         } else {
           showApp(res.session);
         }
@@ -170,7 +191,16 @@
     var p;
     try { p = SiteAuth.getSession(); } catch (e) { p = Promise.reject(e); }
     p.then(function(session) {
-      if (session) showApp(session); else showAuth();
+      if (session) { showApp(session); return; }
+      // A Google sign-in that failed while the popup was closed leaves its message here
+      chrome.storage.local.get('authError').then(function(r) {
+        if (r && r.authError) {
+          chrome.storage.local.remove('authError');
+          showAuth(r.authError);
+        } else {
+          showAuth();
+        }
+      }, function() { showAuth(); });
     }, function(err) {
       showAuth((err && err.message) || 'Could not check your sign-in status.');
     });
