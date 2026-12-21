@@ -27,8 +27,11 @@
   - [10. Design Token Export Formats (`Design` Tab)](#10-design-token-export-formats-design-tab)
   - [11. Element Screenshot & Responsive Preview (`Capture` Tab)](#11-element-screenshot--responsive-preview-capture-tab)
   - [12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)](#12-ruler-edit-page--copy-element-as-code-inspect-tab)
-  - [13. SEO & Accessibility (`SEO & A11y` Tab)](#13-seo--accessibility-seo--a11y-tab)
+  - [13. SEO & Accessibility (`Audit` Tab)](#13-seo--accessibility-audit-tab)
   - [14. Keyboard Shortcuts (`Shortcuts` Tab)](#14-keyboard-shortcuts-shortcuts-tab)
+  - [15. Motion Inspector (`Inspect` Tab)](#15-motion-inspector-inspect-tab)
+  - [16. Font Downloader & Free Alternatives (`Assets` Tab)](#16-font-downloader--free-alternatives-assets-tab)
+  - [17. Performance Report (`Audit` Tab)](#17-performance-report-audit-tab)
 - [Keyboard Shortcuts & Controls](#keyboard-shortcuts--controls)
 - [Installation](#installation)
 - [Account & Sign-in](#account--sign-in)
@@ -56,7 +59,10 @@
 | **Ruler & Spacing** (`Inspect` tab) | Hover for a margin / padding / size overlay, pin an element and hover another for the gap, drag to measure an area | Esc to stop |
 | **Edit Page** (`Inspect` tab) | Type on the live page to change text; Alt+click hides elements | Clean screenshots and quick mockups |
 | **Copy Element as Code** (`Inspect` tab) | Click any element to copy its HTML plus the CSS that styles it | Copy HTML / CSS / both, or open in CodePen |
-| **SEO & A11y** | Google result and social card previews, meta and Open Graph tags, heading outline, SEO checks; accessibility quick check, color-blindness / low-vision simulator, keyboard focus order | Copy the report; outline issues on the page |
+| **Motion Inspector** (`Inspect` tab) | Lists every CSS animation, transition and Web Animation on the page with duration, delay, easing curve, loops and state, plus unused `@keyframes` and the page's most used durations and easings | Show it on the page, replay it, pause or slow all animations to 0.25×, copy one or all as CSS |
+| **Fonts** (`Assets` tab) | Every web font family the page loads, its weights, styles, file format and size, how many elements use it, and whether it is a free Google Font; for paid fonts, the closest free Google Fonts | Download one font file or `fonts-<host>.zip` |
+| **Performance** (`Audit` tab) | Core Web Vitals (LCP, CLS, INP) plus FCP, server response and load time rated with Google's thresholds, the largest element, page weight by file type, and image problems (larger than shown, old formats, not lazy-loaded, no width/height) with estimated savings | Outline problem images on the page; copy the report |
+| **Audit: SEO & A11y** | Google result and social card previews, meta and Open Graph tags, heading outline, SEO checks; accessibility quick check, color-blindness / low-vision simulator, keyboard focus order | Copy the report; outline issues on the page |
 | **Keyboard Shortcuts** | Open the popup, pick a color, identify fonts, screenshot, measure, edit or copy code without opening the popup | Change keys on Chrome's shortcuts page |
 | **Font Identifier** (`Inspect` tab) | Hover any text to see its rendered font, fallback stack, size, weight, line height, letter spacing, and color | Click text to copy its font CSS; last font shown in the popup |
 | **Assets** | Discovers `<img>`, CSS `background-image`, inline `<svg>`, favicons and app icons, Open Graph / Twitter share images, and `<video>` files | Per-image or global format conversion (`Original`, `PNG`, `JPG`, `WebP`), single download, or `images.zip` |
@@ -65,7 +71,7 @@
 
 ### Popup layout
 
-The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, SEO & A11y, Shortcuts), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
+The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
 
 The **Design** tab opens on a **Design Tokens** overview with six cards (Color Palette, Typography, Font Families, Spacing Scale, Shadows & Effects, Border Radius), each showing a preview and a count. Clicking a card opens its full list; click any item to copy it, and use **← Back** to return to the overview.
 
@@ -250,7 +256,7 @@ The export menu next to **Export** offers Markdown (as before), **CSS variables*
 - **Edit Page** turns on `designMode` so any text can be edited, and Alt+click hides an element. A bar at the bottom has **Undo hide**, **Show all** and **Done**. Hidden elements stay hidden until the page reloads, so you can take a clean screenshot.
 - **Copy Element as Code**: click an element to copy its HTML (ids, classes, inline handlers and scripts removed, URLs made absolute) with generated classes and the CSS that differs from browser defaults (first 400 elements). The popup shows the last copied element with **HTML**, **CSS**, **Both** and **CodePen** buttons (stored as `lastElementCode`).
 
-### 13. SEO & Accessibility (`SEO & A11y` Tab)
+### 13. SEO & Accessibility (`Audit` Tab)
 
 - **SEO & Meta**: a Google-style result preview, an Open Graph / Twitter social card preview, 14 checks (title and description length, one H1, heading order, canonical, lang, viewport, robots, Open Graph, Twitter card, image alt text, JSON-LD structured data, favicon), all meta tags (click to copy), the heading outline, word count and internal / external link counts.
 - **Accessibility** quick check: low-contrast text (computed against the real background, large text at 3:1), images without alt, unlabeled form fields, links and buttons without a name, empty or skipped headings, missing page language, positive tabindex and duplicate ids, each with examples and **Show** to outline them on the page. The **vision simulator** filters the page for protanopia, deuteranopia, tritanopia, grayscale, blur and low contrast; **Keyboard focus order** numbers every focusable element in Tab order. **Copy report** copies either report as text.
@@ -258,6 +264,24 @@ The export menu next to **Export** offers Markdown (as before), **CSS variables*
 ### 14. Keyboard Shortcuts (`Shortcuts` Tab)
 
 Lists every command with its current keys and links to `chrome://extensions/shortcuts` to change them. Chrome allows four suggested keys: **Alt+Shift+D** open SiteDNA, **Alt+Shift+K** pick a color, **Alt+Shift+F** identify fonts, **Alt+Shift+S** screenshot the visible area. **Screenshot an element**, **Ruler and spacing**, **Copy an element as code** and **Edit page mode** can be given keys there. Tools started by a shortcut work without opening the popup.
+
+### 15. Motion Inspector (`Inspect` Tab)
+
+- **Scan Animations** reads `document.getAnimations()` (running CSS animations, transitions and Web Animations), the computed `animation-*` / `transition-*` values of up to 5,000 elements (so hover transitions and finished intro animations are found too) and every readable `@keyframes` rule. Identical items are grouped with an element count.
+- Each row shows a drawing of its easing curve, the name or property, type, state (*Playing*, *Paused*, *Played once*, *On hover / change*, *Not used*), the first element, duration, easing, delay and loops. **Show** outlines the elements, **Replay** restarts it (or re-runs its keyframes with `element.animate()`), **CSS** copies the `@keyframes` block plus the `animation` or `transition` line.
+- **Pause all**, **Slow 0.25×** and **Normal** change every animation on the page, including ones that start later. Duration and easing chips list the page's motion tokens (click to copy). **Copy all CSS** copies everything as one stylesheet, each `@keyframes` once.
+
+### 16. Font Downloader & Free Alternatives (`Assets` Tab)
+
+- The **Fonts** filter lists each `@font-face` family from the page's stylesheets. Cross-origin stylesheets the page can't read are fetched by the popup (with one level of `@import`), and fonts loaded only through the `FontFace` API are listed without a file.
+- Each family shows how many text elements use it, each weight and style rendered in the font itself, the file format, whether it is a subset, and the file size (from a `HEAD` request). **Download** saves one file as `Family-700-italic.woff2`; **Download All Fonts as ZIP** saves `fonts-<host>.zip` with a folder per family.
+- A built-in list of about 130 free Google Fonts and 150 paid or system fonts (Proxima Nova, Gotham, Avenir, Circular, Helvetica Neue, SF Pro and more) marks each family **Free**, **Likely paid** with the two closest free Google Fonts, or **System**. Names are normalized first, so `ProximaNova-Bold` and `proxima-nova` both match. Most fonts are licensed, and the panel says so.
+
+### 17. Performance Report (`Audit` Tab)
+
+- `page-insights.js` starts `PerformanceObserver`s (buffered) for `largest-contentful-paint`, `layout-shift`, `event`, `first-input` and `paint` as soon as it loads. **LCP**, **CLS** (largest session window, ignoring shifts after input), **INP** (worst interaction, one outlier ignored per 50), **FCP**, **TTFB** and **load** are shown as tiles rated *Good* / *Needs work* / *Poor* with Google's thresholds. **Show** outlines the LCP element. INP needs at least one click on the page.
+- **Page weight** groups every resource-timing entry into HTML, JavaScript, CSS, images, fonts, video & audio and other. Cross-origin files without `Timing-Allow-Origin` report no size and are counted separately.
+- **Image problems** checks every visible `<img>`: larger than 1.5× its displayed size (at up to 2× pixel density), JPG/PNG/GIF over 100 KB (estimated WebP/AVIF saving), below the first screen without `loading="lazy"`, and no `width`/`height` or `aspect-ratio`. Each group has **Show** to outline the images. **Copy report** copies the whole report as text.
 
 ---
 
@@ -338,12 +362,15 @@ design-system-extractor/
 ├── manifest.json          # Chrome Extension Manifest V3 configuration & permissions
 ├── background.js          # Service worker: editor window management, viewport/segment capture, OffscreenCanvas crop & stitch
 ├── design-tools.js        # Pure helpers (colors, OKLCH shades, WCAG contrast, token export, SEO checks); loaded in the popup and as a content script; tested in tests/design-tools.test.js
+├── insights-core.js       # Pure helpers for the Motion inspector, Fonts and Performance (easing curves, CSS output, @font-face parsing, free font matches, Web Vitals rating, image checks); loaded in the popup and as a content script; tested in tests/insights-core.test.js
+├── page-insights.js       # Content script: motion scan / replay / speed, font faces, performance observers and image checks ("pi:" messages)
+├── popup-insights.js      # Popup controller for the Motion Inspector, the Fonts filter and the Performance view
 ├── page-tools.js          # Content script: element screenshot, ruler & spacing, edit page, copy element as code, SEO data, accessibility check, vision simulator, focus order ("pt:" messages)
-├── popup-tools.js         # Popup controller for the color tools, token export, element/responsive capture, Inspect tools, asset filters, SEO & A11y and Shortcuts tabs
+├── popup-tools.js         # Popup controller for the color tools, token export, element/responsive capture, Inspect tools, asset filters, Audit (SEO & A11y) and Shortcuts tabs
 ├── responsive.html / .js  # Responsive Preview page
 ├── font-finder.js         # Content script loaded before content.js: hover Font Identifier (+ pure helpers, tested in tests/font-finder.test.js)
 ├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay
-├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, SEO & A11y, Shortcuts tabs)
+├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
 ├── popup-cards.js         # Pure helpers for the Design tab token cards (preview slicing, hostname chip text)
 ├── page-scan.js           # Page scanner (runs in the page) + tech-detection rules and script-list helpers

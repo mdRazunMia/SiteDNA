@@ -2283,3 +2283,78 @@ button.chip:focus-visible {
 .shortcut-keys { color: #475569; font-size: 12px; white-space: nowrap; }
 .shortcut-keys.unset { color: #94a3b8; font-style: italic; }
 .shortcut-keys kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border: 1px solid #ddd6fe; border-bottom-width: 2px; border-radius: 6px; background: #faf9ff; font-family: inherit; font-size: 11px; font-weight: 700; color: #4c1d95; text-align: center; }
+
+/* ===== Motion inspector ===== */
+.motion-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.motion-toolbar-label { font-size: 12px; color: #64748b; margin-right: 2px; }
+.motion-ctl { padding: 5px 10px; border: 1px solid #e9e5f5; background: #fff; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+.motion-ctl:hover { border-color: #c4b5fd; color: #6d28d9; }
+.motion-ctl.active { background: #ede9fe; border-color: #c4b5fd; color: #6d28d9; }
+.motion-tokens { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.token-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.token-label { width: 64px; font-size: 11px; font-weight: 600; color: #64748b; }
+.token-chip { padding: 2px 8px; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 6px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #0f172a; cursor: copy; }
+.token-chip:hover { border-color: #c4b5fd; color: #6d28d9; }
+.motion-list { display: flex; flex-direction: column; }
+.motion-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid #f1f5f9; }
+.motion-row:last-child { border-bottom: 0; }
+.motion-curve { flex-shrink: 0; width: 40px; height: 26px; background: #f5f3ff; border-radius: 6px; padding: 2px; overflow: visible; }
+.motion-curve-base { stroke: #ddd6fe; stroke-width: 1; fill: none; stroke-dasharray: 2 2; }
+.motion-curve-line { stroke: #7c3aed; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.motion-main { flex: 1; min-width: 0; }
+.motion-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.motion-name { font-size: 13px; font-weight: 600; color: #0f172a; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+.motion-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #6d28d9; background: #ede9fe; padding: 1px 6px; border-radius: 4px; }
+.motion-state { font-size: 10px; font-weight: 600; color: #64748b; }
+.motion-state.running { color: #16a34a; }
+.motion-state.paused { color: #d97706; }
+.motion-state.unused { color: #94a3b8; }
+.motion-meta { font-size: 11px; color: #64748b; margin-top: 2px; word-break: break-word; }
+.motion-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+/* ===== Fonts (Assets tab) ===== */
+.fonts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fonts-head .scan-summary { margin: 0; }
+.fonts-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 12px; }
+.webfont-card { border: 1px solid #ede9fe; border-radius: 12px; padding: 10px 12px; background: #fff; }
+.webfont-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.webfont-name { font-size: 17px; font-weight: 600; color: #0f172a; word-break: break-word; }
+.webfont-use { font-size: 11px; color: #16a34a; font-weight: 600; white-space: nowrap; }
+.webfont-use.muted { color: #94a3b8; }
+.font-free { font-size: 12px; color: #475569; margin: 6px 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.font-free a { color: #6d28d9; font-weight: 600; text-decoration: none; }
+.font-free a:hover { text-decoration: underline; }
+.font-free-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 1px 6px; border-radius: 4px; background: #f1f5f9; color: #64748b; margin-right: 2px; }
+.font-free-badge.ok { background: #dcfce7; color: #15803d; }
+.font-free-badge.paid { background: #fef3c7; color: #b45309; }
+.font-free-badge.sys { background: #e0f2fe; color: #0369a1; }
+.font-face-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #f8fafc; }
+.font-face-sample { flex: 1; min-width: 0; font-size: 14px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-face-meta { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+
+/* ===== Performance (Audit tab) ===== */
+.perf-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.perf-tile { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.perf-tile.good { background: #f0fdf4; border-color: #bbf7d0; }
+.perf-tile.needs-improvement { background: #fffbeb; border-color: #fde68a; }
+.perf-tile.poor { background: #fef2f2; border-color: #fecaca; }
+.perf-tile-label { font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: .03em; }
+.perf-tile-value { font-size: 18px; font-weight: 700; color: #0f172a; }
+.perf-tile-rate { font-size: 11px; color: #64748b; }
+.perf-tile.good .perf-tile-rate { color: #15803d; }
+.perf-tile.needs-improvement .perf-tile-rate { color: #b45309; }
+.perf-tile.poor .perf-tile-rate { color: #b91c1c; }
+.perf-lcp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: #475569; margin: 10px 0 0; }
+.perf-lcp code { font-size: 11px; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; color: #0f172a; word-break: break-all; }
+.weight-list { display: flex; flex-direction: column; gap: 6px; }
+.weight-row { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+.weight-label { color: #475569; font-weight: 600; }
+.weight-bar { height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+.weight-fill { height: 100%; border-radius: 999px; background: #a78bfa; }
+.weight-fill.kind-js { background: #f59e0b; }
+.weight-fill.kind-css { background: #3b82f6; }
+.weight-fill.kind-image { background: #10b981; }
+.weight-fill.kind-font { background: #8b5cf6; }
+.weight-fill.kind-document { background: #64748b; }
+.weight-fill.kind-media { background: #ec4899; }
+.weight-value { color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -46,6 +46,7 @@ function initApp() {
       generateMarkdown: generateMarkdown
     });
   }
+  if (typeof PopupInsights !== 'undefined') PopupInsights.init({ showStatus: showStatus, sendToTab: sendToTab });
 
   // Tab switching
   function activateTab(tabName) {
@@ -185,7 +186,7 @@ function initApp() {
             console.log('[sendToTab] injecting content.js');
             chrome.scripting.executeScript({
               target: { tabId: tab.id },
-              files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'content.js']
+              files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
             }, function() {});
           }
           setTimeout(function() { sendToTab(tab, msg, callback, retries - 1); }, 300);
@@ -215,7 +216,7 @@ function initApp() {
           console.log('[ensureContentScript] last attempt, injecting content.js');
           chrome.scripting.executeScript({
             target: { tabId: tab.id },
-            files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'content.js']
+            files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
           }, function() {
             if (chrome.runtime.lastError) {
               console.log('[ensureContentScript] injection failed:', chrome.runtime.lastError.message);

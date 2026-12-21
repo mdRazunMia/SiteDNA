@@ -79,7 +79,7 @@
         </button>
         <button type="button" class="tab-btn nav-item" data-tab="audit">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>SEO &amp; A11y</span>
+          <span>Audit</span>
         </button>
         <button type="button" class="tab-btn nav-item" data-tab="shortcuts">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
@@ -433,6 +433,30 @@
           </div>
         </div>
 
+        <div class="panel motion-panel">
+          <div class="ds-header">
+            <h2>Motion Inspector</h2>
+            <button id="motionCopyAll" class="btn-copy" type="button" disabled title="Copy every animation and transition as CSS">Copy all CSS</button>
+          </div>
+          <p class="ds-desc">Lists the page's animations and transitions with their duration, delay and easing. Show finds one on the page, Replay plays it again, and CSS copies the code.</p>
+          <button id="motionScan" class="btn-primary" type="button">Scan Animations</button>
+          <div id="motionToolbar" class="motion-toolbar" hidden>
+            <span class="motion-toolbar-label">Page animations:</span>
+            <button type="button" class="motion-ctl" data-motion="pause">Pause all</button>
+            <button type="button" class="motion-ctl" data-motion="slow">Slow 0.25&times;</button>
+            <button type="button" class="motion-ctl" data-motion="resume">Normal</button>
+          </div>
+          <p id="motionSummary" class="scan-summary" hidden></p>
+          <div id="motionTokens" class="motion-tokens" hidden></div>
+          <div id="motionFilters" class="asset-filters" role="group" aria-label="Filter motion" hidden>
+            <button type="button" class="asset-filter motion-filter active" data-kind="all">All</button>
+            <button type="button" class="asset-filter motion-filter" data-kind="animation">Animations</button>
+            <button type="button" class="asset-filter motion-filter" data-kind="transition">Transitions</button>
+            <button type="button" class="asset-filter motion-filter" data-kind="keyframes">Unused @keyframes</button>
+          </div>
+          <div id="motionList" class="motion-list"></div>
+        </div>
+
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Ruler &amp; Spacing</h2></div>
           <p class="ds-desc">Hover to see margin (orange), padding (green) and size. Click an element to pin it, then hover another to measure the gap. Drag anywhere to measure an area. Esc to stop.</p>
@@ -468,7 +492,7 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Assets</h1>
-            <p class="page-sub">Preview and download the images, icons, social images and videos found on this page.</p>
+            <p class="page-sub">Preview and download the images, icons, social images, videos and fonts found on this page.</p>
           </div>
         </div>
         <div class="panel">
@@ -489,10 +513,20 @@
             <button type="button" class="asset-filter" data-kind="icon">Icons</button>
             <button type="button" class="asset-filter" data-kind="social">Social</button>
             <button type="button" class="asset-filter" data-kind="video">Video</button>
+            <button type="button" class="asset-filter" data-kind="font">Fonts</button>
           </div>
           <div id="imageCount">Loading...</div>
           <div id="imagePreview" class="image-grid"></div>
           <button id="downloadAll" class="btn-primary">Download All as ZIP</button>
+          <div id="fontsPanel" class="fonts-panel" hidden>
+            <div class="fonts-head">
+              <p id="fontsSummary" class="scan-summary">Finding fonts&hellip;</p>
+              <button type="button" id="fontsRescan" class="btn-ghost">Rescan</button>
+            </div>
+            <div id="fontsList" class="fonts-list"></div>
+            <button id="fontsZip" class="btn-primary" type="button" disabled>Download All Fonts as ZIP</button>
+            <p class="scan-note">Most fonts are licensed. Check a font's license before you use it in your own work.</p>
+          </div>
         </div>
       </div>
 
@@ -569,8 +603,8 @@
       <div id="audit" class="tab-content">
         <div class="page-head">
           <div class="page-head-text">
-            <h1>SEO &amp; Accessibility</h1>
-            <p class="page-sub">Meta tags, social previews, headings, and a quick accessibility check.</p>
+            <h1>Page Audit</h1>
+            <p class="page-sub">SEO, accessibility and performance checks for this page.</p>
           </div>
           <div class="head-actions">
             <button type="button" id="auditRescan" class="btn-ghost">Rescan</button>
@@ -580,6 +614,7 @@
         <div class="audit-switch" role="group" aria-label="Report">
           <button type="button" class="audit-view active" data-view="seo">SEO &amp; Meta</button>
           <button type="button" class="audit-view" data-view="a11y">Accessibility</button>
+          <button type="button" class="audit-view" data-view="perf">Performance</button>
         </div>
 
         <div id="seoView">
@@ -634,6 +669,25 @@
           </div>
           <p class="scan-note">This is an automated quick check. It can't replace testing with a screen reader and a keyboard.</p>
         </div>
+
+        <div id="perfView" hidden>
+          <p id="perfSummary" class="scan-summary">Open this view to measure the page.</p>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Core Web Vitals</h2></div>
+            <div id="perfMetrics" class="perf-metrics"></div>
+            <p id="perfLcp" class="perf-lcp" hidden></p>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Page weight</h2></div>
+            <div id="perfWeight" class="weight-list"></div>
+            <p id="perfWeightNote" class="scan-note"></p>
+          </div>
+          <div class="panel tool-panel compact">
+            <div class="ds-header"><h2>Image problems</h2></div>
+            <div id="perfImages" class="check-list"></div>
+          </div>
+          <p id="perfNote" class="scan-note"></p>
+        </div>
       </div>
 
       <div id="shortcuts" class="tab-content">
@@ -660,6 +714,8 @@
   <script src="page-scan.js"></script>
   <script src="popup-devtools.js"></script>
   <script src="design-tools.js"></script>
+  <script src="insights-core.js"></script>
+  <script src="popup-insights.js"></script>
   <script src="popup-tools.js"></script>
   <script src="popup.js"></script>
   <script src="popup-auth.js"></script>
