@@ -203,28 +203,34 @@ var SiteAuth = (function () {
     });
   }
 
+  // Opera has launchWebAuthFlow but no getRedirectURL; the URL format is the same.
+  function redirectURL() {
+    if (typeof chrome.identity.getRedirectURL === 'function') return chrome.identity.getRedirectURL();
+    return 'https://' + chrome.runtime.id + '.chromiumapp.org/';
+  }
+
   function hasWebAuthFlow() {
     return typeof chrome !== 'undefined' && chrome.identity &&
-      typeof chrome.identity.launchWebAuthFlow === 'function' && typeof chrome.identity.getRedirectURL === 'function';
+      typeof chrome.identity.launchWebAuthFlow === 'function';
   }
 
   function signInWithGoogle() {
     var verifier;
     return Promise.resolve().then(function () {
       requireConfigured();
-      if (!hasWebAuthFlow()) throw new Error('Google sign-in is not available in this browser. Please use email and password.');
+      if (!hasWebAuthFlow()) throw new Error('Google sign-in is not available in this browser. Please use Chrome, Edge, Opera, Brave or Firefox.');
       verifier = createCodeVerifier();
       return codeChallengeFor(verifier);
     }).then(function (challenge) {
       var url = cfg().SUPABASE_URL + '/auth/v1/authorize?provider=google' +
-        '&redirect_to=' + encodeURIComponent(chrome.identity.getRedirectURL()) +
+        '&redirect_to=' + encodeURIComponent(redirectURL()) +
         '&code_challenge=' + encodeURIComponent(challenge) +
         '&code_challenge_method=s256';
       return Promise.resolve(chrome.identity.launchWebAuthFlow({ url: url, interactive: true }))
         .catch(function () {
           // The window was closed before Supabase sent it back to this extension. If it showed the
           // website instead, Supabase doesn't allow this extension's redirect URL (see README).
-          if (typeof console !== 'undefined') console.warn('Google sign-in did not return. Redirect URL that must be allowed in Supabase: ' + chrome.identity.getRedirectURL());
+          if (typeof console !== 'undefined') console.warn('Google sign-in did not return. Redirect URL that must be allowed in Supabase: ' + redirectURL());
           throw new Error('Google sign-in was cancelled.');
         });
     }).then(function (redirectUrl) {
@@ -262,6 +268,7 @@ var SiteAuth = (function () {
     verifyRecoveryCode: verifyRecoveryCode,
     updatePassword: updatePassword,
     signInWithGoogle: signInWithGoogle,
+    redirectURL: redirectURL,
     codeChallengeFor: codeChallengeFor,
     createCodeVerifier: createCodeVerifier,
     signOut: signOut

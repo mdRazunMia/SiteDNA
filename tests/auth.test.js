@@ -247,3 +247,14 @@ test('signInWithPassword explains an unconfirmed email', async function () {
   globalThis.fetch = function () { return jsonResponse(400, { error_code: 'email_not_confirmed', msg: 'Email not confirmed' }); };
   await assert.rejects(SiteAuth.signInWithPassword('a@b.com', 'password1'), /confirm your email first/);
 });
+
+test('Opera: no getRedirectURL, redirect built from the extension ID', async function () {
+  var authUrl = null;
+  globalThis.chrome.runtime = { id: 'abcdefghijklmnopabcdefghijklmnop' };
+  globalThis.chrome.identity = {
+    launchWebAuthFlow: function (o) { authUrl = o.url; return Promise.resolve('https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/?code=x'); }
+  };
+  globalThis.fetch = function () { return jsonResponse(200, { access_token: 'A', refresh_token: 'R', expires_in: 3600, user: { id: 'u', email: 'e@x.com' } }); };
+  await SiteAuth.signInWithGoogle();
+  assert.strictEqual(decodeURIComponent(authUrl.match(/redirect_to=([^&]+)/)[1]), 'https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/');
+});
