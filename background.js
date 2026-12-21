@@ -396,7 +396,7 @@ chrome.tabs.onRemoved.addListener(function(tabId) {
 
 // ===== KEYBOARD SHORTCUTS =====
 
-const PAGE_SCRIPTS = ['design-tools.js', 'font-finder.js', 'page-tools.js', 'content.js'];
+const PAGE_SCRIPTS = ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js'];
 
 async function ensurePageScripts(tabId) {
   try {

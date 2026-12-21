@@ -436,9 +436,10 @@ var PopupTools = (function () {
       counts[k] = (counts[k] || 0) + 1;
       item.hidden = !(state.assetKind === 'all' || state.assetKind === k);
     });
-    document.querySelectorAll('.asset-filter').forEach(function (b) {
+    document.querySelectorAll('#images .asset-filter').forEach(function (b) {
       var k = b.dataset.kind;
       b.classList.toggle('active', k === state.assetKind);
+      if (k === 'font') return; // counted by PopupInsights
       var base = b.dataset.label || b.textContent.replace(/\s*\(\d+\)$/, '');
       b.dataset.label = base;
       b.textContent = base + (counts[k] ? ' (' + counts[k] + ')' : '');
@@ -447,8 +448,12 @@ var PopupTools = (function () {
   }
 
   function initAssets() {
-    document.querySelectorAll('.asset-filter').forEach(function (b) {
-      b.addEventListener('click', function () { state.assetKind = b.dataset.kind; applyAssetFilter(); });
+    document.querySelectorAll('#images .asset-filter').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.assetKind = b.dataset.kind;
+        applyAssetFilter();
+        if (typeof PopupInsights !== 'undefined') PopupInsights.assetKind(state.assetKind);
+      });
     });
   }
 
@@ -459,14 +464,18 @@ var PopupTools = (function () {
     document.querySelectorAll('.audit-view').forEach(function (b) { b.classList.toggle('active', b.dataset.view === v); });
     $('seoView').hidden = v !== 'seo';
     $('a11yView').hidden = v !== 'a11y';
+    if ($('perfView')) $('perfView').hidden = v !== 'perf';
     if (v === 'seo' && !state.audit.seo) scanSeo();
     if (v === 'a11y' && !state.audit.a11y) scanA11y();
+    if (v === 'perf' && typeof PopupInsights !== 'undefined') PopupInsights.scanPerf(updateCopyAudit);
     updateCopyAudit();
   }
 
   function updateCopyAudit() {
     var b = $('copyAudit');
-    if (b) b.disabled = !(state.audit.view === 'seo' ? state.audit.seo : state.audit.a11y);
+    if (!b) return;
+    if (state.audit.view === 'perf') { b.disabled = !(typeof PopupInsights !== 'undefined' && PopupInsights.hasPerf()); return; }
+    b.disabled = !(state.audit.view === 'seo' ? state.audit.seo : state.audit.a11y);
   }
 
   function scanSeo() {
@@ -602,6 +611,7 @@ var PopupTools = (function () {
   function auditReport() {
     var d = state.audit.seo, a = state.audit.a11y;
     var lines = [];
+    if (state.audit.view === 'perf') return typeof PopupInsights !== 'undefined' ? PopupInsights.perfReport() : '';
     if (state.audit.view === 'seo' && d) {
       lines.push('SEO report for ' + d.url, '');
       DT.seoChecks(d).forEach(function (c) { lines.push('[' + c.level.toUpperCase() + '] ' + c.label + ': ' + c.detail); });
@@ -635,7 +645,8 @@ var PopupTools = (function () {
     if (!$('audit')) return;
     document.querySelectorAll('.audit-view').forEach(function (b) { b.addEventListener('click', function () { auditView(b.dataset.view); }); });
     $('auditRescan').addEventListener('click', function () {
-      if (state.audit.view === 'seo') { state.audit.seo = null; scanSeo(); } else { state.audit.a11y = null; scanA11y(); }
+      if (state.audit.view === 'perf') { if (typeof PopupInsights !== 'undefined') { $('copyAudit').disabled = true; PopupInsights.scanPerf(updateCopyAudit, true); } }
+      else if (state.audit.view === 'seo') { state.audit.seo = null; scanSeo(); } else { state.audit.a11y = null; scanA11y(); }
     });
     $('copyAudit').addEventListener('click', function () { var r = auditReport(); if (r) copy(r, 'report'); });
     document.querySelectorAll('.sim-btn').forEach(function (b) {

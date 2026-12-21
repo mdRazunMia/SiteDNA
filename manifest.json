@@ -29,6 +29,8 @@
         "design-tools.js",
         "font-finder.js",
         "page-tools.js",
+        "insights-core.js",
+        "page-insights.js",
         "content.js"
       ],
       "run_at": "document_idle"
