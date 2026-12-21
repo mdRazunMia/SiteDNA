@@ -303,11 +303,12 @@
   }
 
   function onClick(e) {
+    if (!e.isTrusted) return;
     if (!active || !currentInfo) return;
     e.preventDefault();
     e.stopPropagation();
     lastInfo = Object.assign({ css: fontInfoToCSS(currentInfo) }, currentInfo);
-    try { chrome.storage.local.set({ lastIdentifiedFont: lastInfo }); } catch (err) { /* ignore */ }
+    try { chrome.runtime.sendMessage({ action: 'saveResult', key: 'lastIdentifiedFont', value: lastInfo }, function () { void chrome.runtime.lastError; }); } catch (err) { /* ignore */ }
     copyText(lastInfo.css);
     renderTooltip(currentInfo, 'Copied CSS to clipboard');
     positionTooltip(e.clientX, e.clientY);

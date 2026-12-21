@@ -174,3 +174,55 @@ test('signOut refreshes an expired session before logout and clears storage', as
   assert.strictEqual(calls[1].auth, 'Bearer new');
   assert.ok(!('sitedna_session' in store));
 });
+
+test('codeChallengeFor is the base64url SHA-256 of the verifier (S256)', async function () {
+  var v = 'dBjftJeZ4CVP-mB92K9uhvSdHjDgkyrIbgZoEwRpKH0';
+  var expected = require('node:crypto').createHash('sha256').update(v).digest('base64url');
+  assert.strictEqual(await SiteAuth.codeChallengeFor(v), expected);
+});
+
+test('createCodeVerifier returns a 43-character URL-safe string', function () {
+  var v = SiteAuth.createCodeVerifier();
+  assert.match(v, /^[A-Za-z0-9_-]{43}$/);
+  assert.notStrictEqual(v, SiteAuth.createCodeVerifier());
+});
+
+test('parseAuthRedirect reads the PKCE code from the query', function () {
+  var r = SiteAuth.parseAuthRedirect('https://x.chromiumapp.org/?code=abc123');
+  assert.strictEqual(r.code, 'abc123');
+});
+
+test('signInWithGoogle uses PKCE and exchanges the code for a session', async function () {
+  var authUrl = null;
+  globalThis.chrome.identity = {
+    getRedirectURL: function () { return 'https://x.chromiumapp.org/'; },
+    launchWebAuthFlow: function (opts) { authUrl = opts.url; return Promise.resolve('https://x.chromiumapp.org/?code=the-code'); }
+  };
+  var calls = [];
+  globalThis.fetch = function (url, opts) {
+    calls.push({ url: url, body: JSON.parse(opts.body || 'null') });
+    return jsonResponse(200, { access_token: 'A', refresh_token: 'R', expires_in: 3600, user: { id: 'u', email: 'e@x.com' } });
+  };
+  var session = await SiteAuth.signInWithGoogle();
+  assert.match(authUrl, /code_challenge=[A-Za-z0-9_-]{43}&code_challenge_method=s256$/);
+  assert.doesNotMatch(authUrl, /access_token/);
+  assert.strictEqual(calls[0].url, 'https://test.supabase.co/auth/v1/token?grant_type=pkce');
+  assert.strictEqual(calls[0].body.auth_code, 'the-code');
+  var challenge = decodeURIComponent(authUrl.match(/code_challenge=([^&]+)/)[1]);
+  assert.strictEqual(await SiteAuth.codeChallengeFor(calls[0].body.code_verifier), challenge);
+  assert.strictEqual(session.access_token, 'A');
+  assert.strictEqual(store.sitedna_session.refresh_token, 'R');
+});
+
+test('signInWithGoogle rejects tokens in the URL fragment (implicit flow)', async function () {
+  globalThis.chrome.identity = {
+    getRedirectURL: function () { return 'https://x.chromiumapp.org/'; },
+    launchWebAuthFlow: function () { return Promise.resolve('https://x.chromiumapp.org/#access_token=a&refresh_token=r'); }
+  };
+  await assert.rejects(SiteAuth.signInWithGoogle(), { message: 'Google sign-in failed. Please try again.' });
+});
+
+test('signInWithGoogle explains when the browser has no identity API', async function () {
+  delete globalThis.chrome.identity;
+  await assert.rejects(SiteAuth.signInWithGoogle(), /not available in this browser/);
+});

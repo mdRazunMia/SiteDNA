@@ -140,6 +140,7 @@ function createInspectorTooltip() {
   copyBtn.textContent = 'Copy CSS';
   copyBtn.style.cssText = 'padding:3px 8px;background:#fff;color:#0f172a;border:none;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;';
   copyBtn.addEventListener('click', function(e) {
+    if (!e.isTrusted) return;
     e.stopPropagation();
     if (lastPickedCSS) {
       navigator.clipboard.writeText(lastPickedCSS).catch(function(){});
@@ -281,6 +282,7 @@ function onInspectorMouseOver(e) {
 }
 
 function onInspectorClick(e) {
+  if (!e.isTrusted) return; // ignore clicks faked by page scripts
   if (!inspectorActive) return;
   if (e.target.closest && e.target.closest('#dsa-inspector-tooltip')) return;
   if (lastHoveredElement) {
@@ -464,6 +466,7 @@ function createRegionOverlay() {
   captureBtn.style.cssText = 'padding:6px 16px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;cursor:pointer;';
   captureBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); });
   captureBtn.addEventListener('click', function(e) {
+    if (!e.isTrusted) return;
     e.stopPropagation();
     confirmRegionCapture();
   });
@@ -565,6 +568,7 @@ function startRegionResize(dir, e) {
 }
 
 function onRegionMouseDown(e) {
+  if (!e.isTrusted) return; // ignore clicks faked by page scripts
   if (!regionSelectorActive) return;
   if (e.target.closest && (e.target.closest('.dsa-region-handle') || e.target.closest('#dsa-region-actions'))) return;
   regionMouse = { x: e.clientX, y: e.clientY };
@@ -817,6 +821,7 @@ async function confirmRegionCapture() {
 }
 
 function onRegionMouseUp(e) {
+  if (!e.isTrusted) return; // ignore clicks faked by page scripts
   if (!regionSelectorActive) return;
 
   if (regionDrag) {
@@ -1080,6 +1085,7 @@ function onPickerMouseMove(e) {
 }
 
 function onPickerClick(e) {
+  if (!e.isTrusted) return; // ignore clicks faked by page scripts
   if (!colorPickerActive) return;
   // Ignore clicks on the tooltip and its children
   const tooltip = document.getElementById('dsa-cp-tooltip');
@@ -1263,7 +1269,9 @@ function extractDesignSystem() {
     if (fontFamily) {
       fontFamily.split(',').forEach(function(f) {
         const clean = f.trim().replace(/["']/g, '');
-        if (clean && !/^(inherit|initial|unset|serif|sans-serif|monospace|cursive|fantasy)$/.test(clean)) {
+        // Skip generic names, and names a page could use to smuggle markup or control characters
+        if (clean && clean.length <= 100 && !/[<>\u0000-\u001f\u007f]/.test(clean) &&
+            !/^(inherit|initial|unset|serif|sans-serif|monospace|cursive|fantasy)$/.test(clean)) {
           fonts.add(clean);
         }
       });

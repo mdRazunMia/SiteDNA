@@ -1,7 +1,7 @@
 // SiteDNA auth: talks to Supabase Auth REST API; keeps the session in chrome.storage.local.
 var SiteAuth = (function () {
   var STORAGE_KEY = 'sitedna_session';
-  var NOT_CONFIGURED = 'SiteDNA is not configured yet. Add your Supabase URL and anon key to config.js.';
+  var NOT_CONFIGURED = 'Design Scanner is not configured yet. Add your Supabase URL and anon key to config.js.';
 
   function cfg() {
     return (typeof SITEDNA_CONFIG !== 'undefined' && SITEDNA_CONFIG) || {};
@@ -30,6 +30,7 @@ var SiteAuth = (function () {
     var query = qIdx >= 0 ? beforeHash.slice(qIdx + 1) : '';
     var h = new URLSearchParams(hash);
     var q = new URLSearchParams(query);
+    if (q.get('code')) out.code = q.get('code');
     if (h.get('access_token')) out.access_token = h.get('access_token');
     if (h.get('refresh_token')) out.refresh_token = h.get('refresh_token');
     var exp = h.get('expires_at');
@@ -147,26 +148,54 @@ var SiteAuth = (function () {
     }).then(function () { return true; });
   }
 
+  // ---- PKCE (RFC 7636) for Google sign-in: the redirect carries a one-time code instead of tokens ----
+
+  function base64Url(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function createCodeVerifier() {
+    var bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return base64Url(bytes); // 43 characters
+  }
+
+  function codeChallengeFor(verifier) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)).then(function (hash) {
+      return base64Url(new Uint8Array(hash));
+    });
+  }
+
+  function hasWebAuthFlow() {
+    return typeof chrome !== 'undefined' && chrome.identity &&
+      typeof chrome.identity.launchWebAuthFlow === 'function' && typeof chrome.identity.getRedirectURL === 'function';
+  }
+
   function signInWithGoogle() {
+    var verifier;
     return Promise.resolve().then(function () {
       requireConfigured();
-      var url = cfg().SUPABASE_URL + '/auth/v1/authorize?provider=google&redirect_to=' +
-        encodeURIComponent(chrome.identity.getRedirectURL());
-      return chrome.identity.launchWebAuthFlow({ url: url, interactive: true })
+      if (!hasWebAuthFlow()) throw new Error('Google sign-in is not available in this browser. Please use email and password.');
+      verifier = createCodeVerifier();
+      return codeChallengeFor(verifier);
+    }).then(function (challenge) {
+      var url = cfg().SUPABASE_URL + '/auth/v1/authorize?provider=google' +
+        '&redirect_to=' + encodeURIComponent(chrome.identity.getRedirectURL()) +
+        '&code_challenge=' + encodeURIComponent(challenge) +
+        '&code_challenge_method=s256';
+      return Promise.resolve(chrome.identity.launchWebAuthFlow({ url: url, interactive: true }))
         .catch(function () { throw new Error('Google sign-in was cancelled.'); });
     }).then(function (redirectUrl) {
       if (!redirectUrl) throw new Error('Google sign-in was cancelled.');
       var tok = parseAuthRedirect(redirectUrl);
       if (tok.error) throw new Error(tok.error);
-      if (!tok.access_token) throw new Error('Google sign-in failed. Please try again.');
-      return api('/user', null, tok.access_token, 'GET').then(function (user) {
-        return saveSession(normalizeSession({
-          access_token: tok.access_token,
-          refresh_token: tok.refresh_token,
-          expires_at: tok.expires_at,
-          user: user
-        }, nowSec()));
-      });
+      if (tok.code) {
+        return api('/token?grant_type=pkce', { auth_code: tok.code, code_verifier: verifier })
+          .then(function (resp) { return saveSession(normalizeSession(resp, nowSec())); });
+      }
+      throw new Error('Google sign-in failed. Please try again.');
     });
   }
 
@@ -193,6 +222,8 @@ var SiteAuth = (function () {
     verifyRecoveryCode: verifyRecoveryCode,
     updatePassword: updatePassword,
     signInWithGoogle: signInWithGoogle,
+    codeChallengeFor: codeChallengeFor,
+    createCodeVerifier: createCodeVerifier,
     signOut: signOut
   };
 })();

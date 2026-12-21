@@ -349,7 +349,7 @@
   // "Proxima Nova", 700, italic, woff2 -> "Proxima-Nova-700-italic.woff2"
   function fontFileName(face, index) {
     var src = (face.sources || [])[0] || {};
-    var ext = src.format && src.format !== 'unknown' ? src.format : 'woff2';
+    var ext = /^(woff2|woff|ttf|otf|eot|svg)$/.test(src.format) ? src.format : 'woff2';
     var name = safeName(face.family) + '-' + safeName(face.weight) + (face.style && face.style !== 'normal' ? '-' + safeName(face.style) : '');
     return name + (index ? '-' + index : '') + '.' + ext;
   }
