@@ -12,6 +12,7 @@
 var fs = require('fs');
 var path = require('path');
 var JSZip = require('../lib/jszip.min.js');
+var harden = require('./obfuscate.js');
 
 var ROOT = path.join(__dirname, '..');
 var DIST = path.join(ROOT, 'dist');
@@ -103,35 +104,61 @@ function checkReferences(manifest) {
   if (missing.length) throw new Error('Packaging problem:\n  ' + missing.join('\n  '));
 }
 
-function build(name, manifest) {
+// Produces the bytes for one packaged file, applying JS hardening (minify, and obfuscate when asked).
+function fileData(f, manifest, opts) {
+  if (f === 'manifest.json') return Promise.resolve(Buffer.from(JSON.stringify(manifest, null, 2) + '\n'));
+  var raw = readNormalized(f);
+  if (!/\.js$/.test(f) || harden.isPreMinified(f)) return Promise.resolve(raw);
+  return harden.transformJs(raw.toString('utf8'), f, opts).then(function (code) { return Buffer.from(code); });
+}
+
+function build(name, manifest, opts) {
   var dir = path.join(DIST, name);
   rmrf(dir);
   var zip = new JSZip();
-  FILES.forEach(function (f) {
-    var data = f === 'manifest.json'
-      ? Buffer.from(JSON.stringify(manifest, null, 2) + '\n')
-      : readNormalized(f);
-    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-    fs.writeFileSync(path.join(dir, f), data);
-    // Fixed dates keep the ZIP identical between builds of the same source
-    zip.file(f, data, { date: new Date('2026-01-01T00:00:00Z') });
-  });
-  var zipPath = path.join(DIST, 'design-scanner-' + name + '-' + manifest.version + '.zip');
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } })
-    .then(function (buf) {
-      fs.writeFileSync(zipPath, buf);
-      console.log('Built ' + path.relative(ROOT, zipPath) + ' (' + Math.round(buf.length / 1024) + ' KB)');
+  return FILES.reduce(function (chain, f) {
+    return chain.then(function () {
+      return fileData(f, manifest, opts).then(function (data) {
+        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        fs.writeFileSync(path.join(dir, f), data);
+        // Fixed dates keep the ZIP identical between builds of the same source
+        zip.file(f, data, { date: new Date('2026-01-01T00:00:00Z') });
+      });
     });
+  }, Promise.resolve()).then(function () {
+    var zipPath = path.join(DIST, 'design-scanner-' + name + '-' + manifest.version + '.zip');
+    return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } })
+      .then(function (buf) {
+        fs.writeFileSync(zipPath, buf);
+        console.log('Built ' + path.relative(ROOT, zipPath) + ' (' + Math.round(buf.length / 1024) + ' KB)');
+      });
+  });
 }
 
 module.exports = { FILES: FILES, unpackedManifest: unpackedManifest, chromiumManifest: chromiumManifest, firefoxManifest: firefoxManifest, checkReferences: checkReferences };
 
 if (require.main === module) {
+  var obfuscate = process.argv.indexOf('--obfuscate') !== -1;
+  var opts = { obfuscate: obfuscate };
+  var avail = harden.available();
   var source = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   try { checkReferences(source); } catch (err) { console.error(err.message); process.exit(1); }
+
+  // Say exactly how hardened these packages are, so nobody ships a readable build by mistake.
+  if (!avail.terser) {
+    console.warn('! terser is not installed (run `npm install`): JavaScript will NOT be minified — packages contain readable source.');
+  } else if (obfuscate && !avail.obfuscator) {
+    console.warn('! --obfuscate was requested but javascript-obfuscator is not installed: minifying only.');
+    console.log('Hardening: minify (terser).');
+  } else if (obfuscate) {
+    console.log('Hardening: minify (terser) + obfuscate (javascript-obfuscator). Note: addons.mozilla.org rejects obfuscated code — submit the default (minified) build + source to Firefox.');
+  } else {
+    console.log('Hardening: minify (terser). Use `--obfuscate` for the stronger string-array build (self-hosted / Chromium stores).');
+  }
+
   fs.mkdirSync(DIST, { recursive: true });
-  build('unpacked', unpackedManifest(source))
-    .then(function () { return build('chromium', chromiumManifest(source)); })
-    .then(function () { return build('firefox', firefoxManifest(source)); })
-    .catch(function (err) { console.error(err.message); process.exit(1); });
+  build('unpacked', unpackedManifest(source), opts)
+    .then(function () { return build('chromium', chromiumManifest(source), opts); })
+    .then(function () { return build('firefox', firefoxManifest(source), opts); })
+    .catch(function (err) { console.error(err && err.message || err); process.exit(1); });
 }
