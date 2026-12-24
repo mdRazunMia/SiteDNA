@@ -151,9 +151,9 @@ if (require.main === module) {
     console.warn('! --obfuscate was requested but javascript-obfuscator is not installed: minifying only.');
     console.log('Hardening: minify (terser).');
   } else if (obfuscate) {
-    console.log('Hardening: minify (terser) + obfuscate (javascript-obfuscator). Note: addons.mozilla.org rejects obfuscated code — submit the default (minified) build + source to Firefox.');
+    console.log('Hardening: minify (terser) + obfuscate (javascript-obfuscator). Note: NO browser store accepts obfuscated code (Chrome, Edge and Firefox reject it; Opera needs the source) — use this only for the self-hosted website download, and build WITHOUT --obfuscate for every store.');
   } else {
-    console.log('Hardening: minify (terser). Use `--obfuscate` for the stronger string-array build (self-hosted / Chromium stores).');
+    console.log('Hardening: minify (terser) - the correct build for every store. Use --obfuscate only for the self-hosted website download.');
   }
 
   fs.mkdirSync(DIST, { recursive: true });
