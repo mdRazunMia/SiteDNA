@@ -54,3 +54,16 @@ test('obfuscated files get a per-file identifier prefix so siblings do not colli
   assert.ok(pb, 'auth.js output should carry a namespaced prefix');
   assert.notStrictEqual(pa, pb, 'different files must use different prefixes');
 });
+
+// popup-devtools.js passes this function to executeScript({ func }), which sends only the function's
+// own source to the page, so it must not depend on helpers elsewhere in the built file.
+test('collectPageSignals stays self-contained in the obfuscated build', OBF, async function () {
+  var vm = require('node:vm');
+  var src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'page-scan.js'), 'utf8');
+  var out = await harden.transformJs(src, 'page-scan.js', { obfuscate: true });
+  var context = vm.createContext({ atob: atob });
+  context.window = context;
+  vm.runInContext(out, context);
+  var fn = vm.runInContext('PageScan.collectPageSignals.toString()', context);
+  assert.doesNotMatch(fn, /_0x[0-9a-f]{6}_/, 'injected function must not use string-array helpers');
+});

@@ -37,6 +37,11 @@ function available() { return { terser: !!terser, obfuscator: !!obfuscator }; }
 // Files that are already minified vendor bundles — leave byte-identical to their upstream release.
 function isPreMinified(file) { return /\.min\.js$/.test(file); }
 
+// Files with a function passed to chrome.scripting.executeScript({ func }). Chrome sends only that
+// function's own source to the page, so it can't reach the string-array helpers the obfuscator adds
+// at file level and would throw a ReferenceError there. These files are minified but not obfuscated.
+var MINIFY_ONLY = ['page-scan.js'];
+
 var TERSER_OPTS = {
   compress: { passes: 2 },        // toplevel defaults to false -> unused globals are kept
   mangle: { toplevel: false },    // never rename globals; only locals inside functions
@@ -77,7 +82,7 @@ function transformJs(code, file, opts) {
     : Promise.resolve(code);
 
   return step.then(function (minified) {
-    if (opts.obfuscate && obfuscator) {
+    if (opts.obfuscate && obfuscator && MINIFY_ONLY.indexOf(file) === -1) {
       // Every file shares a global scope with its siblings (importScripts into the worker, the
       // popup's many <script> tags, the content scripts injected together). The obfuscator names
       // its string-array accessor and helpers the same way in each file, so without a unique prefix
