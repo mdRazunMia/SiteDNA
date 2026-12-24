@@ -326,7 +326,7 @@ The repository root is the Chrome/Chromium development build (it keeps the manif
 
 ## Publishing to browser stores
 
-`node scripts/build.js` checks that every file the pages reference is packaged and writes:
+First `npm install` once (pulls the build-time tools — `terser` and `javascript-obfuscator`; the extension itself ships no npm dependencies). Then `node scripts/build.js` checks that every file the pages reference is packaged and writes:
 
 | Package | Use for |
 |---|---|
@@ -334,7 +334,22 @@ The repository root is the Chrome/Chromium development build (it keeps the manif
 | `dist/design-scanner-chromium-<version>.zip` | [Chrome Web Store](https://chrome.google.com/webstore/devconsole) (Brave installs from here too), [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/), [Opera add-ons](https://addons.opera.com/developer/) |
 | `dist/design-scanner-firefox-<version>.zip` | [Firefox Add-ons (AMO)](https://addons.mozilla.org/developers/) |
 
-The packages leave out the website (landing, privacy, terms), docs, tests and `keys/`. The store builds drop the manifest `key` (stores assign their own). The Firefox build uses an event-page background, a fixed add-on ID (`design-scanner@mdrazunmia.github.io`, which can't change after the first upload) and declares its data collection (`authenticationInfo`, `personallyIdentifyingInfo` required for sign-in; `websiteContent` optional, for CodePen export).
+The packages leave out the website (landing, privacy, terms), docs, tests and `keys/`.
+
+### Hardening the shipped code
+
+The repository keeps the source readable; the build is what gets hardened, so the packaged JavaScript is far harder to read than the source:
+
+| Command | What the packaged JS gets |
+|---|---|
+| `node scripts/build.js` (default) | **Minified** with terser: every comment and all whitespace removed, local identifiers mangled, dead code dropped, no source maps. |
+| `node scripts/build.js --obfuscate` | Minified **and obfuscated** with javascript-obfuscator: string literals (API paths, UI text) moved into an encoded string array, locals mangled further. ~40% larger. |
+
+Both passes deliberately **never rename globals or object properties** (the extension shares globals across separately loaded files — `SITEDNA_CONFIG`, `SiteAuth`, `HostAccess`, `PageScan`, the content scripts injected together — and renaming them would break it) and **never introduce `eval`/`Function`** (the extension pages run under `script-src 'self'`, which forbids them). If the build-time tools are not installed the build still runs and simply copies readable source, with a warning.
+
+> **Obfuscation raises the bar; it does not make the extension reverse-proof.** A browser extension runs entirely in the user's browser — anyone can unzip it, pretty-print the JavaScript and step through it in DevTools. Treat obfuscation as friction against casual copying, never as a place to hide a secret. Do not put any real secret in the client: the Supabase anon key in `config.js` is public by design.
+
+> **Store policy:** [addons.mozilla.org rejects obfuscated add-ons](https://extensionworkshop.com/documentation/publish/add-on-policies/) (minification is fine, and you must supply source). Submit the **default (minified)** `firefox` build to AMO. The Chromium stores accept both; `--obfuscate` is best suited to the Chromium builds and the self-hosted website download. The store builds drop the manifest `key` (stores assign their own). The Firefox build uses an event-page background, a fixed add-on ID (`design-scanner@mdrazunmia.github.io`, which can't change after the first upload) and declares its data collection (`authenticationInfo`, `personallyIdentifyingInfo` required for sign-in; `websiteContent` optional, for CodePen export).
 
 Each store gives the extension its own ID, so Google sign-in needs that store's redirect URL in Supabase (**Authentication -> URL Configuration -> Redirect URLs**):
 
