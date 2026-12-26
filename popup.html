@@ -148,7 +148,7 @@
               <option value="tailwind">Tailwind config (.js)</option>
               <option value="json">Design tokens (.json)</option>
             </select>
-            <button id="copyDesignExport" type="button" class="btn-ghost" title="Copy the export to the clipboard">Copy</button>
+            <button id="copyDesignExport" type="button" class="btn-ghost with-icon" title="Copy the export to the clipboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             <button id="downloadDesignSystem" type="button" class="btn-download" title="Download the design system">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Export
@@ -316,8 +316,8 @@
           <div id="colorFormats" class="format-chips"></div>
           <div id="shadeScale" class="shade-scale"></div>
           <div class="row-actions">
-            <button type="button" id="copyShadesCss" class="btn-ghost btn-sm">Copy shades as CSS</button>
-            <button type="button" id="copyShadesTw" class="btn-ghost btn-sm">Copy as Tailwind</button>
+            <button type="button" id="copyShadesCss" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy shades as CSS</span></button>
+            <button type="button" id="copyShadesTw" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy as Tailwind</span></button>
             <button type="button" id="useAsText" class="btn-ghost btn-sm">Check as text color</button>
             <button type="button" id="useAsBg" class="btn-ghost btn-sm">Check as background</button>
           </div>
@@ -436,7 +436,7 @@
           <div id="inspectorStyles" class="inspector-styles" style="display:none;">
             <div class="ds-header" style="margin-top:12px;">
               <h3>Last Picked Styles</h3>
-              <button id="copyInspectorStyles" class="btn-copy" title="Copy CSS">Copy</button>
+              <button type="button" id="copyInspectorStyles" class="btn-ghost btn-sm icon-btn" title="Copy CSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             </div>
             <pre id="inspectorCode"></pre>
           </div>
@@ -450,7 +450,7 @@
           <div id="fontFinderResult" class="font-finder-result" hidden>
             <div class="ds-header" style="margin-top:12px;">
               <h3>Last Identified Font</h3>
-              <button id="copyFontFinderCSS" class="btn-copy" type="button" title="Copy font CSS">Copy</button>
+              <button id="copyFontFinderCSS" class="btn-ghost btn-sm icon-btn" type="button" title="Copy font CSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             </div>
             <div id="fontFinderName" class="font-finder-name"></div>
             <dl id="fontFinderDetails" class="font-finder-details"></dl>
@@ -460,7 +460,7 @@
         <div class="panel motion-panel">
           <div class="ds-header">
             <h2>Motion Inspector</h2>
-            <button id="motionCopyAll" class="btn-copy" type="button" disabled title="Copy every animation and transition as CSS">Copy all CSS</button>
+            <button id="motionCopyAll" class="btn-ghost btn-sm icon-btn" type="button" disabled title="Copy every animation and transition as CSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy all CSS</span></button>
           </div>
           <button id="motionScan" class="btn-primary" type="button">Scan Animations</button>
           <p class="ds-desc hint-below">Lists the page's animations and transitions with their duration, delay and easing. Show finds one on the page, Replay plays it again, and CSS copies the code.</p>
@@ -501,10 +501,10 @@
             <div class="ds-header" style="margin-top:12px;">
               <h3 id="elementCodeTitle">Last copied element</h3>
               <div class="row-actions tight">
-                <button type="button" id="copyElementHtml" class="btn-copy">HTML</button>
-                <button type="button" id="copyElementCss" class="btn-copy">CSS</button>
-                <button type="button" id="copyElementBoth" class="btn-copy">Both</button>
-                <button type="button" id="openCodepen" class="btn-copy">CodePen</button>
+                <button type="button" id="copyElementHtml" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>HTML</span></button>
+                <button type="button" id="copyElementCss" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>CSS</span></button>
+                <button type="button" id="copyElementBoth" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Both</span></button>
+                <button type="button" id="openCodepen" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg><span>CodePen</span></button>
               </div>
             </div>
             <pre id="elementCodePreview" class="element-code-preview"></pre>
@@ -615,8 +615,8 @@
                 <button type="button" class="js-view-btn" data-view="pretty" title="Formatted, readable code">Formatted</button>
                 <button type="button" class="js-view-btn" data-view="raw" title="Code exactly as served">Original</button>
               </div>
-              <button type="button" id="jsCopy" class="btn-ghost">Copy</button>
-              <button type="button" id="jsDownload" class="btn-ghost">Download</button>
+              <button type="button" id="jsCopy" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
+              <button type="button" id="jsDownload" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg><span>Download</span></button>
             </div>
           </div>
           <p id="jsViewerNote" class="scan-note" hidden></p>
@@ -696,7 +696,7 @@
           <div class="panel tool-panel compact">
             <div class="ds-header">
               <h2>Keyboard focus order</h2>
-              <button type="button" id="toggleFocusOrder" class="btn-copy">Show on page</button>
+              <button type="button" id="toggleFocusOrder" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><path d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg><span>Show on page</span></button>
             </div>
             <p class="ds-desc">Numbers every element you can reach with Tab, in the order the keyboard visits them.</p>
           </div>

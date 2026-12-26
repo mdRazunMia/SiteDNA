@@ -1177,25 +1177,6 @@ button.chip:focus-visible {
   margin-top: 8px;
 }
 
-.btn-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  background: #0f172a;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-copy:hover {
-  background: #334155;
-}
-
 /* Screenshot */
 .screenshot-mode {
   display: flex;
@@ -1275,8 +1256,7 @@ button.chip:focus-visible {
   padding: 10px 12px;
 }
 
-.screenshot-actions .btn-download,
-.screenshot-actions .btn-copy {
+.screenshot-actions .btn-download {
   flex: 1;
   justify-content: center;
 }
@@ -1404,9 +1384,9 @@ button.chip:focus-visible {
 }
 
 .annotation-toolbar .tool-btn.active {
-  background: #0f172a;
+  background: #7c3aed;
   color: #fff;
-  border-color: #0f172a;
+  border-color: #7c3aed;
 }
 
 .annotation-toolbar input[type="color"] {
@@ -1782,7 +1762,7 @@ button.chip:focus-visible {
 
 .btn-ghost {
   padding: 9px 14px;
-  background: #f3efff;
+  background: #ede6ff;
   color: #7c3aed;
   border: none;
   border-radius: 12px;
@@ -1794,7 +1774,7 @@ button.chip:focus-visible {
   transition: background 0.15s;
 }
 
-.btn-ghost:hover:not(:disabled) { background: #ede6ff; }
+.btn-ghost:hover:not(:disabled) { background: #ddd2fe; }
 .btn-ghost:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-ghost:focus-visible,
 .js-filter:focus-visible,
@@ -2270,8 +2250,10 @@ button.chip:focus-visible {
 .palette-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; }
 .icon-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
-.icon-btn.btn-ghost { background: #ede6ff; }
-.icon-btn.btn-ghost:hover { background: #ddd2fe; }
+.btn-ghost.btn-sm { height: 32px; }
+.icon-btn:disabled { cursor: not-allowed; }
+.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.with-icon svg { width: 15px; height: 15px; flex-shrink: 0; }
 .icon-btn.btn-ghost.copied { background: #dcfce7; color: #166534; }
 .palette-rename { height: auto; flex-shrink: 0; padding: 4px; border: 0; border-radius: 6px; background: none; color: #94a3b8; cursor: pointer; }
 .palette-rename svg { width: 13px; height: 13px; }
@@ -2357,7 +2339,7 @@ button.chip:focus-visible {
 .heading-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sim-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .sim-btn { padding: 6px 11px; border: 1px solid #e9e5f5; background: #fff; border-radius: 999px; font-family: inherit; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
-.sim-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+.sim-btn.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
 
 /* shortcuts */
 .shortcut-list { display: flex; flex-direction: column; }

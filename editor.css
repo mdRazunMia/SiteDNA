@@ -210,8 +210,8 @@ html, body {
 }
 
 .tool-btn.active {
-  background: #6366f1;
-  border-color: #6366f1;
+  background: #7c3aed;
+  border-color: #7c3aed;
   color: #fff;
 }
 
@@ -257,7 +257,7 @@ html, body {
   width: 100%;
   padding: 10px;
   margin-bottom: 8px;
-  background: #6366f1;
+  background: #7c3aed;
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -268,7 +268,7 @@ html, body {
 }
 
 .btn-primary:hover {
-  background: #4f46e5;
+  background: #6d28d9;
 }
 
 .btn-secondary {
@@ -317,7 +317,7 @@ html, body {
 .sidebar-resizer:hover,
 .sidebar-resizer.dragging,
 .sidebar-resizer:focus-visible {
-  background: #6366f1;
+  background: #7c3aed;
   outline: none;
 }
 

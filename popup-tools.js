@@ -209,6 +209,9 @@ var PopupTools = (function () {
   }
 
   var ICONS = {
+    eye: ['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z', 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z'],
+    download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+    replay: ['M3 12a9 9 0 1 0 3-6.7L3 8', 'M3 3v5h5'],
     copy: ['M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
     trash: ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'],
     pencil: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
@@ -228,13 +231,16 @@ var PopupTools = (function () {
     return svg;
   }
 
+  // Change the text of a button that has an icon, and keep the icon
+  function setLabel(b, text) { (b.querySelector('span') || b).textContent = text; }
+
   function iconButton(cls, iconName, label, title, onClick) {
     var b = el('button', cls + ' icon-btn');
     b.type = 'button';
-    b.title = title;
-    b.setAttribute('aria-label', title);
+    if (title) b.title = title;
     b.appendChild(icon(iconName));
     if (label) b.appendChild(el('span', null, label));
+    else b.setAttribute('aria-label', title);
     b.addEventListener('click', onClick);
     return b;
   }
@@ -477,13 +483,13 @@ var PopupTools = (function () {
     var b = $('openCodepen');
     if (!codepenArmed || Date.now() - codepenArmed > 6000) {
       codepenArmed = Date.now();
-      if (b) b.textContent = 'Send to CodePen?';
+      if (b) setLabel(b, 'Send to CodePen?');
       status('This sends the element\'s HTML and CSS to codepen.io. Click again to continue.', 'info');
-      setTimeout(function () { if (b && Date.now() - codepenArmed >= 6000) b.textContent = 'CodePen'; }, 6100);
+      setTimeout(function () { if (b && Date.now() - codepenArmed >= 6000) setLabel(b, 'CodePen'); }, 6100);
       return;
     }
     codepenArmed = 0;
-    if (b) b.textContent = 'CodePen';
+    if (b) setLabel(b, 'CodePen');
     if (dataConsent.supported) {
       chrome.permissions.request({ data_collection: ['websiteContent'] }).then(function (ok) {
         if (ok) postToCodepen(c);
@@ -679,10 +685,7 @@ var PopupTools = (function () {
       }
       row.appendChild(t);
       if (it.count && it.id !== 'lang') {
-        var b = el('button', 'btn-copy', 'Show');
-        b.type = 'button';
-        b.title = 'Outline these on the page';
-        b.addEventListener('click', function () {
+        var b = iconButton('btn-ghost btn-sm', 'eye', 'Show', 'Outline these on the page', function () {
           withTab(function (tab) { send(tab, { action: 'pt:highlight', category: it.id }, function () { window.close(); }); });
         });
         row.appendChild(b);
@@ -719,7 +722,7 @@ var PopupTools = (function () {
         syncPtButtons(r.mode);
         document.querySelectorAll('.sim-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.sim === (r.sim || 'none')); });
         var f = $('toggleFocusOrder');
-        if (f) { f.dataset.on = r.focus ? '1' : ''; f.textContent = r.focus ? 'Hide' : 'Show on page'; }
+        if (f) { f.dataset.on = r.focus ? '1' : ''; setLabel(f, r.focus ? 'Hide' : 'Show on page'); }
       });
     });
   }
@@ -749,7 +752,7 @@ var PopupTools = (function () {
         send(tab, { action: 'pt:focusOrder', show: show }, function (r) {
           if (!r || !r.success) { status('Could not show the focus order.', 'error'); return; }
           btn.dataset.on = show ? '1' : '';
-          btn.textContent = show ? 'Hide' : 'Show on page';
+          setLabel(btn, show ? 'Hide' : 'Show on page');
           if (show) status(r.count + ' focusable elements numbered on the page.', 'success');
         });
       });
@@ -813,6 +816,7 @@ var PopupTools = (function () {
     show: show,
     setColor: setColor,
     iconButton: iconButton,
+    setLabel: setLabel,
     exportDesign: exportDesign,
     exportFormat: exportFormat,
     startElementShot: startElementShot,

@@ -463,7 +463,7 @@ function createRegionOverlay() {
   const captureBtn = document.createElement('button');
   captureBtn.id = 'dsa-region-capture';
   captureBtn.textContent = 'Capture';
-  captureBtn.style.cssText = 'padding:6px 16px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;cursor:pointer;';
+  captureBtn.style.cssText = 'padding:6px 16px;background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:8px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;cursor:pointer;';
   captureBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); });
   captureBtn.addEventListener('click', function(e) {
     if (!e.isTrusted) return;

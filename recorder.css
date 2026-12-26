@@ -85,7 +85,7 @@ html, body {
   cursor: pointer;
 }
 
-.rec-check input { width: 17px; height: 17px; accent-color: #6366f1; }
+.rec-check input { width: 17px; height: 17px; accent-color: #7c3aed; }
 
 .rec-row {
   display: flex;
@@ -122,8 +122,8 @@ html, body {
 .rec-btn:hover:not(:disabled) { background: #334155; }
 .rec-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.rec-btn-primary { background: #6366f1; border-color: #6366f1; }
-.rec-btn-primary:hover:not(:disabled) { background: #4f46e5; }
+.rec-btn-primary { background: #7c3aed; border-color: #7c3aed; }
+.rec-btn-primary:hover:not(:disabled) { background: #6d28d9; }
 
 .rec-btn-danger { background: #dc2626; border-color: #dc2626; }
 .rec-btn-danger:hover:not(:disabled) { background: #b91c1c; }
