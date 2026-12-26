@@ -142,10 +142,6 @@ body {
 .credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 22px; }
 .credit-part { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 11px; color: #64748b; }
 .credit-algomigo { height: 24px; width: auto; }
-.credit-wellit { height: 32px; width: auto; }
-.credit-link { display: inline-flex; border-radius: 6px; }
-.credit-link:hover { opacity: .75; }
-.credit-link:focus-visible { outline: 2px solid #8b5cf6; outline-offset: 3px; }
 .main > .credit { margin-top: auto; padding-top: 26px; }
 
 .topbar {
@@ -1599,14 +1595,10 @@ button.chip:focus-visible {
 .auth-legal a { color: #5b21b6; }
 .auth-legal a:hover { color: #7c3aed; }
 
-/* The credit on the sign-in page: one line for each company. Both lines share a grid, so the
-   labels end at the same point and the logos start at the same point. */
-.auth-credit { display: grid; grid-template-columns: auto auto; grid-auto-rows: 32px; align-items: center; justify-items: end; gap: 4px 12px; margin-top: 18px; font-size: 12px; }
-.auth-credit .credit-part { display: contents; font-size: 12px; }
-.auth-credit img { display: block; }
-.auth-credit .credit-part > img, .auth-credit .credit-link { justify-self: start; }
+/* The credit on the sign-in page */
+.auth-credit { margin-top: 18px; }
+.auth-credit .credit-part { font-size: 12px; }
 .auth-credit .credit-algomigo { height: 26px; }
-.auth-credit .credit-wellit { height: 30px; }
 
 @media (prefers-reduced-motion: reduce) {
   /* The pictures still change, but only fade */
@@ -1626,7 +1618,7 @@ button.chip:focus-visible {
   .auth-sub { margin: 4px 0 14px; }
   .btn-google { height: 44px; }
   .auth-note, .auth-legal { margin-top: 10px; }
-  .auth-credit { margin-top: 10px; row-gap: 0; }
+  .auth-credit { margin-top: 10px; }
   .sidebar { padding: 10px 14px; }
   .brand { flex-direction: row; gap: 8px; margin-bottom: 8px; padding: 0; }
   .brand-logo { width: 28px; height: 28px; }
@@ -1635,11 +1627,7 @@ button.chip:focus-visible {
 }
 @media (max-height: 460px) {
   .auth-note { padding: 8px 12px; }
-  /* No room for two lines */
-  .auth-credit { display: flex; flex-wrap: nowrap; gap: 14px; }
-  .auth-credit .credit-part { display: inline-flex; font-size: 10.5px; gap: 6px; }
-  .auth-credit .credit-algomigo { height: 18px; }
-  .auth-credit .credit-wellit { height: 24px; }
+  .auth-credit .credit-algomigo { height: 22px; }
 }
 
 .auth-divider {
