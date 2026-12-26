@@ -286,7 +286,7 @@ var PopupInsights = (function () {
       send(tab, { action: 'pi:fonts' }, function (r) {
         if (!r || !r.success) {
           state.fontsLoading = false;
-          done();
+          done(false);
           $('fontsSummary').textContent = 'Could not read this page. Reload it and try again.';
           return;
         }
@@ -311,7 +311,7 @@ var PopupInsights = (function () {
           groups.sort(function (a, b) { return b.usedPrimary - a.usedPrimary || b.usedAny - a.usedAny || b.faces.length - a.faces.length; });
           state.fonts = { groups: groups, host: hostOf(tab.url) };
           state.fontsLoading = false;
-          done();
+          done(true, 'Fonts rescanned.');
           renderFonts();
           loadSizes();
         });
@@ -498,7 +498,7 @@ var PopupInsights = (function () {
       $('perfSummary').textContent = 'Measuring\u2026';
       send(tab, { action: 'pi:perf' }, function (r) {
         state.perfLoading = false;
-        stopLoader();
+        stopLoader(!!(r && r.success), r && r.success ? 'Performance report rescanned.' : '');
         if (!r || !r.success) { $('perfSummary').textContent = 'Could not measure this page. Reload it and press Rescan.'; if (done) done(); return; }
         var d = r.data;
         d.resources = IC.summarizeResources(d.entries);

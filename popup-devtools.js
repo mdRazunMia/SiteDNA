@@ -144,10 +144,12 @@ var PopupDevtools = (function () {
     var done = ScanLoader.start('techRescan');
     scan(force).then(function (signals) {
       renderTech(PageScan.detectTech(signals));
+      done(true, 'Tech stack rescanned.');
     }).catch(function (err) {
       state.loaded.techstack = false;
       summary.textContent = err.message;
-    }).then(done);
+      done(false, err.message);
+    });
   }
 
   function avatarColor(name) {
@@ -238,11 +240,13 @@ var PopupDevtools = (function () {
       renderJsList();
       $('jsZip').disabled = state.scripts.length === 0;
       fillUnknownSizes();
+      done(true, 'Scripts rescanned.');
     }).catch(function (err) {
       state.loaded.jsinspector = false;
       list.textContent = '';
       list.appendChild(el('div', 'scan-empty', err.message));
-    }).then(done);
+      done(false, err.message);
+    });
   }
 
   function renderJsStats() {

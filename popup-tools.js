@@ -574,7 +574,7 @@ var PopupTools = (function () {
       $('seoSummary').textContent = 'Scanning\u2026';
       var done = ScanLoader.start('auditRescan');
       send(tab, { action: 'pt:seo' }, function (r) {
-        done();
+        done(!!(r && r.success), r && r.success ? 'SEO report rescanned.' : '');
         if (!r || !r.success) { $('seoSummary').textContent = 'Could not read this page. Reload it and press Rescan.'; return; }
         state.audit.seo = r.data;
         renderSeo(r.data);
@@ -663,7 +663,7 @@ var PopupTools = (function () {
       $('a11ySummary').textContent = 'Checking\u2026';
       var done = ScanLoader.start('auditRescan');
       send(tab, { action: 'pt:a11y' }, function (r) {
-        done();
+        done(!!(r && r.success), r && r.success ? 'Accessibility report rescanned.' : '');
         if (!r || !r.success) { $('a11ySummary').textContent = 'Could not check this page. Reload it and press Rescan.'; return; }
         state.audit.a11y = r.data;
         renderA11y(r.data);

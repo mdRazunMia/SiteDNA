@@ -44,6 +44,7 @@ function initApp() {
     });
   }
 
+  ScanLoader.init({ showStatus: showStatus });
   if (typeof PopupDevtools !== 'undefined') PopupDevtools.init({ showStatus: showStatus });
   if (typeof PopupTools !== 'undefined') {
     PopupTools.init({
@@ -262,29 +263,29 @@ function initApp() {
     if (designDone) designDone();
     designDone = ScanLoader.start('designRescan');
   }
-  function endDesignScan() {
-    if (designDone) designDone();
+  function endDesignScan(ok, message) {
+    if (designDone) designDone(ok, message);
     designDone = null;
   }
 
   function emptyRender() {
-    endDesignScan();
+    endDesignScan(false, 'This page can\u2019t be scanned. Reload it, or open a website and try again.');
     renderDesignSystem(getEmptyDesignSystem());
     renderImages([]);
   }
 
-  function extractDesign(tab, done) {
+  function extractDesign(tab) {
     sendToTab(tab, { action: 'extractDesignSystem' }, function(response) {
-      endDesignScan();
       if (!response || !response.success) {
-        showStatus('Design System: ' + (response && response.error ? response.error : 'No response'), 'error');
+        var problem = 'Design System: ' + (response && response.error ? response.error : 'No response');
+        showStatus(problem, 'error');
+        endDesignScan(false, problem);
         renderDesignSystem(getEmptyDesignSystem());
-        if (done) done(false);
         return;
       }
       extractedData = response.data || getEmptyDesignSystem();
       renderDesignSystem(extractedData);
-      if (done) done(true);
+      endDesignScan(true, 'Design system rescanned.');
     });
   }
 
@@ -303,9 +304,7 @@ function initApp() {
         updatePageHost(pageUrl);
         startDesignScan();
         ensureContentScript(tab, function() {
-          extractDesign(tab, function(ok) {
-            if (ok) showStatus('Design system rescanned.', 'success');
-          });
+          extractDesign(tab);
         });
       });
     });
