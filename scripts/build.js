@@ -23,7 +23,7 @@ var FILES = [
   'manifest.json',
   'background.js',
   'config.js', 'auth.js', 'host-access.js',
-  'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-prefs.js', 'recorder-camera-worker.js', 'popup-devtools.js',
+  'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-prefs.js', 'popup-tour.js', 'recorder-camera-worker.js', 'popup-devtools.js',
   'popup-insights.js', 'popup-tools.js', 'styles.css',
   'page-scan.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js',
   'page-insights.js', 'content.js',
@@ -32,6 +32,7 @@ var FILES = [
   'responsive.html', 'responsive.js',
   'icon16.png', 'icon48.png', 'icon128.png',
   'logo-algomigo.png', 'logo-wellit.png',
+  'tour-tokens.webp', 'tour-editor.webp', 'tour-recorder.webp', 'tour-responsive.webp',
   'lib/jszip.min.js', 'lib/FileSaver.min.js', 'lib/js-beautify.js', 'lib/js-beautify-worker.js'
 ];
 
@@ -93,7 +94,7 @@ function checkReferences(manifest) {
   Object.keys(manifest.icons).forEach(function (k) { want(manifest.icons[k], 'manifest'); });
   FILES.filter(function (f) { return /\.html$/.test(f); }).forEach(function (html) {
     var src = fs.readFileSync(path.join(ROOT, html), 'utf8');
-    var re = /(?:src|href)="([^"#:?]+\.(?:js|css|png|svg))"/g, m;
+    var re = /(?:src|href)="([^"#:?]+\.(?:js|css|png|svg|webp))"/g, m;
     while ((m = re.exec(src))) want(m[1], html);
   });
   ['background.js', 'popup.js'].forEach(function (js) {

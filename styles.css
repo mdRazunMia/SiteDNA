@@ -1416,85 +1416,67 @@ button.chip:focus-visible {
   background: #fff;
 }
 
-/* Left: a specimen of what a scan pulls out of a page */
-.auth-specimen {
+/* Left: pictures of the extension, one after the other */
+.auth-tour {
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  padding: 40px 34px 32px;
-  background: #1b1430;
-  color: #e9e4f7;
+  background: radial-gradient(120% 70% at 20% 0%, #4c2a9a 0%, #2a1c55 45%, #1b1430 100%);
+  color: #fff;
 }
 
-.spec-scan {
+/* popup-tour.js moves the "active" class from one picture to the next */
+.tour-slide {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: -40%;
-  height: 40%;
-  background: linear-gradient(180deg, rgba(167, 139, 250, 0) 0%, rgba(167, 139, 250, 0.16) 90%, rgba(196, 181, 253, 0.7) 100%);
-  animation: spec-scan 1.8s cubic-bezier(.45, 0, .2, 1) .2s 1 forwards;
-  pointer-events: none;
+  inset: 40px 28px auto;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(24px) scale(.97);
+  transition: opacity .35s ease, transform .35s ease, visibility 0s .35s;
 }
 
-@keyframes spec-scan { to { top: 100%; } }
-
-.spec-url {
-  align-self: flex-start;
-  padding: 5px 10px;
-  border: 1px solid rgba(233, 228, 247, 0.18);
-  border-radius: 999px;
-  font-size: 12px;
-  color: #b9b0d6;
+.tour-slide.active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity .5s ease .2s, transform .6s cubic-bezier(.2, 0, .2, 1) .2s, visibility 0s;
 }
 
-.spec-type { display: flex; align-items: flex-end; gap: 16px; }
-
-.spec-aa {
-  font-size: 84px;
-  line-height: .8;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: #fff;
-}
-
-.spec-type-meta { font-size: 12px; line-height: 1.5; color: #b9b0d6; }
-.spec-type-meta b { color: #fff; font-weight: 600; font-size: 13px; }
-
-.spec-swatches { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-
-.spec-swatches li {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-  color: #b9b0d6;
-  font-variant-numeric: tabular-nums;
-}
-
-.spec-swatches i {
+.tour-slide img {
   display: block;
-  height: 46px;
-  border-radius: 8px;
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  width: 284px;
+  height: 340px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 22px 44px rgba(8, 4, 24, 0.5);
 }
 
-.spec-space { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; }
-.spec-space span { width: var(--w); height: 22px; border-radius: 2px; background: #a78bfa; opacity: .85; }
-.spec-space em { flex-basis: 100%; margin-top: 4px; font-style: normal; font-size: 11px; color: #b9b0d6; }
+.tour-slide figcaption { margin-top: 26px; font-size: 13.5px; line-height: 1.5; color: #cfc6ea; text-wrap: balance; }
+.tour-slide b { display: block; margin-bottom: 4px; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; color: #fff; }
 
-.spec-caption {
-  margin-top: auto;
-  font-size: 15px;
-  line-height: 1.45;
+.tour-nav { position: absolute; left: 28px; right: 28px; bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+
+.tour-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  max-width: 26ch;
-  text-wrap: balance;
+  cursor: pointer;
 }
+.tour-arrow:hover { background: #7c3aed; border-color: #7c3aed; }
+.tour-arrow svg { width: 18px; height: 18px; }
+
+.tour-dots { display: flex; }
+.tour-dot { height: 24px; padding: 0 5px; border: 0; background: none; cursor: pointer; }
+.tour-dot::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 4px; background: #fff; opacity: .4; }
+.tour-dot:hover::before { opacity: .75; }
+.tour-dot.active::before { width: 24px; opacity: 1; }
+.tour-arrow:focus-visible, .tour-dot:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
 
 /* Right: sign-in */
 .auth-panel {
@@ -1583,7 +1565,8 @@ button.chip:focus-visible {
 .auth-legal a:hover { color: #7c3aed; }
 
 @media (prefers-reduced-motion: reduce) {
-  .spec-scan { display: none; }
+  /* The pictures still change, but only fade */
+  .tour-slide, .tour-slide.active { transform: none; }
   .btn-google { transition: none; }
   .btn-google:disabled .g-icon { animation-duration: 2.4s; }
 }
