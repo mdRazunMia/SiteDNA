@@ -1482,7 +1482,7 @@ button.chip:focus-visible {
 .auth-panel {
   display: flex;
   flex-direction: column;
-  padding: 36px 56px 28px;
+  padding: 32px 56px 20px;
 }
 
 .auth-mark { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
@@ -1563,6 +1563,10 @@ button.chip:focus-visible {
 
 .auth-legal a { color: #64748b; }
 .auth-legal a:hover { color: #7c3aed; }
+
+/* The credit on the sign-in page: one line for each company */
+.auth-credit { flex-direction: column; flex-wrap: nowrap; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #ede9fe; }
+.auth-credit .credit-part { font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   /* The pictures still change, but only fade */
