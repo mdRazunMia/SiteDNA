@@ -246,7 +246,8 @@ function initEditor() {
   if (toolbar) {
     toolbar.querySelectorAll('.tool-btn[data-tool]').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        setTool(btn.dataset.tool);
+        // Clicking the active tool again turns drawing off
+        setTool(btn.dataset.tool === currentTool ? 'none' : btn.dataset.tool);
       });
     });
   }
