@@ -280,11 +280,13 @@ var PopupInsights = (function () {
     withTab(function (tab) {
       if (!tab) return;
       state.fontsLoading = true;
+      var done = ScanLoader.start('fontsRescan');
       $('fontsSummary').textContent = 'Finding fonts\u2026';
       $('fontsList').textContent = '';
       send(tab, { action: 'pi:fonts' }, function (r) {
         if (!r || !r.success) {
           state.fontsLoading = false;
+          done();
           $('fontsSummary').textContent = 'Could not read this page. Reload it and try again.';
           return;
         }
@@ -309,6 +311,7 @@ var PopupInsights = (function () {
           groups.sort(function (a, b) { return b.usedPrimary - a.usedPrimary || b.usedAny - a.usedAny || b.faces.length - a.faces.length; });
           state.fonts = { groups: groups, host: hostOf(tab.url) };
           state.fontsLoading = false;
+          done();
           renderFonts();
           loadSizes();
         });
@@ -491,9 +494,11 @@ var PopupInsights = (function () {
     withTab(function (tab) {
       if (!tab) { if (done) done(); return; }
       state.perfLoading = true;
+      var stopLoader = ScanLoader.start('auditRescan');
       $('perfSummary').textContent = 'Measuring\u2026';
       send(tab, { action: 'pi:perf' }, function (r) {
         state.perfLoading = false;
+        stopLoader();
         if (!r || !r.success) { $('perfSummary').textContent = 'Could not measure this page. Reload it and press Rescan.'; if (done) done(); return; }
         var d = r.data;
         d.resources = IC.summarizeResources(d.entries);

@@ -121,13 +121,14 @@ var PopupDevtools = (function () {
     if (tabName === 'jsinspector' && !state.loaded.jsinspector) loadJs(false);
   }
 
-  function rescan() {
+  // Both pages use the same scan. The page with the button always reloads, also after a failed scan.
+  function rescan(tabName) {
     state.sources = {};
-    var wasTech = state.loaded.techstack;
-    var wasJs = state.loaded.jsinspector;
+    var wasTech = state.loaded.techstack || tabName === 'techstack';
+    var wasJs = state.loaded.jsinspector || tabName === 'jsinspector';
     state.scanPromise = null;
     if (wasTech) loadTech(true);
-    if (wasJs) loadJs(true);
+    if (wasJs) loadJs(!wasTech); // share the scan that Tech Stack just started
   }
 
   // ---- Tech Stack ----
@@ -140,12 +141,13 @@ var PopupDevtools = (function () {
     summary.textContent = 'Scanning the page…';
     groupsEl.textContent = '';
     copyBtn.disabled = true;
+    var done = ScanLoader.start('techRescan');
     scan(force).then(function (signals) {
       renderTech(PageScan.detectTech(signals));
     }).catch(function (err) {
       state.loaded.techstack = false;
       summary.textContent = err.message;
-    });
+    }).then(done);
   }
 
   function avatarColor(name) {
@@ -222,6 +224,7 @@ var PopupDevtools = (function () {
     $('jsZip').disabled = true;
     ['jsTotal', 'jsSize', 'jsThird', 'jsInline'].forEach(function (id) { $(id).textContent = '–'; });
 
+    var done = ScanLoader.start('jsRescan');
     scan(force).then(function (signals) {
       state.scripts = (signals.scriptList || []).map(function (sc, i) {
         var copy = {};
@@ -239,7 +242,7 @@ var PopupDevtools = (function () {
       state.loaded.jsinspector = false;
       list.textContent = '';
       list.appendChild(el('div', 'scan-empty', err.message));
-    });
+    }).then(done);
   }
 
   function renderJsStats() {
@@ -514,8 +517,8 @@ var PopupDevtools = (function () {
   function init(options) {
     if (options && typeof options.showStatus === 'function') opts.showStatus = options.showStatus;
     var bind = function (id, fn) { var node = $(id); if (node) node.addEventListener('click', fn); };
-    bind('techRescan', rescan);
-    bind('jsRescan', rescan);
+    bind('techRescan', function () { rescan('techstack'); });
+    bind('jsRescan', function () { rescan('jsinspector'); });
     bind('copyTech', copyTech);
     bind('jsBack', closeViewer);
     bind('jsCopy', copyCurrent);
