@@ -332,25 +332,31 @@ function initEditor() {
     return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
   }
 
+  // A sharp arrow drawn as one filled shape: a thin tail that widens towards a pointed,
+  // swept-back head whose tip is exactly at (toX, toY)
   function drawArrow(ctx, fromX, fromY, toX, toY, color, width) {
-    var head = Math.max(width * 3, 10);
-    var dx = toX - fromX;
-    var dy = toY - fromY;
-    var angle = Math.atan2(dy, dx);
+    var length = Math.hypot(toX - fromX, toY - fromY);
+    if (!length) return;
+    var head = Math.max(width * 4.5, 12);
+    // Shrink the whole head on short arrows so some of the tail stays visible
+    var fit = Math.min(1, length / (head * 1.4));
+    head *= fit;
+    var wing = head * 0.4;                // half the head's width
+    var neck = length - head * 0.8;       // where the tail meets the head, inside the wings
+    var neckHalf = width * fit * 0.55;
+    var tailHalf = Math.min(neckHalf, Math.max(width * fit * 0.12, 0.75)); // never too faint to see
     ctx.save();
-    ctx.strokeStyle = color;
+    ctx.translate(fromX, fromY);
+    ctx.rotate(Math.atan2(toY - fromY, toX - fromX));
     ctx.fillStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(fromX, fromY);
-    ctx.lineTo(toX, toY);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(toX, toY);
-    ctx.lineTo(toX - head * Math.cos(angle - Math.PI / 6), toY - head * Math.sin(angle - Math.PI / 6));
-    ctx.lineTo(toX - head * Math.cos(angle + Math.PI / 6), toY - head * Math.sin(angle + Math.PI / 6));
+    ctx.moveTo(0, -tailHalf);
+    ctx.lineTo(neck, -neckHalf);
+    ctx.lineTo(length - head, -wing);
+    ctx.lineTo(length, 0);
+    ctx.lineTo(length - head, wing);
+    ctx.lineTo(neck, neckHalf);
+    ctx.lineTo(0, tailHalf);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
