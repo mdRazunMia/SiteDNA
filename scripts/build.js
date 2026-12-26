@@ -23,7 +23,7 @@ var FILES = [
   'manifest.json',
   'background.js',
   'config.js', 'auth.js', 'host-access.js',
-  'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-prefs.js', 'recorder-camera-worker.js', 'popup-devtools.js',
+  'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-prefs.js', 'popup-tour.js', 'recorder-camera-worker.js', 'popup-devtools.js',
   'popup-insights.js', 'popup-tools.js', 'styles.css',
   'page-scan.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js',
   'page-insights.js', 'content.js',

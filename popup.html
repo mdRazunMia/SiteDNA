@@ -12,24 +12,28 @@
 </head>
 <body>
   <div id="authView" class="auth-view" hidden>
-    <section class="auth-tour" aria-hidden="true">
-      <figure class="tour-slide" style="--i:0">
+    <section class="auth-tour" aria-label="What Design Scanner does">
+      <figure class="tour-slide active">
         <img src="tour-tokens.webp" width="284" height="340" alt="">
         <figcaption><b>Read any design</b>Colors, fonts and spacing, straight from the page you are on.</figcaption>
       </figure>
-      <figure class="tour-slide" style="--i:1">
+      <figure class="tour-slide">
         <img src="tour-editor.webp" width="284" height="340" alt="">
         <figcaption><b>Capture and mark up</b>Take a screenshot, then add arrows, boxes, highlights and blur.</figcaption>
       </figure>
-      <figure class="tour-slide" style="--i:2">
+      <figure class="tour-slide">
         <img src="tour-recorder.webp" width="284" height="340" alt="">
         <figcaption><b>Record screen and camera</b>Show your screen with yourself in the corner.</figcaption>
       </figure>
-      <figure class="tour-slide" style="--i:3">
+      <figure class="tour-slide">
         <img src="tour-responsive.webp" width="284" height="340" alt="">
         <figcaption><b>Preview every size</b>See a page on phone, tablet and laptop side by side.</figcaption>
       </figure>
-      <div class="tour-dots"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i></div>
+      <div class="tour-nav">
+        <button type="button" class="tour-arrow tour-prev" aria-label="Previous picture" title="Previous picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="tour-dots"><button type="button" class="tour-dot active" aria-label="Read any design" title="Read any design"></button><button type="button" class="tour-dot" aria-label="Capture and mark up" title="Capture and mark up"></button><button type="button" class="tour-dot" aria-label="Record screen and camera" title="Record screen and camera"></button><button type="button" class="tour-dot" aria-label="Preview every size" title="Preview every size"></button></div>
+        <button type="button" class="tour-arrow tour-next" aria-label="Next picture" title="Next picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
     </section>
 
     <section class="auth-panel">
@@ -757,6 +761,7 @@
   <script src="popup-insights.js"></script>
   <script src="popup-tools.js"></script>
   <script src="popup.js"></script>
+  <script src="popup-tour.js"></script>
   <script src="popup-auth.js"></script>
 </body>
 </html>
