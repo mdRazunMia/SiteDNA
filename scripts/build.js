@@ -31,7 +31,7 @@ var FILES = [
   'recorder.html', 'recorder.js', 'recorder-compose.js', 'recorder.css',
   'responsive.html', 'responsive.js',
   'icon16.png', 'icon48.png', 'icon128.png',
-  'logo-algomigo.png', 'logo-wellit.png',
+  'logo-algomigo.png',
   'tour-tokens.webp', 'tour-editor.webp', 'tour-recorder.webp', 'tour-responsive.webp',
   'lib/jszip.min.js', 'lib/FileSaver.min.js', 'lib/js-beautify.js', 'lib/js-beautify-worker.js'
 ];
