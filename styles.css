@@ -14,10 +14,14 @@ body {
 }
 
 /* ===== APP SHELL ===== */
+/* The body asks for 600px, but a small or zoomed screen gives the popup less. The page fills what
+   it really gets, so the bottom is never cut off. */
 .app-shell {
+  position: fixed;
+  inset: 0;
   display: grid;
   grid-template-columns: 200px 1fr;
-  height: 600px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* Sidebar */
@@ -25,7 +29,8 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: 600px;
+  min-height: 0;
+  overflow-y: auto;
   padding: 20px 14px 14px;
   background: linear-gradient(180deg, #ffffff 0%, #f5f1ff 100%);
   border-right: 1px solid #ece8f7;
@@ -118,7 +123,7 @@ body {
 .main {
   position: relative;
   min-width: 0;
-  height: 600px;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   /* Always leave room for the scrollbar, so long and short pages have the same width */
@@ -1410,24 +1415,34 @@ button.chip:focus-visible {
 [hidden] { display: none !important; }
 
 .auth-view {
+  position: fixed;
+  inset: 0;
   display: grid;
-  grid-template-columns: 340px 1fr;
-  height: 600px;
+  grid-template-columns: 350px 1fr;
+  grid-template-rows: minmax(0, 1fr);
   background: #fff;
 }
 
 /* Left: pictures of the extension, one after the other */
 .auth-tour {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 32px 32px 24px;
   overflow: hidden;
-  background: radial-gradient(120% 70% at 20% 0%, #4c2a9a 0%, #2a1c55 45%, #1b1430 100%);
+  background: linear-gradient(160deg, #7c3aed 0%, #5b21b6 55%, #3f1787 100%);
   color: #fff;
 }
+
+.tour-stage { position: relative; flex: 1; min-height: 0; }
 
 /* popup-tour.js moves the "active" class from one picture to the next */
 .tour-slide {
   position: absolute;
-  inset: 40px 28px auto;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   opacity: 0;
   visibility: hidden;
@@ -1442,33 +1457,36 @@ button.chip:focus-visible {
   transition: opacity .5s ease .2s, transform .6s cubic-bezier(.2, 0, .2, 1) .2s, visibility 0s;
 }
 
+/* The picture takes the height that is left, and loses its lower part first */
 .tour-slide img {
   display: block;
-  width: 284px;
-  height: 340px;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
   object-fit: cover;
-  border-radius: 16px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 22px 44px rgba(8, 4, 24, 0.5);
+  object-position: top;
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.16), 0 18px 36px rgba(30, 8, 80, 0.4);
 }
 
-.tour-slide figcaption { margin-top: 26px; font-size: 13.5px; line-height: 1.5; color: #cfc6ea; text-wrap: balance; }
-.tour-slide b { display: block; margin-bottom: 4px; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; color: #fff; }
+.tour-slide figcaption { margin-top: 22px; min-height: 66px; text-align: center; font-size: 13px; line-height: 1.5; color: #e6dcff; text-wrap: balance; }
+.tour-slide b { display: block; margin-bottom: 3px; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; color: #fff; }
 
-.tour-nav { position: absolute; left: 28px; right: 28px; bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+.tour-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
 
 .tour-arrow {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   cursor: pointer;
 }
-.tour-arrow:hover { background: #7c3aed; border-color: #7c3aed; }
+.tour-arrow:hover { background: #fff; border-color: #fff; color: #6d28d9; }
 .tour-arrow svg { width: 18px; height: 18px; }
 
 .tour-dots { display: flex; }
@@ -1482,16 +1500,16 @@ button.chip:focus-visible {
 .auth-panel {
   display: flex;
   flex-direction: column;
-  padding: 32px 56px 20px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 48px 18px;
+  background: #fbfaff;
 }
 
-.auth-mark { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
-.auth-mark img { width: 32px; height: 32px; filter: drop-shadow(0 4px 8px rgba(91, 33, 182, 0.22)); }
+.auth-main { margin: auto 0; }
 
-.auth-body {
-  margin: auto 0;
-  max-width: 330px;
-}
+.auth-mark { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.auth-mark img { width: 40px; height: 40px; filter: drop-shadow(0 4px 8px rgba(91, 33, 182, 0.22)); }
 
 .auth-heading {
   font-size: 28px;
@@ -1502,7 +1520,7 @@ button.chip:focus-visible {
 }
 
 .auth-sub {
-  margin: 12px 0 28px;
+  margin: 8px 0 22px;
   font-size: 14px;
   line-height: 1.5;
   color: #64748b;
@@ -1555,17 +1573,31 @@ button.chip:focus-visible {
 
 @keyframes g-spin { to { transform: rotate(360deg); } }
 
+.auth-note {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f1ecfe;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #57506b;
+}
+.auth-note svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: #7c3aed; }
+
 .auth-legal {
+  margin-top: 14px;
   font-size: 11.5px;
   line-height: 1.5;
-  color: #94a3b8;
+  color: #64748b;
 }
 
-.auth-legal a { color: #64748b; }
+.auth-legal a { color: #5b21b6; }
 .auth-legal a:hover { color: #7c3aed; }
 
 /* The credit on the sign-in page: one line for each company */
-.auth-credit { flex-direction: column; flex-wrap: nowrap; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #ede9fe; }
+.auth-credit { flex-direction: column; flex-wrap: nowrap; gap: 4px; margin-top: 18px; }
 .auth-credit .credit-part { font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1573,6 +1605,32 @@ button.chip:focus-visible {
   .tour-slide, .tour-slide.active { transform: none; }
   .btn-google { transition: none; }
   .btn-google:disabled .g-icon { animation-duration: 2.4s; }
+}
+
+/* Small or zoomed screens */
+@media (max-height: 540px) {
+  .auth-tour { gap: 10px; padding: 20px 28px 14px; }
+  .tour-slide figcaption { margin-top: 14px; min-height: 62px; }
+  .auth-panel { padding: 16px 48px 12px; }
+  .auth-mark { margin-bottom: 14px; }
+  .auth-mark img { width: 32px; height: 32px; }
+  .auth-heading { font-size: 24px; }
+  .auth-sub { margin: 4px 0 14px; }
+  .btn-google { height: 44px; }
+  .auth-note, .auth-legal { margin-top: 10px; }
+  .auth-credit { margin-top: 10px; gap: 2px 18px; }
+  .sidebar { padding: 10px 14px; }
+  .brand { flex-direction: row; gap: 8px; margin-bottom: 8px; padding: 0; }
+  .brand-logo { width: 28px; height: 28px; }
+  .nav { gap: 0; }
+  .nav-item { padding-top: 6px; padding-bottom: 6px; }
+}
+@media (max-height: 460px) {
+  .auth-note { padding: 8px 12px; }
+  .auth-credit { flex-direction: row; }
+  .auth-credit .credit-part { font-size: 10.5px; gap: 6px; }
+  .auth-credit .credit-algomigo { height: 18px; }
+  .auth-credit .credit-wellit { height: 24px; }
 }
 
 .auth-divider {
