@@ -1416,84 +1416,58 @@ button.chip:focus-visible {
   background: #fff;
 }
 
-/* Left: a specimen of what a scan pulls out of a page */
-.auth-specimen {
+/* Left: pictures of the extension, one after the other */
+.auth-tour {
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  padding: 40px 34px 32px;
-  background: #1b1430;
-  color: #e9e4f7;
+  background: radial-gradient(120% 70% at 20% 0%, #4c2a9a 0%, #2a1c55 45%, #1b1430 100%);
+  color: #fff;
 }
 
-.spec-scan {
+/* Each slide shows for a quarter of the loop and fades into the next. The first one starts
+   already visible, so the panel is never empty. */
+.tour-slide {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: -40%;
-  height: 40%;
-  background: linear-gradient(180deg, rgba(167, 139, 250, 0) 0%, rgba(167, 139, 250, 0.16) 90%, rgba(196, 181, 253, 0.7) 100%);
-  animation: spec-scan 1.8s cubic-bezier(.45, 0, .2, 1) .2s 1 forwards;
-  pointer-events: none;
+  inset: 40px 28px auto;
+  margin: 0;
+  opacity: 0;
+  animation: tour-slide 18s cubic-bezier(.4, 0, .2, 1) calc(var(--i) * 4.5s - .9s) infinite both;
 }
 
-@keyframes spec-scan { to { top: 100%; } }
-
-.spec-url {
-  align-self: flex-start;
-  padding: 5px 10px;
-  border: 1px solid rgba(233, 228, 247, 0.18);
-  border-radius: 999px;
-  font-size: 12px;
-  color: #b9b0d6;
-}
-
-.spec-type { display: flex; align-items: flex-end; gap: 16px; }
-
-.spec-aa {
-  font-size: 84px;
-  line-height: .8;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: #fff;
-}
-
-.spec-type-meta { font-size: 12px; line-height: 1.5; color: #b9b0d6; }
-.spec-type-meta b { color: #fff; font-weight: 600; font-size: 13px; }
-
-.spec-swatches { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-
-.spec-swatches li {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-  color: #b9b0d6;
-  font-variant-numeric: tabular-nums;
-}
-
-.spec-swatches i {
+.tour-slide img {
   display: block;
-  height: 46px;
-  border-radius: 8px;
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  width: 284px;
+  height: 340px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 22px 44px rgba(8, 4, 24, 0.5);
 }
 
-.spec-space { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; }
-.spec-space span { width: var(--w); height: 22px; border-radius: 2px; background: #a78bfa; opacity: .85; }
-.spec-space em { flex-basis: 100%; margin-top: 4px; font-style: normal; font-size: 11px; color: #b9b0d6; }
+.tour-slide figcaption { margin-top: 26px; font-size: 13.5px; line-height: 1.5; color: #cfc6ea; text-wrap: balance; }
+.tour-slide b { display: block; margin-bottom: 4px; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; color: #fff; }
 
-.spec-caption {
-  margin-top: auto;
-  font-size: 15px;
-  line-height: 1.45;
-  color: #fff;
-  max-width: 26ch;
-  text-wrap: balance;
+.tour-dots { position: absolute; left: 28px; bottom: 34px; display: flex; gap: 7px; }
+.tour-dots i {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: #fff;
+  opacity: .25;
+  animation: tour-dot 18s linear calc(var(--i) * 4.5s - .9s) infinite both;
+}
+
+.auth-tour:hover .tour-slide, .auth-tour:hover .tour-dots i { animation-play-state: paused; }
+
+@keyframes tour-slide {
+  0% { opacity: 0; transform: translateX(28px) scale(.97); }
+  2% { opacity: 0; } /* wait until the last picture is mostly gone */
+  5%, 25% { opacity: 1; transform: none; }
+  28%, 100% { opacity: 0; transform: translateX(-28px) scale(.97); }
+}
+
+@keyframes tour-dot {
+  0%, 30%, 100% { opacity: .25; }
+  5%, 25% { opacity: 1; }
 }
 
 /* Right: sign-in */
@@ -1583,7 +1557,8 @@ button.chip:focus-visible {
 .auth-legal a:hover { color: #7c3aed; }
 
 @media (prefers-reduced-motion: reduce) {
-  .spec-scan { display: none; }
+  .tour-slide, .tour-dots i { animation: none; }
+  .tour-slide:first-child, .tour-dots i:first-child { opacity: 1; }
   .btn-google { transition: none; }
   .btn-google:disabled .g-icon { animation-duration: 2.4s; }
 }
