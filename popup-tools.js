@@ -208,12 +208,47 @@ var PopupTools = (function () {
     return ':root {\n' + p.colors.map(function (c, i) { return '  --' + base + '-' + (i + 1) + ': ' + c + ';'; }).join('\n') + '\n}';
   }
 
+  var ICONS = {
+    copy: ['M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+    trash: ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'],
+    pencil: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
+    palette: ['M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.5 3.3c.9 1 .2 2.7-1.5 2.7z', 'M7.5 12h.01', 'M10 7.5h.01', 'M15 7.5h.01']
+  };
+
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    var attrs = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+    Object.keys(attrs).forEach(function (k) { svg.setAttribute(k, attrs[k]); });
+    ICONS[name].forEach(function (d) {
+      var path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  function paletteButton(cls, iconName, label, title, onClick) {
+    var b = el('button', cls);
+    b.type = 'button';
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.appendChild(icon(iconName));
+    if (label) b.appendChild(el('span', null, label));
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
   function renderPalettes() {
     var list = $('paletteList');
     if (!list) return;
     list.textContent = '';
     if (!state.palettes.length) {
-      list.appendChild(el('p', 'empty-note', 'No saved palettes yet. Pick some colors, or scan a page on the Design tab, then save them here.'));
+      var empty = el('div', 'palette-empty');
+      empty.appendChild(icon('palette'));
+      empty.appendChild(el('strong', null, 'No saved palettes yet'));
+      empty.appendChild(el('span', null, 'Pick some colors, or scan a page on the Design tab, then save them here.'));
+      list.appendChild(empty);
       return;
     }
     state.palettes.forEach(function (p) {
@@ -228,24 +263,37 @@ var PopupTools = (function () {
         var v = name.textContent.trim().slice(0, 60);
         if (v && v !== p.name) { p.name = v; savePalettes(); } else name.textContent = p.name;
       });
-      head.appendChild(name);
-      head.appendChild(el('span', 'palette-count', p.colors.length + ' colors'));
-      var actions = el('div', 'row-actions tight');
-      var cssBtn = el('button', 'btn-copy', 'CSS');
-      cssBtn.type = 'button';
-      cssBtn.addEventListener('click', function () { copy(paletteCss(p), 'palette as CSS variables'); });
-      var jsonBtn = el('button', 'btn-copy', 'HEX list');
-      jsonBtn.type = 'button';
-      jsonBtn.addEventListener('click', function () { copy(p.colors.join(', '), 'HEX list'); });
-      var del = el('button', 'btn-copy danger', 'Delete');
-      del.type = 'button';
-      del.addEventListener('click', function () {
+      var titles = el('div', 'palette-titles');
+      var nameRow = el('div', 'palette-name-row');
+      nameRow.appendChild(name);
+      nameRow.appendChild(paletteButton('palette-rename', 'pencil', '', 'Rename this palette', function () {
+        name.focus();
+        window.getSelection().selectAllChildren(name);
+      }));
+      titles.appendChild(nameRow);
+      titles.appendChild(el('span', 'palette-count', p.colors.length + (p.colors.length === 1 ? ' color' : ' colors')));
+      head.appendChild(titles);
+      var actions = el('div', 'palette-actions');
+      var cssBtn = paletteButton('btn-ghost btn-sm', 'copy', 'CSS', 'Copy CSS variables', function () { copy(paletteCss(p), 'palette as CSS variables'); });
+      var hexBtn = paletteButton('btn-ghost btn-sm', 'copy', 'HEX', 'Copy HEX list', function () { copy(p.colors.join(', '), 'HEX list'); });
+      var del = paletteButton('palette-delete', 'trash', '', 'Delete this palette', function () {
         if (del.dataset.armed) {
           state.palettes = state.palettes.filter(function (x) { return x.id !== p.id; });
           savePalettes();
-        } else { del.dataset.armed = '1'; del.textContent = 'Sure?'; setTimeout(function () { delete del.dataset.armed; del.textContent = 'Delete'; }, 2500); }
+        } else {
+          // The first click only asks
+          del.dataset.armed = '1';
+          var ask = el('span', null, 'Delete?');
+          del.appendChild(ask);
+          del.setAttribute('aria-label', 'Click again to delete this palette');
+          setTimeout(function () {
+            delete del.dataset.armed;
+            ask.remove();
+            del.setAttribute('aria-label', 'Delete this palette');
+          }, 2500);
+        }
       });
-      actions.appendChild(cssBtn); actions.appendChild(jsonBtn); actions.appendChild(del);
+      actions.appendChild(cssBtn); actions.appendChild(hexBtn); actions.appendChild(del);
       head.appendChild(actions);
       card.appendChild(head);
       var sw = el('div', 'palette-swatches');
@@ -279,7 +327,7 @@ var PopupTools = (function () {
       loadPalettes();
       $('saveHistoryPalette').addEventListener('click', function () {
         chrome.storage.local.get({ colorHistory: [] }, function (res) {
-          var cols = (res.colorHistory || []).map(function (c) { return c.hex; });
+          var cols = (res.colorHistory || []).slice(0, 20).map(function (c) { return c.hex; });
           addPalette('Picked colors ' + new Date().toLocaleDateString(), cols);
         });
       });
