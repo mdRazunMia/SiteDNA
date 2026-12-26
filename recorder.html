@@ -14,8 +14,33 @@
 
     <!-- Setup -->
     <section id="setupView" class="rec-view">
+      <div class="rec-modes" role="radiogroup" aria-label="What to record">
+        <label class="rec-mode"><input type="radio" name="recMode" value="screen" checked><span>Screen</span></label>
+        <label class="rec-mode"><input type="radio" name="recMode" value="both"><span>Screen + camera</span></label>
+        <label class="rec-mode"><input type="radio" name="recMode" value="camera"><span>Camera only</span></label>
+      </div>
+      <p class="rec-note" id="modeNote"></p>
+
+      <div id="cameraPanel" class="rec-camera" hidden>
+        <video id="cameraPreview" class="rec-camera-video" muted autoplay playsinline hidden></video>
+        <button id="cameraAllow" class="rec-btn" type="button">Turn on camera preview</button>
+        <div class="rec-row" id="cameraRow" hidden>
+          <label for="optCamera">Camera</label>
+          <select id="optCamera"></select>
+        </div>
+        <div class="rec-row" id="positionRow">
+          <label for="optPosition">Camera position</label>
+          <select id="optPosition">
+            <option value="bottom-right">Bottom right</option>
+            <option value="bottom-left">Bottom left</option>
+            <option value="top-right">Top right</option>
+            <option value="top-left">Top left</option>
+          </select>
+        </div>
+      </div>
+
       <div class="rec-field">
-        <label class="rec-check"><input type="checkbox" id="optSystemAudio" checked> Record tab / system audio</label>
+        <label class="rec-check" id="systemAudioRow"><input type="checkbox" id="optSystemAudio" checked> Record tab / system audio</label>
         <label class="rec-check"><input type="checkbox" id="optMic"> Record microphone</label>
       </div>
 
@@ -34,18 +59,19 @@
       </div>
 
       <button id="startBtn" class="rec-btn rec-btn-primary" type="button">Start recording</button>
-      <p class="rec-note">Record your screen, a window or a browser tab. After you click Start, Chrome asks what to share. When you stop, you can preview the recording and choose where to save it.</p>
+      <p class="rec-note">When you stop, you can preview the recording and choose where to save it.</p>
     </section>
 
     <!-- Recording -->
     <section id="recordingView" class="rec-view" hidden>
+      <video id="liveCamera" class="rec-camera-video" muted autoplay playsinline hidden></video>
       <div class="rec-timer" id="recTimer">00:00</div>
       <p class="rec-sub" id="recState">Recording…</p>
       <div class="rec-actions">
         <button id="pauseBtn" class="rec-btn" type="button">Pause</button>
         <button id="stopBtn" class="rec-btn rec-btn-danger" type="button">Stop &amp; save</button>
       </div>
-      <p class="rec-note">This window hides itself while recording and comes back when you stop. To stop, use Chrome's "Stop sharing" button or reopen this window from the taskbar.</p>
+      <p class="rec-note" id="recordingNote">This window hides itself while recording and comes back when you stop. To stop, use Chrome's "Stop sharing" button or reopen this window from the taskbar.</p>
     </section>
 
     <!-- Done -->
@@ -62,6 +88,7 @@
     </section>
 
     <p id="recError" class="rec-error" hidden></p>
+    <button id="cameraSettings" class="rec-btn" type="button" hidden>Open camera settings</button>
   </main>
 
   <script src="config.js"></script>

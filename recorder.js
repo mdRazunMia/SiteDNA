@@ -1,4 +1,5 @@
-// SiteDNA screen recorder: records a screen, window or tab with getDisplayMedia + MediaRecorder
+// SiteDNA screen recorder: records a screen, window or tab, the front camera, or both
+// (getDisplayMedia / getUserMedia + MediaRecorder; recorder-camera-worker.js combines the two)
 // and saves the video locally through chrome.downloads (Downloads/SiteDNA/...).
 function initRecorder() {
   var $ = function(id) { return document.getElementById(id); };
@@ -33,18 +34,35 @@ function initRecorder() {
     formatSelect.appendChild(opt);
   });
 
+  function modeInput(mode) { return document.querySelector('input[name="recMode"][value="' + mode + '"]'); }
+  function getMode() { return document.querySelector('input[name="recMode"]:checked').value; }
+
+  // Combining the screen and the camera needs these (Chrome, Edge, Opera and Brave have them)
+  var canCombine = !!(window.MediaStreamTrackProcessor && window.MediaStreamTrackGenerator && window.OffscreenCanvas);
+  if (!canCombine) {
+    modeInput('both').disabled = true;
+    modeInput('both').parentNode.title = 'This browser cannot record the screen and the camera together';
+  }
+  var cameraId = '';
+
   // Remember the user's choices
   var PREFS_KEY = 'sitedna.recorderPrefs';
   try {
     var prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     if (typeof prefs.systemAudio === 'boolean') $('optSystemAudio').checked = prefs.systemAudio;
     if (typeof prefs.mic === 'boolean') $('optMic').checked = prefs.mic;
+    if (prefs.mode && modeInput(prefs.mode) && !modeInput(prefs.mode).disabled) modeInput(prefs.mode).checked = true;
+    if (prefs.position) $('optPosition').value = prefs.position;
+    if (prefs.camera) cameraId = prefs.camera;
     if (prefs.quality) $('optQuality').value = prefs.quality;
     if (prefs.format && supported.some(function(f) { return f.id === prefs.format; })) formatSelect.value = prefs.format;
   } catch (e) {}
   function savePrefs() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
+        mode: getMode(),
+        position: $('optPosition').value,
+        camera: cameraId,
         systemAudio: $('optSystemAudio').checked,
         mic: $('optMic').checked,
         quality: $('optQuality').value,
@@ -56,6 +74,9 @@ function initRecorder() {
   var state = {
     recorder: null,
     streams: [],
+    camera: null,
+    worker: null,
+    mode: 'screen',
     audioCtx: null,
     chunks: [],
     format: null,
@@ -95,6 +116,7 @@ function initRecorder() {
   function showError(msg) {
     errorEl.textContent = msg;
     errorEl.hidden = !msg;
+    $('cameraSettings').hidden = true;
   }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -114,6 +136,8 @@ function initRecorder() {
   function stopTracks() {
     state.streams.forEach(function(st) { st.getTracks().forEach(function(t) { t.stop(); }); });
     state.streams = [];
+    stopCamera();
+    if (state.worker) { state.worker.terminate(); state.worker = null; }
     if (state.audioCtx) { state.audioCtx.close().catch(function() {}); state.audioCtx = null; }
   }
 
@@ -125,6 +149,130 @@ function initRecorder() {
     return c;
   }
 
+  // ===== Front camera =====
+
+  function cameraLive() {
+    return !!state.camera && state.camera.getVideoTracks()[0].readyState === 'live';
+  }
+
+  function stopCamera() {
+    if (state.camera) state.camera.getTracks().forEach(function(t) { t.stop(); });
+    state.camera = null;
+    ['cameraPreview', 'liveCamera'].forEach(function(id) { $(id).srcObject = null; $(id).hidden = true; });
+    $('cameraAllow').hidden = false;
+  }
+
+  function cameraError(err) {
+    var name = err && err.name;
+    var blockedBySystem = /system/i.test((err && err.message) || '');
+    if (name === 'NotAllowedError' && blockedBySystem) {
+      showError('Your computer is blocking the camera. Allow camera access for this browser in the system privacy settings, then try again.');
+    } else if (name === 'NotAllowedError') {
+      showError('The camera is not allowed yet. Allow it for Design Scanner and try again, or choose Screen to record without it.');
+      $('cameraSettings').hidden = location.protocol !== 'chrome-extension:';
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      showError('No camera was found. Connect one and try again, or choose Screen to record without it.');
+    } else if (name === 'NotReadableError' || name === 'AbortError') {
+      showError('The camera is being used by another app. Close that app and try again.');
+    } else {
+      showError('Could not start the camera: ' + (err && err.message ? err.message : err));
+    }
+  }
+
+  // Turns the camera on and shows the preview. Resolves to false when it is not available.
+  var cameraRequest = 0;
+  async function startCamera() {
+    if (cameraLive()) return true;
+    var request = ++cameraRequest;
+    var size = $('optQuality').value === '720' ? [1280, 720] : [1920, 1080];
+    var video = { width: { ideal: size[0] }, height: { ideal: size[1] }, frameRate: { ideal: 30 } };
+    if (cameraId) video.deviceId = { ideal: cameraId };
+    else video.facingMode = 'user';
+    var stream;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('not supported in this browser');
+      stream = await navigator.mediaDevices.getUserMedia({ video: video });
+    } catch (err) {
+      if (request === cameraRequest && getMode() !== 'screen') cameraError(err);
+      return false;
+    }
+    if (request !== cameraRequest || getMode() === 'screen') {
+      // Another choice was made while the browser was asking
+      stream.getTracks().forEach(function(t) { t.stop(); });
+      return false;
+    }
+    showError('');
+    state.camera = stream;
+    var track = stream.getVideoTracks()[0];
+    track.addEventListener('ended', function() {
+      // Unplugged: a camera recording ends here, a screen recording goes on without it
+      if (state.camera !== stream) return;
+      if (state.recorder) { if (state.mode === 'camera') stop(); return; }
+      stopCamera();
+      showError('The camera was disconnected.');
+    });
+    $('cameraPreview').srcObject = stream;
+    $('cameraPreview').hidden = false;
+    $('cameraAllow').hidden = true;
+    listCameras(track);
+    return true;
+  }
+
+  async function listCameras(track) {
+    var devices = [];
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) {}
+    var cameras = devices.filter(function(d) { return d.kind === 'videoinput' && d.deviceId; });
+    var select = $('optCamera');
+    select.textContent = '';
+    cameras.forEach(function(d, i) {
+      var opt = document.createElement('option');
+      opt.value = d.deviceId;
+      opt.textContent = d.label || 'Camera ' + (i + 1);
+      select.appendChild(opt);
+    });
+    var current = track.getSettings().deviceId;
+    if (current) select.value = current;
+    $('cameraRow').hidden = cameras.length < 2;
+  }
+
+  var MODE_NOTES = {
+    screen: 'Records your screen, a window or a browser tab. After you click Start, the browser asks what to share.',
+    both: 'Records your screen with your front camera in a round picture in the corner.',
+    camera: 'Records only your front camera. Turn on the microphone to record your voice.'
+  };
+
+  function syncMode() {
+    var mode = getMode();
+    $('modeNote').textContent = MODE_NOTES[mode];
+    $('cameraPanel').hidden = mode === 'screen';
+    $('positionRow').hidden = mode !== 'both';
+    $('systemAudioRow').hidden = mode === 'camera';
+    if (mode === 'screen') { cameraRequest++; stopCamera(); }
+  }
+
+  // Shows the preview without asking when the camera is already allowed
+  async function resumeCamera() {
+    if (getMode() === 'screen') return;
+    try {
+      var permission = await navigator.permissions.query({ name: 'camera' });
+      if (permission.state === 'granted' && !setupView.hidden) startCamera();
+    } catch (e) {} // not supported: the button and Start still ask
+  }
+
+  // The screen and the camera as one video track
+  function combine(display) {
+    var screenFrames = new MediaStreamTrackProcessor({ track: display.getVideoTracks()[0] }).readable;
+    var cameraFrames = new MediaStreamTrackProcessor({ track: state.camera.getVideoTracks()[0] }).readable;
+    var output = new MediaStreamTrackGenerator({ kind: 'video' });
+    state.worker = new Worker('recorder-camera-worker.js');
+    state.worker.postMessage(
+      { screen: screenFrames, camera: cameraFrames, output: output.writable, position: $('optPosition').value },
+      [screenFrames, cameraFrames, output.writable]
+    );
+    state.streams.push(new MediaStream([output]));
+    return output;
+  }
+
   function timestamp() {
     var d = new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' +
@@ -132,14 +280,24 @@ function initRecorder() {
   }
 
   async function start() {
+    startBtn.disabled = true;
+    try { await startRecording(); } finally { startBtn.disabled = false; }
+  }
+
+  async function startRecording() {
     showError('');
     savePrefs();
-    var wantSystemAudio = $('optSystemAudio').checked;
+    var mode = getMode();
+    var wantSystemAudio = mode !== 'camera' && $('optSystemAudio').checked;
     var wantMic = $('optMic').checked;
     state.format = supported.find(function(f) { return f.id === formatSelect.value; }) || supported[0];
 
-    var display;
-    try {
+    // Ask for the camera first, so a blocked camera is known before anything is shared
+    if (mode !== 'screen' && !(await startCamera())) return;
+    state.mode = mode;
+
+    var display = null;
+    if (mode !== 'camera') try {
       display = await navigator.mediaDevices.getDisplayMedia({
         video: videoConstraints(),
         audio: wantSystemAudio,
@@ -150,10 +308,15 @@ function initRecorder() {
       });
     } catch (err) {
       if (err && err.name === 'NotAllowedError') return; // user cancelled the picker
+      if (err && err.name === 'InvalidStateError' && mode === 'both') {
+        // The browser only opens the picker right after a click, and the camera question took a while
+        showError('The camera is ready. Click Start recording again to choose what to share.');
+        return;
+      }
       showError('Could not start screen capture: ' + (err && err.message ? err.message : err));
       return;
     }
-    state.streams.push(display);
+    if (display) state.streams.push(display);
 
     var mic = null;
     if (wantMic) {
@@ -165,8 +328,17 @@ function initRecorder() {
       }
     }
 
-    // Combine video with the available audio sources (mixing them if there are two)
-    var tracks = display.getVideoTracks().slice();
+    var source = (display || state.camera).getVideoTracks()[0];
+    var tracks;
+    try {
+      tracks = [mode === 'both' ? combine(display) : source];
+    } catch (err) {
+      stopTracks();
+      showError('Could not add the camera to the recording: ' + (err && err.message ? err.message : err));
+      return;
+    }
+
+    // Add the available audio sources (mixing them if there are two)
     var audioSources = [display, mic].filter(function(s) { return s && s.getAudioTracks().length; });
     if (audioSources.length === 1) {
       tracks = tracks.concat(audioSources[0].getAudioTracks());
@@ -196,13 +368,22 @@ function initRecorder() {
     };
 
     // Chrome's "Stop sharing" button ends the video track: treat it as Stop
-    display.getVideoTracks()[0].addEventListener('ended', stop);
+    if (display) source.addEventListener('ended', stop);
 
     // Minimize this window first so it doesn't appear in the recording, then start
+    // (a camera recording keeps the window open, to see yourself)
+    $('recordingNote').textContent = mode === 'camera'
+      ? 'Keep this window open while recording. Click Stop & save when you are done.'
+      : 'This window hides itself while recording and comes back when you stop. To stop, use the browser\'s "Stop sharing" button or reopen this window from the taskbar.';
     show(recordingView);
-    await setOwnWindowState('minimized');
-    await new Promise(function(r) { setTimeout(r, 350); }); // let the minimize animation finish
-    if (display.getVideoTracks()[0].readyState === 'ended') {
+    if (mode === 'camera') {
+      $('liveCamera').srcObject = state.camera;
+      $('liveCamera').hidden = false;
+    } else {
+      await setOwnWindowState('minimized');
+      await new Promise(function(r) { setTimeout(r, 350); }); // let the minimize animation finish
+    }
+    if (source.readyState === 'ended') {
       // Sharing was stopped during the delay
       stopTracks();
       state.recorder = null;
@@ -275,7 +456,7 @@ function initRecorder() {
     if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
     state.blob = blob;
     state.blobUrl = URL.createObjectURL(blob);
-    state.filename = 'screen-recording_' + timestamp() + '.' + state.format.ext;
+    state.filename = (state.mode === 'camera' ? 'camera' : 'screen') + '-recording_' + timestamp() + '.' + state.format.ext;
     state.sizeText = (blob.size / (1024 * 1024)).toFixed(1) + ' MB';
     state.saved = false;
     state.downloadId = null;
@@ -369,11 +550,33 @@ function initRecorder() {
     state.downloadId = null;
     showError('');
     show(setupView);
+    resumeCamera();
   }
 
   function confirmDiscard() {
     return state.saved || !state.blob || window.confirm('This recording has not been saved. Discard it?');
   }
+
+  document.querySelectorAll('input[name="recMode"]').forEach(function(input) {
+    input.addEventListener('change', function() {
+      showError('');
+      syncMode();
+      savePrefs();
+      if (getMode() !== 'screen') startCamera();
+    });
+  });
+  $('cameraAllow').addEventListener('click', startCamera);
+  $('optCamera').addEventListener('change', function() {
+    cameraId = this.value;
+    savePrefs();
+    stopCamera();
+    startCamera();
+  });
+  $('cameraSettings').addEventListener('click', function() {
+    chrome.tabs.create({ url: 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(location.origin + '/') });
+  });
+  syncMode();
+  resumeCamera();
 
   startBtn.addEventListener('click', start);
   pauseBtn.addEventListener('click', togglePause);

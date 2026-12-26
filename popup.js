@@ -861,7 +861,7 @@ function initApp() {
           window.close();
           return;
         }
-        chrome.windows.create({ url: recorderUrl, type: 'popup', width: 480, height: 640 }, function() {
+        chrome.windows.create({ url: recorderUrl, type: 'popup', width: 500, height: 780 }, function() {
           if (chrome.runtime.lastError) {
             showStatus('Could not open the recorder: ' + chrome.runtime.lastError.message, 'error');
             return;

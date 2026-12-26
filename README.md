@@ -54,6 +54,7 @@
 | **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
 | **Contrast & Color Tools** (`Colors` tab) | HEX / RGB / HSL / OKLCH for the picked color, a 50–950 shade scale, a WCAG contrast checker with a suggested passing color, and named saved palettes | Copy any value, shades as CSS variables or Tailwind, palettes as CSS |
 | **Token Export** (`Design` tab) | The extracted design system as CSS custom properties, a Tailwind `theme.extend` config, or W3C design-token JSON | Download or copy, next to Markdown |
+| **Screen & Camera Recording** (`Capture` tab) | Records a screen, window or tab, the front camera, or the screen with the camera in a round picture in a corner | System audio, microphone, WebM or MP4; preview before saving |
 | **Element Screenshot** (`Capture` tab) | Click one element to capture exactly its box (scrolls for tall elements) | Opens in the Screenshot Editor |
 | **Responsive Preview** (`Audit` tab) | The page at phone, large phone, tablet, laptop and desktop widths side by side, with zoom and rotate | Screenshot the whole preview into the editor |
 | **Ruler & Spacing** (`Inspect` tab) | Hover for a margin / padding / size overlay, pin an element and hover another for the gap, drag to measure an area | Esc to stop |
@@ -430,6 +431,8 @@ design-system-extractor/
 ├── popup-insights.js      # Popup controller for the Motion Inspector, the Fonts filter and the Performance view
 ├── page-tools.js          # Content script: element screenshot, ruler & spacing, edit page, copy element as code, SEO data, accessibility check, vision simulator, focus order ("pt:" messages)
 ├── popup-tools.js         # Popup controller for the color tools, token export, element/responsive capture, Inspect tools, asset filters, Audit (SEO & A11y) and Shortcuts tabs
+├── recorder.html / .js / .css # Screen and camera recorder window
+├── recorder-camera-worker.js  # Draws the camera on top of the screen recording
 ├── responsive.html / .js  # Responsive Preview page
 ├── font-finder.js         # Content script loaded before content.js: hover Font Identifier (+ pure helpers, tested in tests/font-finder.test.js)
 ├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay
