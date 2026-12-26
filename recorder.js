@@ -37,8 +37,10 @@ function initRecorder() {
   function modeInput(mode) { return document.querySelector('input[name="recMode"][value="' + mode + '"]'); }
   function getMode() { return document.querySelector('input[name="recMode"]:checked').value; }
 
-  // Combining the screen and the camera needs these (Chrome, Edge, Opera and Brave have them)
-  var canCombine = !!(window.MediaStreamTrackProcessor && window.MediaStreamTrackGenerator && window.OffscreenCanvas);
+  // Combining the screen and the camera: Chrome, Edge, Opera and Brave can do it frame by frame in
+  // a worker; Firefox draws both on a canvas
+  var frameStreams = !!(window.MediaStreamTrackProcessor && window.MediaStreamTrackGenerator && window.OffscreenCanvas);
+  var canCombine = frameStreams || !!HTMLCanvasElement.prototype.captureStream;
   if (!canCombine) {
     modeInput('both').disabled = true;
     modeInput('both').parentNode.title = 'This browser cannot record the screen and the camera together';
@@ -76,6 +78,7 @@ function initRecorder() {
     streams: [],
     camera: null,
     worker: null,
+    videos: [],
     mode: 'screen',
     audioCtx: null,
     chunks: [],
@@ -138,6 +141,8 @@ function initRecorder() {
     state.streams = [];
     stopCamera();
     if (state.worker) { state.worker.terminate(); state.worker = null; }
+    state.videos.forEach(function(v) { v.srcObject = null; });
+    state.videos = [];
     if (state.audioCtx) { state.audioCtx.close().catch(function() {}); state.audioCtx = null; }
   }
 
@@ -173,25 +178,70 @@ function initRecorder() {
     } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
       showError('No camera was found. Connect one and try again, or choose Screen to record without it.');
     } else if (name === 'NotReadableError' || name === 'AbortError') {
-      showError('The camera is being used by another app. Close that app and try again.');
+      showError('The camera did not start. Check these, then click ' + (setupView.hidden ? 'Start recording' : 'Turn on camera preview') + ' again:\n' +
+        '\u2022 Close other apps and browsers that use the camera, such as a video call or a recorder window in another browser.\n' +
+        '\u2022 On Windows, open Settings, Privacy & security, Camera, and turn on "Let desktop apps access your camera".\n' +
+        '\u2022 Open the camera cover, or press the camera key if your laptop has one.\n' +
+        'Browser message: ' + name + (err.message ? ' (' + err.message + ')' : ''));
     } else {
       showError('Could not start the camera: ' + (err && err.message ? err.message : err));
     }
   }
 
-  // Turns the camera on and shows the preview. Resolves to false when it is not available.
-  var cameraRequest = 0;
-  async function startCamera() {
-    if (cameraLive()) return true;
-    var request = ++cameraRequest;
+  // Opens the camera. A camera that is there but does not start (still being released by another
+  // window, a size it can't do, or a second camera such as an infrared one that was picked first)
+  // gets another try with the simplest settings, then the other cameras are tried.
+  async function openCamera(isCurrent) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('not supported in this browser');
     var size = $('optQuality').value === '720' ? [1280, 720] : [1920, 1080];
     var video = { width: { ideal: size[0] }, height: { ideal: size[1] }, frameRate: { ideal: 30 } };
     if (cameraId) video.deviceId = { ideal: cameraId };
     else video.facingMode = 'user';
+    var firstError;
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: video });
+    } catch (err) {
+      if (!/^(NotReadableError|AbortError|OverconstrainedError)$/.test(err && err.name)) throw err;
+      firstError = err;
+    }
+    await new Promise(function(r) { setTimeout(r, 600); });
+    var tries = [cameraId ? { deviceId: { ideal: cameraId } } : true];
+    try {
+      // Names are only listed once the camera is allowed, so this does not ask again and again
+      (await navigator.mediaDevices.enumerateDevices()).forEach(function(d) {
+        if (d.kind === 'videoinput' && d.label && d.deviceId) tries.push({ deviceId: { exact: d.deviceId } });
+      });
+    } catch (e) {}
+    for (var i = 0; i < tries.length && isCurrent(); i++) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: tries[i] });
+      } catch (err) {
+        if (err && err.name === 'NotAllowedError') break; // the question was closed: keep the first reason
+      }
+    }
+    throw firstError;
+  }
+
+  // Turns the camera on and shows the preview. Resolves to false when it is not available.
+  // While the browser is still asking, a second click waits for the same answer: opening the
+  // camera twice at once can make it fail.
+  var cameraRequest = 0;
+  var pendingCamera = null;
+  function startCamera() {
+    if (cameraLive()) return Promise.resolve(true);
+    if (pendingCamera && pendingCamera.request === cameraRequest) return pendingCamera.result;
+    var request = ++cameraRequest;
+    var pending = { request: request, result: requestCamera(request) };
+    pendingCamera = pending;
+    var clear = function() { if (pendingCamera === pending) pendingCamera = null; };
+    pending.result.then(clear, clear);
+    return pending.result;
+  }
+
+  async function requestCamera(request) {
     var stream;
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('not supported in this browser');
-      stream = await navigator.mediaDevices.getUserMedia({ video: video });
+      stream = await openCamera(function() { return request === cameraRequest; });
     } catch (err) {
       if (request === cameraRequest && getMode() !== 'screen') cameraError(err);
       return false;
@@ -260,7 +310,8 @@ function initRecorder() {
   }
 
   // The screen and the camera as one video track
-  function combine(display) {
+  async function combine(display) {
+    if (!frameStreams) return combineOnCanvas(display);
     var screenFrames = new MediaStreamTrackProcessor({ track: display.getVideoTracks()[0] }).readable;
     var cameraFrames = new MediaStreamTrackProcessor({ track: state.camera.getVideoTracks()[0] }).readable;
     var output = new MediaStreamTrackGenerator({ kind: 'video' });
@@ -271,6 +322,39 @@ function initRecorder() {
     );
     state.streams.push(new MediaStream([output]));
     return output;
+  }
+
+  // The same for browsers without video frame streams (Firefox): both are drawn on a canvas, and a
+  // worker keeps the time because timers in the minimized recorder window are slowed down
+  async function combineOnCanvas(display) {
+    var play = function(stream) {
+      var v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.srcObject = new MediaStream(stream.getVideoTracks());
+      state.videos.push(v);
+      return v.play().then(function() { return v; });
+    };
+    var pictures = await Promise.all([play(display), play(state.camera)]);
+    var screenVideo = pictures[0];
+    var cameraVideo = pictures[1];
+    var cameraTrack = state.camera.getVideoTracks()[0];
+    var canvas = document.createElement('canvas');
+    var composer = createComposer(canvas, function() { return document.createElement('canvas'); }, $('optPosition').value);
+    var draw = function() {
+      if (screenVideo.videoWidth) composer.drawScreen(screenVideo, screenVideo.videoWidth, screenVideo.videoHeight);
+      // If the camera is unplugged, the screen recording goes on without it
+      if (cameraTrack.readyState !== 'live') composer.removeFace();
+      else if (cameraVideo.videoWidth) composer.drawFace(cameraVideo, cameraVideo.videoWidth, cameraVideo.videoHeight);
+      composer.paint();
+    };
+    draw(); // sets the video size before the recording starts
+    var output = canvas.captureStream(30);
+    state.worker = new Worker('recorder-camera-worker.js');
+    state.worker.onmessage = draw;
+    state.worker.postMessage({ ticks: 30 });
+    state.streams.push(output);
+    return output.getVideoTracks()[0];
   }
 
   function timestamp() {
@@ -331,7 +415,7 @@ function initRecorder() {
     var source = (display || state.camera).getVideoTracks()[0];
     var tracks;
     try {
-      tracks = [mode === 'both' ? combine(display) : source];
+      tracks = [mode === 'both' ? await combine(display) : source];
     } catch (err) {
       stopTracks();
       showError('Could not add the camera to the recording: ' + (err && err.message ? err.message : err));
@@ -569,11 +653,22 @@ function initRecorder() {
   $('optCamera').addEventListener('change', function() {
     cameraId = this.value;
     savePrefs();
+    cameraRequest++;
     stopCamera();
     startCamera();
   });
   $('cameraSettings').addEventListener('click', function() {
     chrome.tabs.create({ url: 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(location.origin + '/') });
+  });
+  // Let other apps and browsers use the camera while this window is out of sight. Only where the
+  // camera is always allowed, so that the preview comes back without asking.
+  document.addEventListener('visibilitychange', async function() {
+    if (setupView.hidden || startBtn.disabled) return;
+    if (!document.hidden) { resumeCamera(); return; }
+    try {
+      var permission = await navigator.permissions.query({ name: 'camera' });
+      if (permission.state === 'granted' && document.hidden && !setupView.hidden && !startBtn.disabled) stopCamera();
+    } catch (e) {}
   });
   syncMode();
   resumeCamera();
