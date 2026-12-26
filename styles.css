@@ -2315,6 +2315,7 @@ button.chip:focus-visible {
 .asset-kind-svg { background: #8b5cf6; }
 
 /* audit */
+.responsive-panel { margin-bottom: 16px; }
 .audit-switch { display: inline-flex; padding: 3px; background: #ede9fe; border-radius: 12px; margin-bottom: 12px; }
 .audit-view { padding: 7px 14px; border: 0; background: transparent; border-radius: 9px; font-family: inherit; font-size: 13px; font-weight: 600; color: #6d28d9; cursor: pointer; }
 .audit-view.active { background: #fff; color: #0f172a; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); }

@@ -304,6 +304,7 @@
               <button type="button" id="clearColorHistory" class="palette-delete icon-btn" title="Clear history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg><span>Clear</span></button>
             </div>
             <div id="colorHistoryList" class="color-history-list"></div>
+            <p id="colorHistoryHint" class="ds-desc hint-below"></p>
           </div>
         </div>
 
@@ -362,7 +363,7 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Capture</h1>
-            <p class="page-sub">Take screenshots, record your screen and preview the page on other devices.</p>
+            <p class="page-sub">Take screenshots and record your screen.</p>
           </div>
         </div>
         <div class="panel">
@@ -417,15 +418,6 @@
             Record Screen
           </button>
           <p class="ds-desc hint-below">Records your screen, a window or a tab, with optional audio and microphone. Videos are saved to your Downloads folder.</p>
-        </div>
-
-        <div class="panel tool-panel">
-          <div class="ds-header"><h2>Responsive Preview</h2></div>
-          <button id="openResponsive" class="btn-primary" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6"/></svg>
-            Open Responsive Preview
-          </button>
-          <p class="ds-desc hint-below">Shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
         </div>
       </div>
 
@@ -636,13 +628,22 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Page Audit</h1>
-            <p class="page-sub">SEO, accessibility and performance checks.</p>
+            <p class="page-sub">Screen sizes, SEO, accessibility and speed.</p>
           </div>
           <div class="head-actions">
             <button type="button" id="auditRescan" class="btn-ghost">Rescan</button>
             <button type="button" id="copyAudit" class="btn-download" disabled>Copy report</button>
           </div>
         </div>
+        <div class="panel responsive-panel">
+          <div class="ds-header"><h2>Responsive Preview</h2></div>
+          <button id="openResponsive" class="btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6"/></svg>
+            Open Responsive Preview
+          </button>
+          <p class="ds-desc hint-below">Shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
+        </div>
+
         <div class="audit-switch" role="group" aria-label="Report">
           <button type="button" class="audit-view active" data-view="seo">SEO &amp; Meta</button>
           <button type="button" class="audit-view" data-view="a11y">Accessibility</button>

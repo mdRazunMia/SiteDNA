@@ -25,9 +25,9 @@
   - [8. Script Explorer (`JS Inspector` Tab)](#8-script-explorer-js-inspector-tab)
   - [9. Color Tools: Formats, Shades, Contrast & Palettes (`Colors` Tab)](#9-color-tools-formats-shades-contrast--palettes-colors-tab)
   - [10. Design Token Export Formats (`Design` Tab)](#10-design-token-export-formats-design-tab)
-  - [11. Element Screenshot & Responsive Preview (`Capture` Tab)](#11-element-screenshot--responsive-preview-capture-tab)
+  - [11. Element Screenshot (`Capture` Tab)](#11-element-screenshot-capture-tab)
   - [12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)](#12-ruler-edit-page--copy-element-as-code-inspect-tab)
-  - [13. SEO & Accessibility (`Audit` Tab)](#13-seo--accessibility-audit-tab)
+  - [13. Responsive Preview, SEO & Accessibility (`Audit` Tab)](#13-responsive-preview-seo--accessibility-audit-tab)
   - [14. Keyboard Shortcuts (`Shortcuts` Tab)](#14-keyboard-shortcuts-shortcuts-tab)
   - [15. Motion Inspector (`Inspect` Tab)](#15-motion-inspector-inspect-tab)
   - [16. Font Downloader & Free Alternatives (`Assets` Tab)](#16-font-downloader--free-alternatives-assets-tab)
@@ -55,7 +55,7 @@
 | **Contrast & Color Tools** (`Colors` tab) | HEX / RGB / HSL / OKLCH for the picked color, a 50–950 shade scale, a WCAG contrast checker with a suggested passing color, and named saved palettes | Copy any value, shades as CSS variables or Tailwind, palettes as CSS |
 | **Token Export** (`Design` tab) | The extracted design system as CSS custom properties, a Tailwind `theme.extend` config, or W3C design-token JSON | Download or copy, next to Markdown |
 | **Element Screenshot** (`Capture` tab) | Click one element to capture exactly its box (scrolls for tall elements) | Opens in the Screenshot Editor |
-| **Responsive Preview** | The page at phone, large phone, tablet, laptop and desktop widths side by side, with zoom and rotate | Screenshot the whole preview into the editor |
+| **Responsive Preview** (`Audit` tab) | The page at phone, large phone, tablet, laptop and desktop widths side by side, with zoom and rotate | Screenshot the whole preview into the editor |
 | **Ruler & Spacing** (`Inspect` tab) | Hover for a margin / padding / size overlay, pin an element and hover another for the gap, drag to measure an area | Esc to stop |
 | **Edit Page** (`Inspect` tab) | Type on the live page to change text; Alt+click hides elements | Clean screenshots and quick mockups |
 | **Copy Element as Code** (`Inspect` tab) | Click any element to copy its HTML plus the CSS that styles it | Copy HTML / CSS / both, or open in CodePen |
@@ -247,10 +247,9 @@ Scripts are fetched from the popup without cookies, so files that need a login s
 
 The export menu next to **Export** offers Markdown (as before), **CSS variables** (`design-tokens-<host>.css`, a `:root` block grouped by color, font, font size, spacing, radius and shadow), a **Tailwind config** (`tailwind.config.js` with `theme.extend`), and **design-token JSON** (W3C Design Tokens format with `$type` / `$value`). **Copy** puts the same text on the clipboard. Colors are named by role (`text-1`, `background-2`, ...). The chosen format is remembered.
 
-### 11. Element Screenshot & Responsive Preview (`Capture` Tab)
+### 11. Element Screenshot (`Capture` Tab)
 
 - **Element** mode: the popup closes, hover highlights elements with their size, and a click captures exactly that element's box (tall elements are scrolled and stitched) and opens it in the Screenshot Editor. Esc cancels.
-- **Responsive Preview** opens `responsive.html` in a new tab with the page in frames at 375, 430, 768, 1280 and 1440 px wide (toggle devices, zoom 25–100%, rotate, reload). **Screenshot** sends the whole preview to the editor. To let sites that forbid framing (`X-Frame-Options`, CSP `frame-ancestors`) load, a session rule removes those two response headers for frames inside that preview tab only, and is removed when the tab closes. Pages load signed out in the preview.
 
 ### 12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)
 
@@ -258,8 +257,9 @@ The export menu next to **Export** offers Markdown (as before), **CSS variables*
 - **Edit Page** turns on `designMode` so any text can be edited, and Alt+click hides an element. A bar at the bottom has **Undo hide**, **Show all** and **Done**. Hidden elements stay hidden until the page reloads, so you can take a clean screenshot.
 - **Copy Element as Code**: click an element to copy its HTML (ids, classes, inline handlers and scripts removed, URLs made absolute) with generated classes and the CSS that differs from browser defaults (first 400 elements). The popup shows the last copied element with **HTML**, **CSS**, **Both** and **CodePen** buttons (stored as `lastElementCode`).
 
-### 13. SEO & Accessibility (`Audit` Tab)
+### 13. Responsive Preview, SEO & Accessibility (`Audit` Tab)
 
+- **Responsive Preview** opens `responsive.html` in a new tab with the page in frames at 375, 430, 768, 1280 and 1440 px wide (toggle devices, zoom 25–100%, rotate, reload). **Screenshot** sends the whole preview to the editor. To let sites that forbid framing (`X-Frame-Options`, CSP `frame-ancestors`) load, a session rule removes those two response headers for frames inside that preview tab only, and is removed when the tab closes. Pages load signed out in the preview.
 - **SEO & Meta**: a Google-style result preview, an Open Graph / Twitter social card preview, 14 checks (title and description length, one H1, heading order, canonical, lang, viewport, robots, Open Graph, Twitter card, image alt text, JSON-LD structured data, favicon), all meta tags (click to copy), the heading outline, word count and internal / external link counts.
 - **Accessibility** quick check: low-contrast text (computed against the real background, large text at 3:1), images without alt, unlabeled form fields, links and buttons without a name, empty or skipped headings, missing page language, positive tabindex and duplicate ids, each with examples and **Show** to outline them on the page. The **vision simulator** filters the page for protanopia, deuteranopia, tritanopia, grayscale, blur and low contrast; **Keyboard focus order** numbers every focusable element in Tab order. **Copy report** copies either report as text.
 
