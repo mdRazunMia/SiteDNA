@@ -34,6 +34,13 @@ function initEditor() {
   var baseImage = null;
   var currentFormat = 'png';
   var drawingState = { drawing: false, startX: 0, startY: 0, snapshot: null, penPoints: [] };
+  // The latest annotation, while its tool is still selected, so the color, size and blur
+  // controls can redraw it live
+  var lastEdit = null;
+  var editFrame = 0;
+  // Annotations that were not downloaded or copied yet; closing then needs a second Esc or right-click
+  var unsaved = false;
+  var historyTrimmed = false;
 
   // ===== Communication with popup / background =====
   chrome.runtime.onMessage.addListener(function(request) {
@@ -55,6 +62,9 @@ function initEditor() {
       ctx.drawImage(img, 0, 0);
       baseImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
       undoStack = [baseImage];
+      lastEdit = null;
+      unsaved = false;
+      historyTrimmed = false;
       setTool('none');
       updateSizeLabel();
       fitInitialZoom();
@@ -215,6 +225,9 @@ function initEditor() {
 
   // ===== Tools =====
   function setTool(tool) {
+    // Choosing a tool finishes the latest annotation; the controls then apply to the next one
+    flushEdit();
+    lastEdit = null;
     currentTool = tool;
     document.querySelectorAll('.tool-btn[data-tool]').forEach(function(btn) {
       btn.classList.toggle('active', btn.dataset.tool === tool);
@@ -224,9 +237,42 @@ function initEditor() {
     if (blurRow) blurRow.hidden = tool !== 'blur';
   }
 
-  function getBlurIntensity() {
-    return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / viewScale()));
+  function getBlurIntensity(scale) {
+    return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / scale));
   }
+
+  // Draw an annotation with the current color, size and blur settings, at the zoom it was made at
+  function renderEdit(edit) {
+    var size = getSize(edit.scale);
+    if (edit.tool === 'blur') applyBlur(edit.area, getBlurIntensity(edit.scale));
+    else if (edit.tool === 'text') renderText(edit.text, edit.start, size, edit.scale);
+    else if (edit.tool === 'pen') {
+      for (var i = 1; i < edit.points.length; i++) drawPenSegment(edit.points[i - 1], edit.points[i], size);
+    } else drawShape(ctx, edit.start.x, edit.start.y, edit.end.x, edit.end.y, getColor(), size);
+  }
+
+  function redrawLastEdit() {
+    editFrame = 0;
+    if (!lastEdit) return;
+    restoreState(lastEdit.snapshot);
+    renderEdit(lastEdit);
+  }
+
+  // Redraw at most once per frame while a control is dragged
+  function scheduleRedraw() {
+    if (lastEdit) unsaved = true;
+    if (lastEdit && !editFrame) editFrame = requestAnimationFrame(redrawLastEdit);
+  }
+
+  // Apply a control change that is still waiting for its frame
+  function flushEdit() {
+    if (!editFrame) return;
+    cancelAnimationFrame(editFrame);
+    redrawLastEdit();
+  }
+
+  if (colorInput) colorInput.addEventListener('input', scheduleRedraw);
+  if (sizeInput) sizeInput.addEventListener('input', scheduleRedraw);
 
   if (blurInput) {
     try {
@@ -239,6 +285,7 @@ function initEditor() {
     syncBlurLabel();
     blurInput.addEventListener('input', function() {
       syncBlurLabel();
+      scheduleRedraw();
       try { localStorage.setItem('sitedna.blurIntensity', blurInput.value); } catch (e) {}
     });
   }
@@ -246,7 +293,8 @@ function initEditor() {
   if (toolbar) {
     toolbar.querySelectorAll('.tool-btn[data-tool]').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        setTool(btn.dataset.tool);
+        // Clicking the active tool again turns drawing off
+        setTool(btn.dataset.tool === currentTool ? 'none' : btn.dataset.tool);
       });
     });
   }
@@ -256,8 +304,8 @@ function initEditor() {
   }
 
   // Sizes are chosen in screen pixels; convert to image pixels for the current zoom
-  function getSize() {
-    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / viewScale();
+  function getSize(scale) {
+    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / (scale || viewScale());
   }
 
   function getPoint(e) {
@@ -275,7 +323,10 @@ function initEditor() {
     undoStack.push(data);
     // Full-page screenshots are huge; keep the undo history under ~400 MB (always at least 3 steps)
     var maxStates = Math.max(3, Math.min(30, Math.floor(400e6 / (data.data.length || 1))));
-    while (undoStack.length > maxStates) undoStack.splice(1, 1); // keep the original image at index 0
+    while (undoStack.length > maxStates) {
+      undoStack.splice(1, 1); // keep the original image at index 0
+      historyTrimmed = true;
+    }
   }
 
   function restoreState(data) {
@@ -290,25 +341,31 @@ function initEditor() {
     return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
   }
 
+  // A sharp arrow drawn as one filled shape: a thin tail that widens towards a pointed,
+  // swept-back head whose tip is exactly at (toX, toY)
   function drawArrow(ctx, fromX, fromY, toX, toY, color, width) {
-    var head = Math.max(width * 3, 10);
-    var dx = toX - fromX;
-    var dy = toY - fromY;
-    var angle = Math.atan2(dy, dx);
+    var length = Math.hypot(toX - fromX, toY - fromY);
+    if (!length) return;
+    var head = Math.max(width * 4.5, 12);
+    // Shrink the whole head on short arrows so some of the tail stays visible
+    var fit = Math.min(1, length / (head * 1.4));
+    head *= fit;
+    var wing = head * 0.4;                // half the head's width
+    var neck = length - head * 0.8;       // where the tail meets the head, inside the wings
+    var neckHalf = width * fit * 0.55;
+    var tailHalf = Math.min(neckHalf, Math.max(width * fit * 0.12, 0.75)); // never too faint to see
     ctx.save();
-    ctx.strokeStyle = color;
+    ctx.translate(fromX, fromY);
+    ctx.rotate(Math.atan2(toY - fromY, toX - fromX));
     ctx.fillStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(fromX, fromY);
-    ctx.lineTo(toX, toY);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(toX, toY);
-    ctx.lineTo(toX - head * Math.cos(angle - Math.PI / 6), toY - head * Math.sin(angle - Math.PI / 6));
-    ctx.lineTo(toX - head * Math.cos(angle + Math.PI / 6), toY - head * Math.sin(angle + Math.PI / 6));
+    ctx.moveTo(0, -tailHalf);
+    ctx.lineTo(neck, -neckHalf);
+    ctx.lineTo(length - head, -wing);
+    ctx.lineTo(length, 0);
+    ctx.lineTo(length - head, wing);
+    ctx.lineTo(neck, neckHalf);
+    ctx.lineTo(0, tailHalf);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -355,13 +412,18 @@ function initEditor() {
     }
   }
 
-  function applyBlur(x1, y1, x2, y2) {
+  // The selected area in whole image pixels, or null when it is too small to blur
+  function blurArea(x1, y1, x2, y2) {
     var x = Math.max(0, Math.round(Math.min(x1, x2)));
     var y = Math.max(0, Math.round(Math.min(y1, y2)));
     var w = Math.min(canvas.width - x, Math.round(Math.abs(x2 - x1)));
     var h = Math.min(canvas.height - y, Math.round(Math.abs(y2 - y1)));
-    if (w < 4 || h < 4) return;
-    var radius = getBlurIntensity();
+    if (w < 4 || h < 4) return null;
+    return { x: x, y: y, w: w, h: h };
+  }
+
+  function applyBlur(area, radius) {
+    var x = area.x, y = area.y, w = area.w, h = area.h;
     // Blur a slightly larger area so the edges of the selection are not washed out
     var pad = radius * 2;
     var sx = Math.max(0, x - pad);
@@ -384,12 +446,20 @@ function initEditor() {
   function drawText(e) {
     var text = window.prompt('Enter annotation text:');
     if (!text) return;
+    flushEdit();
     saveState();
-    var point = getPoint(e);
-    var color = getColor();
-    var size = Math.max(getSize() * 3, 14 / viewScale());
+    unsaved = true;
+    lastEdit = {
+      tool: 'text', text: text, start: getPoint(e), scale: viewScale(),
+      snapshot: undoStack[undoStack.length - 1]
+    };
+    renderEdit(lastEdit);
+  }
+
+  function renderText(text, point, lineSize, scale) {
+    var size = Math.max(lineSize * 3, 14 / scale);
     ctx.save();
-    ctx.fillStyle = color;
+    ctx.fillStyle = getColor();
     ctx.font = 'bold ' + size + 'px "Segoe UI", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     var lines = text.split('\n');
@@ -400,9 +470,22 @@ function initEditor() {
     ctx.restore();
   }
 
+  function drawPenSegment(from, to, size) {
+    ctx.save();
+    ctx.strokeStyle = getColor();
+    ctx.lineWidth = size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // ===== Canvas events =====
   canvas.addEventListener('mousedown', function(e) {
-    if (currentTool === 'none') return;
+    if (currentTool === 'none' || e.button !== 0) return;
     e.preventDefault();
     if (currentTool === 'text') {
       drawText(e);
@@ -413,6 +496,7 @@ function initEditor() {
     drawingState.startX = point.x;
     drawingState.startY = point.y;
     drawingState.penPoints = [point];
+    flushEdit();
     saveState();
     drawingState.snapshot = undoStack[undoStack.length - 1];
   });
@@ -421,17 +505,7 @@ function initEditor() {
     if (!drawingState.drawing) return;
     var point = getPoint(e);
     if (currentTool === 'pen') {
-      ctx.save();
-      ctx.strokeStyle = getColor();
-      ctx.lineWidth = getSize();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      var last = drawingState.penPoints[drawingState.penPoints.length - 1];
-      ctx.moveTo(last.x, last.y);
-      ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-      ctx.restore();
+      drawPenSegment(drawingState.penPoints[drawingState.penPoints.length - 1], point, getSize());
       drawingState.penPoints.push(point);
     } else {
       restoreState(drawingState.snapshot);
@@ -440,35 +514,56 @@ function initEditor() {
   });
 
   function finishStroke(e) {
-    if (!drawingState.drawing) return;
+    if (!drawingState.drawing || (e.type === 'mouseup' && e.button !== 0)) return;
     drawingState.drawing = false;
     var point = getPoint(e);
-    if (currentTool === 'blur') {
-      restoreState(drawingState.snapshot);
-      applyBlur(drawingState.startX, drawingState.startY, point.x, point.y);
-    } else if (currentTool !== 'pen') {
-      restoreState(drawingState.snapshot);
-      drawShape(ctx, drawingState.startX, drawingState.startY, point.x, point.y, getColor(), getSize());
+    var edit = {
+      tool: currentTool,
+      start: { x: drawingState.startX, y: drawingState.startY },
+      end: point,
+      points: drawingState.penPoints,
+      scale: viewScale(),
+      snapshot: drawingState.snapshot
+    };
+    var tiny = Math.max(Math.abs(point.x - edit.start.x), Math.abs(point.y - edit.start.y)) * edit.scale < 3;
+    if (edit.tool === 'blur') edit.area = blurArea(edit.start.x, edit.start.y, point.x, point.y);
+    if (edit.tool === 'pen' ? edit.points.length < 2 : edit.tool === 'blur' ? !edit.area : tiny) {
+      // A plain click (e.g. to close the color picker) adds nothing, so the previous annotation
+      // stays adjustable
+      restoreState(undoStack.pop());
+      return;
     }
+    lastEdit = edit;
+    unsaved = true;
+    if (edit.tool === 'pen') return; // already drawn while moving
+    restoreState(edit.snapshot);
+    renderEdit(edit);
   }
 
   canvas.addEventListener('mouseup', finishStroke);
   canvas.addEventListener('mouseleave', finishStroke);
 
   // ===== Undo / Clear =====
-  if (undoBtn) {
-    undoBtn.addEventListener('click', function() {
-      if (undoStack.length <= 1) return;
-      undoStack.pop();
-      restoreState(undoStack[undoStack.length - 1]);
-    });
+  // Each entry after index 0 is the image as it was just before an annotation was added,
+  // so restoring the newest entry removes exactly the last annotation
+  function undo() {
+    if (drawingState.drawing || undoStack.length <= 1) return;
+    lastEdit = null;
+    restoreState(undoStack.pop());
+    // Back at the original screenshot there is nothing left to lose
+    unsaved = undoStack.length > 1 || historyTrimmed;
   }
+
+  if (undoBtn) undoBtn.addEventListener('click', undo);
 
   if (clearBtn) {
     clearBtn.addEventListener('click', function() {
       if (baseImage) {
         restoreState(baseImage);
         undoStack = [baseImage];
+        lastEdit = null;
+        unsaved = false;
+        historyTrimmed = false;
       }
     });
   }
@@ -523,6 +618,7 @@ function initEditor() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      unsaved = false;
       return;
     }
     var mimeType = format === 'jpg' ? 'image/jpeg' : 'image/webp';
@@ -543,6 +639,7 @@ function initEditor() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        unsaved = false;
       }, mimeType, 0.92);
     };
     img.onerror = function() { alert('Failed to process image.'); };
@@ -617,12 +714,14 @@ function initEditor() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    unsaved = false;
     setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
   }
 
   if (downloadBtn) {
     downloadBtn.addEventListener('click', function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      unsaved = true; // until the file or the copy is ready
       if (format === 'pdf') {
         buildPdfFromCanvas(function(pdfBlob) {
           if (!pdfBlob) { alert('Failed to create PDF.'); return; }
@@ -638,6 +737,7 @@ function initEditor() {
   }
 
   function flashCopied() {
+    unsaved = false;
     copyBtn.textContent = 'Copied!';
     setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1500);
   }
@@ -653,6 +753,7 @@ function initEditor() {
   if (copyBtn) {
     copyBtn.addEventListener('click', function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      unsaved = true; // until the file or the copy is ready
       // Make sure this window has focus; the clipboard rejects writes from an unfocused document
       // (e.g. after the text prompt dialog closes).
       window.focus();
@@ -687,14 +788,60 @@ function initEditor() {
     });
   }
 
+  // ===== Closing: Esc or right-click, like the native screenshot tools =====
+  var closeNotice = null;
+  var closeTimer = 0;
+
+  function closeEditor() {
+    chrome.tabs.getCurrent(function(tab) {
+      if (tab) chrome.tabs.remove(tab.id);
+      else window.close();
+    });
+  }
+
+  function hideCloseNotice() {
+    clearTimeout(closeTimer);
+    if (closeNotice) closeNotice.remove();
+    closeNotice = null;
+  }
+
+  function requestClose() {
+    if (drawingState.drawing) {
+      // Halfway through a drag, only that annotation is cancelled
+      drawingState.drawing = false;
+      restoreState(undoStack.pop());
+      return;
+    }
+    if (!unsaved || closeNotice) { closeEditor(); return; }
+    closeNotice = document.createElement('div');
+    closeNotice.className = 'close-notice';
+    closeNotice.setAttribute('role', 'alert');
+    closeNotice.textContent = 'Your changes are not saved. Press Esc or right-click again to close.';
+    document.body.appendChild(closeNotice);
+    closeTimer = setTimeout(hideCloseNotice, 4000);
+  }
+
+  document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    requestClose();
+  });
+
+  // Going back to work withdraws the warning
+  document.addEventListener('mousedown', function(e) { if (e.button === 0) hideCloseNotice(); }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape' || e.repeat) return;
+    // In the format menu, Esc only closes the menu
+    if (e.target && e.target.tagName === 'SELECT') { e.target.blur(); return; }
+    e.preventDefault();
+    requestClose();
+  });
+
   // Keyboard shortcuts
   document.addEventListener('keydown', function(e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
       e.preventDefault();
-      if (undoStack.length > 1) {
-        undoStack.pop();
-        restoreState(undoStack[undoStack.length - 1]);
-      }
+      undo();
     }
   });
 }

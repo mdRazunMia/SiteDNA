@@ -23,7 +23,7 @@ var FILES = [
   'manifest.json',
   'background.js',
   'config.js', 'auth.js', 'host-access.js',
-  'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-devtools.js',
+  'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-prefs.js', 'recorder-camera-worker.js', 'popup-devtools.js',
   'popup-insights.js', 'popup-tools.js', 'styles.css',
   'page-scan.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js',
   'page-insights.js', 'content.js',
@@ -31,6 +31,7 @@ var FILES = [
   'recorder.html', 'recorder.js', 'recorder.css',
   'responsive.html', 'responsive.js',
   'icon16.png', 'icon48.png', 'icon128.png',
+  'logo-algomigo.png', 'logo-wellit.png',
   'lib/jszip.min.js', 'lib/FileSaver.min.js', 'lib/js-beautify.js', 'lib/js-beautify-worker.js'
 ];
 

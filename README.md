@@ -25,9 +25,9 @@
   - [8. Script Explorer (`JS Inspector` Tab)](#8-script-explorer-js-inspector-tab)
   - [9. Color Tools: Formats, Shades, Contrast & Palettes (`Colors` Tab)](#9-color-tools-formats-shades-contrast--palettes-colors-tab)
   - [10. Design Token Export Formats (`Design` Tab)](#10-design-token-export-formats-design-tab)
-  - [11. Element Screenshot & Responsive Preview (`Capture` Tab)](#11-element-screenshot--responsive-preview-capture-tab)
+  - [11. Element Screenshot (`Capture` Tab)](#11-element-screenshot-capture-tab)
   - [12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)](#12-ruler-edit-page--copy-element-as-code-inspect-tab)
-  - [13. SEO & Accessibility (`Audit` Tab)](#13-seo--accessibility-audit-tab)
+  - [13. Responsive Preview, SEO & Accessibility (`Audit` Tab)](#13-responsive-preview-seo--accessibility-audit-tab)
   - [14. Keyboard Shortcuts (`Shortcuts` Tab)](#14-keyboard-shortcuts-shortcuts-tab)
   - [15. Motion Inspector (`Inspect` Tab)](#15-motion-inspector-inspect-tab)
   - [16. Font Downloader & Free Alternatives (`Assets` Tab)](#16-font-downloader--free-alternatives-assets-tab)
@@ -54,8 +54,9 @@
 | **Inspect** | Real-time DOM hover highlight, floating CSS tooltip, and scroll-synced tracking | Copy computed CSS block from page tooltip or popup panel |
 | **Contrast & Color Tools** (`Colors` tab) | HEX / RGB / HSL / OKLCH for the picked color, a 50–950 shade scale, a WCAG contrast checker with a suggested passing color, and named saved palettes | Copy any value, shades as CSS variables or Tailwind, palettes as CSS |
 | **Token Export** (`Design` tab) | The extracted design system as CSS custom properties, a Tailwind `theme.extend` config, or W3C design-token JSON | Download or copy, next to Markdown |
+| **Screen & Camera Recording** (`Capture` tab) | Records a screen, window or tab, the front camera, or the screen with the camera in a round picture in a corner | System audio, microphone, WebM or MP4; preview before saving |
 | **Element Screenshot** (`Capture` tab) | Click one element to capture exactly its box (scrolls for tall elements) | Opens in the Screenshot Editor |
-| **Responsive Preview** | The page at phone, large phone, tablet, laptop and desktop widths side by side, with zoom and rotate | Screenshot the whole preview into the editor |
+| **Responsive Preview** (`Audit` tab) | The page at phone, large phone, tablet, laptop and desktop widths side by side, with zoom and rotate | Screenshot the whole preview into the editor |
 | **Ruler & Spacing** (`Inspect` tab) | Hover for a margin / padding / size overlay, pin an element and hover another for the gap, drag to measure an area | Esc to stop |
 | **Edit Page** (`Inspect` tab) | Type on the live page to change text; Alt+click hides elements | Clean screenshots and quick mockups |
 | **Copy Element as Code** (`Inspect` tab) | Click any element to copy its HTML plus the CSS that styles it | Copy HTML / CSS / both, or open in CodePen |
@@ -119,7 +120,7 @@ A canvas-backed eyedropper built for sampling exact rendered pixels (including i
    - Smart viewport edge-flipping so the tooltip stays visible near screen edges
 3. **Scroll Sync** — Scrolling the page while the picker is active automatically triggers a viewport re-capture (`recaptureViewport`) so sampled pixels stay accurate.
 4. **Pick & Auto-Release** — Clicking any pixel copies the HEX value to the clipboard, shows a `Copied #xxxxxx!` toast on the page, records the color, and automatically disables the picker to restore normal browsing. Press `Escape` to cancel at any time.
-5. **Picked Color & History** — Reopening the popup shows the most recent color swatch (`HEX` + `RGB` with a **Copy** button) and a deduplicated **History** grid (up to 20 recent picks for the current page session) with click-to-copy chips and a **Clear** button.
+5. **Picked Color & History** — Reopening the popup shows the most recent color swatch (`HEX` + `RGB` with a **Copy** button) and a deduplicated **History** grid (your last 20 picks; the oldest drops off when a new color is added) with click-to-copy chips and a **Clear** button.
 
 ---
 
@@ -216,10 +217,12 @@ Automatically discovers up to **200** unique visual assets on the active page fr
 
 The first time the tab opens, the popup runs `PageScan.collectPageSignals()` (in `page-scan.js`) inside the page's own JavaScript context (`chrome.scripting.executeScript` with `world: 'MAIN'`). Running there lets it read page globals such as `React.version`, `jQuery.fn.jquery`, `Vue.version`, or `google_tag_manager`, so most results come with a version number. It also gathers script, stylesheet, and iframe URLs, the `<meta name="generator">` tag, DOM markers (`#__next`, `[ng-version]`, `astro-island`, …), and class-name statistics. Nothing on the page is changed.
 
-`PageScan.detectTech()` then matches those signals against 124 rules, grouped as Frameworks, CMS, Ecommerce & Payments, UI & CSS, JavaScript Libraries, Analytics, Marketing & Chat, Monitoring, CDN & Hosting, Fonts, Widgets, and Developer Tools. URL rules match specific file names and hosts, not loose words, so a file called `segment-tree.js` is not reported as Segment.
+`PageScan.detectTech()` then matches those signals against 134 rules, grouped as Languages, Frameworks, CMS, Ecommerce & Payments, UI & CSS, JavaScript Libraries, Analytics, Marketing & Chat, Monitoring, CDN & Hosting, Fonts, Widgets, and Developer Tools. URL rules match specific file names and hosts, not loose words, so a file called `segment-tree.js` is not reported as Segment.
 
 - **Confirmed**: found in the page's code, resources, or markup.
-- **Likely**: a guess from class names only (Tailwind CSS, Bootstrap).
+- **Likely**: a best guess, such as Tailwind CSS or Bootstrap from class names alone.
+- **Plain pages**: when no framework, CMS, or library is found, the tab says so and lists the HTML, CSS, and JavaScript the page uses. JavaScript is marked Likely, because a library bundled into the site's own files can leave no trace.
+- **Hosting** is recognized from addresses such as `github.io`, `netlify.app`, and `vercel.app`. A site on its own domain doesn't show its host this way.
 - **Copy list** copies a plain-text list grouped by category. **Rescan** reads the page again (useful after it finishes loading or after you interact with it).
 
 ### 8. Script Explorer (`JS Inspector` Tab)
@@ -245,10 +248,9 @@ Scripts are fetched from the popup without cookies, so files that need a login s
 
 The export menu next to **Export** offers Markdown (as before), **CSS variables** (`design-tokens-<host>.css`, a `:root` block grouped by color, font, font size, spacing, radius and shadow), a **Tailwind config** (`tailwind.config.js` with `theme.extend`), and **design-token JSON** (W3C Design Tokens format with `$type` / `$value`). **Copy** puts the same text on the clipboard. Colors are named by role (`text-1`, `background-2`, ...). The chosen format is remembered.
 
-### 11. Element Screenshot & Responsive Preview (`Capture` Tab)
+### 11. Element Screenshot (`Capture` Tab)
 
 - **Element** mode: the popup closes, hover highlights elements with their size, and a click captures exactly that element's box (tall elements are scrolled and stitched) and opens it in the Screenshot Editor. Esc cancels.
-- **Responsive Preview** opens `responsive.html` in a new tab with the page in frames at 375, 430, 768, 1280 and 1440 px wide (toggle devices, zoom 25–100%, rotate, reload). **Screenshot** sends the whole preview to the editor. To let sites that forbid framing (`X-Frame-Options`, CSP `frame-ancestors`) load, a session rule removes those two response headers for frames inside that preview tab only, and is removed when the tab closes. Pages load signed out in the preview.
 
 ### 12. Ruler, Edit Page & Copy Element as Code (`Inspect` Tab)
 
@@ -256,8 +258,9 @@ The export menu next to **Export** offers Markdown (as before), **CSS variables*
 - **Edit Page** turns on `designMode` so any text can be edited, and Alt+click hides an element. A bar at the bottom has **Undo hide**, **Show all** and **Done**. Hidden elements stay hidden until the page reloads, so you can take a clean screenshot.
 - **Copy Element as Code**: click an element to copy its HTML (ids, classes, inline handlers and scripts removed, URLs made absolute) with generated classes and the CSS that differs from browser defaults (first 400 elements). The popup shows the last copied element with **HTML**, **CSS**, **Both** and **CodePen** buttons (stored as `lastElementCode`).
 
-### 13. SEO & Accessibility (`Audit` Tab)
+### 13. Responsive Preview, SEO & Accessibility (`Audit` Tab)
 
+- **Responsive Preview** opens `responsive.html` in a new tab with the page in frames at 375, 430, 768, 1280 and 1440 px wide (toggle devices, zoom 25–100%, rotate, reload). **Screenshot** sends the whole preview to the editor. To let sites that forbid framing (`X-Frame-Options`, CSP `frame-ancestors`) load, a session rule removes those two response headers for frames inside that preview tab only, and is removed when the tab closes. If site access has not been given yet, the page explains why it is needed and asks with an **Allow access** button; sites that answer with an error or can't be reached show a message, and **Open** shows the page in its own window at that width. Pages load signed out in the preview.
 - **SEO & Meta**: a Google-style result preview, an Open Graph / Twitter social card preview, 14 checks (title and description length, one H1, heading order, canonical, lang, viewport, robots, Open Graph, Twitter card, image alt text, JSON-LD structured data, favicon), all meta tags (click to copy), the heading outline, word count and internal / external link counts.
 - **Accessibility** quick check: low-contrast text (computed against the real background, large text at 3:1), images without alt, unlabeled form fields, links and buttons without a name, empty or skipped headings, missing page language, positive tabindex and duplicate ids, each with examples and **Show** to outline them on the page. The **vision simulator** filters the page for protanopia, deuteranopia, tritanopia, grayscale, blur and low contrast; **Keyboard focus order** numbers every focusable element in Tab order. **Copy report** copies either report as text.
 
@@ -428,12 +431,15 @@ design-system-extractor/
 ├── popup-insights.js      # Popup controller for the Motion Inspector, the Fonts filter and the Performance view
 ├── page-tools.js          # Content script: element screenshot, ruler & spacing, edit page, copy element as code, SEO data, accessibility check, vision simulator, focus order ("pt:" messages)
 ├── popup-tools.js         # Popup controller for the color tools, token export, element/responsive capture, Inspect tools, asset filters, Audit (SEO & A11y) and Shortcuts tabs
+├── recorder.html / .js / .css # Screen and camera recorder window
+├── recorder-camera-worker.js  # Draws the camera on top of the screen recording
 ├── responsive.html / .js  # Responsive Preview page
 ├── font-finder.js         # Content script loaded before content.js: hover Font Identifier (+ pure helpers, tested in tests/font-finder.test.js)
 ├── content.js             # Content script: design token extraction, asset discovery, CSS inspector, pixel picker, region overlay
 ├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
 ├── popup-cards.js         # Pure helpers for the Design tab token cards (preview slicing, hostname chip text)
+├── popup-prefs.js         # Remembers the choice made in each inner tab (localStorage)
 ├── page-scan.js           # Page scanner (runs in the page) + tech-detection rules and script-list helpers
 ├── popup-devtools.js      # Tech Stack and JS Inspector tab controller
 ├── styles.css             # Popup stylesheet

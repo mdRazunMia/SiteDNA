@@ -121,6 +121,43 @@ test('techAsText lists technologies by category', function () {
   assert.strictEqual(text, 'Tech stack for example.com\n\nFrameworks\n- React 18.2.0\n\nAnalytics\n- Hotjar\n');
 });
 
+// ---- hosting and plain pages ----
+
+test('detectTech recognizes hosting from the page address', function () {
+  var hostOf = function (host) { return PageScan.detectTech({ host: host }).map(function (t) { return t.name; }); };
+  assert.deepStrictEqual(hostOf('someone.github.io'), ['GitHub Pages']);
+  assert.deepStrictEqual(hostOf('my-app.vercel.app'), ['Vercel']);
+  assert.deepStrictEqual(hostOf('my-app.netlify.app'), ['Netlify']);
+  assert.deepStrictEqual(hostOf('github.io.example.com'), []);
+  assert.deepStrictEqual(hostOf('notgithub.io'), []);
+});
+
+var PLAIN = {
+  host: 'someone.github.io', html: true, styleCount: 1,
+  scriptList: [{ kind: 'external', src: 'https://someone.github.io/app.js' }, { kind: 'external', src: 'https://someone.github.io/theme.js' }]
+};
+
+test('detectTech lists HTML, CSS and JavaScript for a page with no framework or library', function () {
+  var list = PageScan.detectTech(PLAIN);
+  assert.deepStrictEqual(list.map(function (t) { return t.name; }), ['HTML', 'CSS', 'Plain JavaScript', 'GitHub Pages']);
+  assert.strictEqual(find(list, 'CSS').detail, '1 stylesheet');
+  assert.strictEqual(find(list, 'Plain JavaScript').detail, '2 scripts');
+  assert.strictEqual(find(list, 'Plain JavaScript').confidence, 'likely');
+  assert.strictEqual(find(list, 'GitHub Pages').detail, 'Hosting');
+  assert.strictEqual(PageScan.isPlain(list), true);
+});
+
+test('detectTech leaves the plain languages out when a framework or library is found', function () {
+  var list = PageScan.detectTech(Object.assign({ probes: { react: '18.2.0' } }, PLAIN));
+  assert.deepStrictEqual(list.map(function (t) { return t.name; }), ['React', 'GitHub Pages']);
+  assert.strictEqual(PageScan.isPlain(list), false);
+});
+
+test('detectTech does not report JavaScript for a page without scripts', function () {
+  var list = PageScan.detectTech({ html: true, styleCount: 0, scriptList: [] });
+  assert.deepStrictEqual(list.map(function (t) { return t.name; }), ['HTML']);
+});
+
 // ---- script helpers ----
 
 test('siteOf keeps the registrable part of a hostname', function () {

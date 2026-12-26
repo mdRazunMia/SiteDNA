@@ -12,24 +12,34 @@
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-right: 6px; }
     .brand img { width: 22px; height: 22px; }
     .url { flex: 1 1 320px; display: flex; gap: 6px; min-width: 240px; }
-    .url input { flex: 1; padding: 8px 12px; border: 1px solid #ddd6fe; border-radius: 10px; font: inherit; font-size: 13px; }
+    .url input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid #ddd6fe; border-radius: 10px; font: inherit; font-size: 13px; }
     .url input:focus { outline: 2px solid #8b5cf6; outline-offset: -1px; }
-    button, select { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; background: #f3efff; color: #6d28d9; }
+    button, select { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 10px; height: 34px; padding: 0 12px; white-space: nowrap; cursor: pointer; background: #f3efff; color: #6d28d9; }
     button:hover { background: #ede9fe; }
     button.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: #fff; }
     select { padding-right: 8px; }
     .devices { display: flex; gap: 6px; flex-wrap: wrap; }
-    .dev-toggle { background: #fff; border: 1px solid #ddd6fe; color: #475569; padding: 6px 10px; }
+    .dev-toggle { background: #fff; border: 1px solid #ddd6fe; color: #475569; padding: 0 10px; }
     .dev-toggle.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
     .note { font-size: 12px; color: #64748b; padding: 6px 16px 0; }
     .stage { flex: 1; overflow: auto; padding: 18px 16px 30px; }
     .row { display: flex; gap: 28px; align-items: flex-start; width: max-content; }
     .device { display: flex; flex-direction: column; gap: 8px; }
-    .device-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
+    .device-head { display: flex; align-items: center; gap: 12px; font-size: 13px; }
     .device-head strong { font-size: 13px; }
     .device-head span { color: #64748b; font-size: 12px; }
     .frame-box { position: relative; background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px #e9e5f5, 0 12px 30px rgba(15, 23, 42, 0.10); overflow: hidden; }
     .frame-box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #fff; }
+    .message { max-width: 520px; margin: 48px auto; padding: 28px; background: #fff; border: 1px solid #ede9fe; border-radius: 18px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08); text-align: center; }
+    .message h2 { font-size: 18px; margin-bottom: 8px; }
+    .message p { font-size: 14px; line-height: 1.5; color: #475569; }
+    .message .small { margin-top: 14px; font-size: 12px; color: #64748b; }
+    .message .denied { margin-top: 12px; color: #b91c1c; }
+    .message-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+    .warning { display: flex; align-items: center; gap: 12px; margin: 10px 16px 0; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; font-size: 13px; color: #78350f; }
+    .warning span { flex: 1; }
+    .message[hidden], .warning[hidden], .row[hidden] { display: none; }
+    .device-open { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 7px; margin-left: auto; }
     .empty { margin: 60px auto; text-align: center; color: #64748b; font-size: 14px; }
   </style>
 </head>
@@ -52,8 +62,22 @@
     <button type="button" id="reload">Reload all</button>
     <button type="button" id="shot" class="primary">Screenshot</button>
   </div>
-  <p class="note">Pages load signed out inside the preview, and a few sites refuse to load in frames at all.</p>
-  <div class="stage"><div class="row" id="row"></div></div>
+  <p class="note">Pages load signed out inside the preview. If a site stays blank here, click Open above a device to see it in its own window.</p>
+  <div class="warning" id="warning" role="status" hidden><span id="warningText"></span><button type="button" id="warningAllow" class="primary">Allow access</button></div>
+  <div class="stage">
+    <div class="message" id="allow" hidden>
+      <h2>Allow access to preview this site</h2>
+      <p>Many websites don't let other pages show them in a frame. Design Scanner can load them here, but it needs your permission first. Click Allow access, then choose Allow in the browser's message.</p>
+      <p class="denied" id="allowDenied" hidden>Access was not allowed. You can try again, or continue without it.</p>
+      <div class="message-actions">
+        <button type="button" id="allowBtn" class="primary">Allow access</button>
+        <button type="button" id="skipAllow">Continue without it</button>
+      </div>
+      <p class="small">The browser asks for access to all websites, because you can preview any address. You can remove it later in the extension's settings.</p>
+    </div>
+    <div class="row" id="row"></div>
+  </div>
+  <script src="host-access.js"></script>
   <script src="responsive.js"></script>
 </body>
 </html>

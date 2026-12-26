@@ -36,9 +36,68 @@
     });
   }
 
+  // ---- site access ----
+  // Without it, sites that forbid framing show only the browser's error inside each device.
+  var access = false;
+  var skipped = false;
+
+  function warn(text, canAllow) {
+    $('warning').hidden = !text;
+    $('warningText').textContent = text || '';
+    $('warningAllow').hidden = !canAllow;
+  }
+
+  function allowAccess() {
+    // Straight from the click: browsers only ask during a user gesture
+    HostAccess.request().then(function (ok) {
+      access = ok;
+      $('allowDenied').hidden = ok;
+      if (ok) prepareFrames(render);
+    });
+  }
+
+  // Lets pages that forbid framing (X-Frame-Options / CSP frame-ancestors) load in this tab only
+  function prepareFrames(done) {
+    chrome.runtime.sendMessage({ action: 'responsive:allowFrames' }, function () {
+      void chrome.runtime.lastError;
+      done();
+    });
+  }
+
+  // A frame can't tell why it stayed empty, so ask the site directly and explain a failure
+  var checkId = 0;
+  function checkSite() {
+    var id = ++checkId;
+    if (!access) {
+      warn('Without site access, some websites refuse to load here.', true);
+      return;
+    }
+    warn('');
+    var host = '';
+    try { host = new URL(currentUrl).host; } catch (e) {}
+    fetch(currentUrl, { credentials: 'omit', cache: 'no-store' }).then(function (r) {
+      if (r.body) r.body.cancel().catch(function () {});
+      if (id === checkId && r.status >= 400) {
+        warn(host + ' answered with error ' + r.status + '. The site may block previews or need you to sign in.');
+      }
+    }, function () {
+      if (id === checkId) warn(host + ' could not be reached. Check the address and your connection, then click Reload all.');
+    });
+  }
+
+  function openInWindow(w, h) {
+    chrome.windows.create({ url: currentUrl, type: 'popup', width: w, height: Math.min(h, screen.availHeight) });
+  }
+
   function render() {
     row.textContent = '';
+    var ask = !access && !skipped && /^https?:\/\//i.test(currentUrl);
+    $('allow').hidden = !ask;
+    row.hidden = ask;
+    if (ask) { checkId++; warn(''); return; }
     if (!/^https?:\/\//i.test(currentUrl)) {
+      checkId++;
+      warn('');
       row.appendChild(el('p', 'empty', 'Enter a web address above to preview it.'));
       return;
     }
@@ -49,6 +108,11 @@
       var head = el('div', 'device-head');
       head.appendChild(el('strong', null, d.name));
       head.appendChild(el('span', null, w + ' \u00d7 ' + h));
+      var open = el('button', 'device-open', 'Open');
+      open.type = 'button';
+      open.title = 'Open this page in its own window at this width';
+      open.addEventListener('click', function () { openInWindow(w, h); });
+      head.appendChild(open);
       wrap.appendChild(head);
       var box = el('div', 'frame-box');
       box.style.width = Math.round(w * z) + 'px';
@@ -69,14 +133,14 @@
       row.appendChild(wrap);
     });
     if (!row.children.length) row.appendChild(el('p', 'empty', 'Choose at least one device above.'));
+    checkSite();
   }
 
   function start() {
-    // Let pages that forbid framing (X-Frame-Options / CSP frame-ancestors) load in this tab only
-    chrome.runtime.sendMessage({ action: 'responsive:allowFrames' }, function () {
-      void chrome.runtime.lastError;
-      toggles();
-      render();
+    toggles();
+    HostAccess.has().then(function (ok) {
+      access = ok;
+      prepareFrames(render);
     });
   }
 
@@ -92,6 +156,9 @@
   zoomSel.addEventListener('change', function () { prefs.zoom = zoomSel.value; save(); render(); });
   $('rotate').addEventListener('click', function () { prefs.rotated = !prefs.rotated; save(); render(); });
   $('reload').addEventListener('click', render);
+  $('allowBtn').addEventListener('click', allowAccess);
+  $('warningAllow').addEventListener('click', allowAccess);
+  $('skipAllow').addEventListener('click', function () { skipped = true; render(); });
   $('shot').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;

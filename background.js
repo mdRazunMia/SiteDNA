@@ -433,7 +433,7 @@ function signInWithGoogleInBackground(sender) {
 
 // ===== COLOR PICKER HISTORY =====
 
-const COLOR_HISTORY_LIMIT = 30;
+const COLOR_HISTORY_LIMIT = 20; // the oldest colors drop off; popup.js shows the same limit
 
 async function saveColorToHistory(color) {
   if (!color || !color.hex) return;

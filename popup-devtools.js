@@ -10,7 +10,7 @@ var PopupDevtools = (function () {
     scanPromise: null,
     loaded: { techstack: false, jsinspector: false },
     scripts: [],
-    filter: 'all',
+    filter: PopupPrefs.get('jsFilter', ['all', 'first', 'third', 'inline'], 'all'),
     sources: {},
     current: null,
     view: 'pretty'
@@ -168,7 +168,9 @@ var PopupDevtools = (function () {
       return;
     }
 
-    summary.textContent = list.length + (list.length === 1 ? ' technology' : ' technologies') + ' detected on ' + pageHost();
+    summary.textContent = PageScan.isPlain(list)
+      ? 'No known framework or library found on ' + pageHost() + '.'
+      : list.length + (list.length === 1 ? ' technology' : ' technologies') + ' detected on ' + pageHost();
     copyBtn.disabled = false;
 
     PageScan.groupTech(list).forEach(function (group) {
@@ -187,11 +189,11 @@ var PopupDevtools = (function () {
 
         var text = el('div', 'tech-text');
         text.appendChild(el('span', 'tech-name', t.name));
-        text.appendChild(el('span', 'tech-version', t.version ? 'v' + t.version.replace(/^v/, '') : 'Version unknown'));
+        text.appendChild(el('span', 'tech-version', t.detail || (t.version ? 'v' + t.version.replace(/^v/, '') : 'Version unknown')));
         item.appendChild(text);
 
         var tag = el('span', 'tech-tag tech-tag-' + t.confidence, t.confidence === 'likely' ? 'Likely' : 'Confirmed');
-        tag.title = t.confidence === 'likely' ? 'Guessed from class names' : 'Found in the page’s code or resources';
+        tag.title = t.confidence === 'likely' ? 'A best guess' : 'Found in the page’s code, resources or address';
         item.appendChild(tag);
         grid.appendChild(item);
       });
@@ -520,7 +522,8 @@ var PopupDevtools = (function () {
     bind('jsDownload', downloadCurrent);
     bind('jsZip', function () { HostAccess.withAccess(function () { downloadZip(); }); });
     document.querySelectorAll('.js-filter').forEach(function (b) {
-      b.addEventListener('click', function () { setFilter(b.dataset.filter); });
+      b.classList.toggle('active', b.dataset.filter === state.filter);
+      b.addEventListener('click', function () { PopupPrefs.set('jsFilter', b.dataset.filter); setFilter(b.dataset.filter); });
     });
     document.querySelectorAll('.js-view-btn').forEach(function (b) {
       b.addEventListener('click', function () { setView(b.dataset.view); });

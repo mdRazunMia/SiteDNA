@@ -148,7 +148,7 @@
               <option value="tailwind">Tailwind config (.js)</option>
               <option value="json">Design tokens (.json)</option>
             </select>
-            <button id="copyDesignExport" type="button" class="btn-ghost" title="Copy the export to the clipboard">Copy</button>
+            <button id="copyDesignExport" type="button" class="btn-ghost with-icon" title="Copy the export to the clipboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             <button id="downloadDesignSystem" type="button" class="btn-download" title="Download the design system">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Export
@@ -275,17 +275,19 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Colors</h1>
-            <p class="page-sub">Pick any color from the page. Hover over elements to preview, click to copy the color.</p>
+            <p class="page-sub">Pick, convert, check and save colors.</p>
           </div>
         </div>
         <div class="panel">
+          <div class="ds-header"><h2>Color Picker</h2></div>
           <div id="pickerStatus" class="inspector-status">Picker is <strong>OFF</strong></div>
           <button id="togglePicker" class="btn-primary">Enable Picker</button>
+          <p class="ds-desc hint-below">Hover over the page to preview a color, then click to copy it.</p>
 
           <div id="pickedColor" class="picked-color" style="display:none;">
             <div class="ds-header" style="margin-top:12px;">
               <h3>Picked Color</h3>
-              <button id="copyPickedColor" class="btn-copy" title="Copy color value">Copy</button>
+              <button type="button" id="copyPickedColor" class="btn-ghost btn-sm icon-btn" title="Copy color value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             </div>
             <div class="picked-color-display">
               <div class="picked-swatch" id="pickedSwatch"></div>
@@ -298,10 +300,11 @@
 
           <div id="colorHistory" class="color-history" style="display:none;">
             <div class="ds-header" style="margin-top:12px;">
-              <h3>History</h3>
-              <button id="clearColorHistory" class="btn-copy" title="Clear history">Clear</button>
+              <h3>History <span id="colorHistoryCount" class="history-count"></span></h3>
+              <button type="button" id="clearColorHistory" class="palette-delete icon-btn" title="Clear history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg><span>Clear</span></button>
             </div>
             <div id="colorHistoryList" class="color-history-list"></div>
+            <p id="colorHistoryHint" class="ds-desc hint-below"></p>
           </div>
         </div>
 
@@ -310,20 +313,19 @@
             <h2>Formats &amp; Shades</h2>
             <input type="color" id="formatColorPick" class="color-input" value="#7c3aed" title="Choose a color">
           </div>
-          <p class="ds-desc">Every format of the picked color, and a 50 to 950 shade scale. Click any value to copy it.</p>
           <div id="colorFormats" class="format-chips"></div>
           <div id="shadeScale" class="shade-scale"></div>
           <div class="row-actions">
-            <button type="button" id="copyShadesCss" class="btn-ghost btn-sm">Copy shades as CSS</button>
-            <button type="button" id="copyShadesTw" class="btn-ghost btn-sm">Copy as Tailwind</button>
+            <button type="button" id="copyShadesCss" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy shades as CSS</span></button>
+            <button type="button" id="copyShadesTw" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy as Tailwind</span></button>
             <button type="button" id="useAsText" class="btn-ghost btn-sm">Check as text color</button>
             <button type="button" id="useAsBg" class="btn-ghost btn-sm">Check as background</button>
           </div>
+          <p class="ds-desc hint-below">Every format of the picked color, and a 50 to 950 shade scale. Click any value to copy it.</p>
         </div>
 
         <div class="panel tool-panel" id="contrastPanel">
           <div class="ds-header"><h2>Contrast Checker</h2></div>
-          <p class="ds-desc">WCAG 2.2 contrast for text on a background. Normal text needs 4.5:1 (AA), large text 3:1.</p>
           <div class="contrast-inputs">
             <label class="contrast-field"><span>Text</span>
               <span class="contrast-input-wrap"><input type="color" id="ccFgPick" class="color-input" value="#6b7280"><input type="text" id="ccFg" value="#6b7280" spellcheck="false" maxlength="32"></span>
@@ -343,17 +345,16 @@
             <button type="button" id="ccFixBtn" class="fix-chip"></button>
             <button type="button" id="ccFixApply" class="btn-ghost btn-sm">Use it</button>
           </div>
+          <p class="ds-desc hint-below">WCAG 2.2 contrast for text on a background. Normal text needs 4.5:1 (AA), large text 3:1.</p>
         </div>
 
         <div class="panel tool-panel" id="palettePanel">
-          <div class="ds-header">
-            <h2>Saved Palettes</h2>
-            <div class="row-actions tight">
-              <button type="button" id="saveHistoryPalette" class="btn-copy">Save picked colors</button>
-              <button type="button" id="savePagePalette" class="btn-copy">Save page palette</button>
-            </div>
+          <div class="ds-header"><h2>Saved Palettes</h2></div>
+          <div class="palette-save">
+            <button type="button" id="saveHistoryPalette" class="btn-download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>Save picked colors</button>
+            <button type="button" id="savePagePalette" class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M12 12v5"/><path d="M9.5 14.5h5"/></svg>Save page palette</button>
           </div>
-          <p class="ds-desc">Keep colors under a name. Click a swatch to copy it, or copy a whole palette as CSS variables.</p>
+          <p class="ds-desc hint-below">Keep colors under a name. Click a swatch to copy it, or copy the whole palette.</p>
           <div id="paletteList" class="palette-list"></div>
         </div>
       </div>
@@ -362,12 +363,11 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Capture</h1>
-            <p class="page-sub">Capture the current page as a screenshot and download it in your preferred format.</p>
+            <p class="page-sub">Take screenshots and record your screen or camera.</p>
           </div>
         </div>
         <div class="panel">
-          <p class="ds-desc"><strong>Custom Region</strong> blurs the page so you can drag-select any area. <strong>Element</strong> lets you click one element (a card, a button, a section) to capture exactly that.</p>
-
+          <div class="ds-header"><h2>Screenshot</h2></div>
           <div class="screenshot-mode">
             <label class="mode-option">
               <input type="radio" name="screenshotMode" value="visible" checked>
@@ -386,6 +386,7 @@
               <span>Element</span>
             </label>
           </div>
+          <p class="ds-desc hint-below"><strong>Custom Region</strong> blurs the page so you can drag-select any area. <strong>Element</strong> lets you click one element (a card, a button, a section) to capture exactly that.</p>
 
           <div class="screenshot-format">
             <label>Format:</label>
@@ -402,7 +403,7 @@
             Capture Screenshot
           </button>
 
-          <p class="ds-desc">Screenshot opens in a new editor window where you can annotate.</p>
+          <p class="ds-desc hint-below">Screenshot opens in a new editor window where you can annotate.</p>
 
           <div id="screenshotProgress" class="screenshot-progress" style="display:none;">
             <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -411,19 +412,12 @@
         </div>
 
         <div class="panel recording-panel">
-          <p class="ds-desc"><strong>Screen Recording</strong> records your screen, a window or a tab, with optional audio and microphone. Videos are saved to your Downloads folder.</p>
+          <div class="ds-header"><h2>Screen &amp; Camera Recording</h2></div>
           <button id="openRecorder" class="btn-primary" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-            Record Screen
+            Record Screen or Camera
           </button>
-        </div>
-
-        <div class="panel tool-panel">
-          <p class="ds-desc"><strong>Responsive Preview</strong> shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
-          <button id="openResponsive" class="btn-primary" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6"/></svg>
-            Open Responsive Preview
-          </button>
+          <p class="ds-desc hint-below">Records your screen, your front camera or both, with optional audio and microphone. You choose where to save the video.</p>
         </div>
       </div>
 
@@ -431,16 +425,18 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Inspect</h1>
-            <p class="page-sub">Hover over any element on the page to see its computed CSS styles.</p>
+            <p class="page-sub">Look into, measure and edit what is on the page.</p>
           </div>
         </div>
         <div class="panel">
+          <div class="ds-header"><h2>Element Inspector</h2></div>
           <div id="inspectorStatus" class="inspector-status">Inspector is <strong>OFF</strong></div>
           <button id="toggleInspector" class="btn-primary">Enable Inspector</button>
+          <p class="ds-desc hint-below">Hover over any element on the page to see its computed CSS styles.</p>
           <div id="inspectorStyles" class="inspector-styles" style="display:none;">
             <div class="ds-header" style="margin-top:12px;">
               <h3>Last Picked Styles</h3>
-              <button id="copyInspectorStyles" class="btn-copy" title="Copy CSS">Copy</button>
+              <button type="button" id="copyInspectorStyles" class="btn-ghost btn-sm icon-btn" title="Copy CSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             </div>
             <pre id="inspectorCode"></pre>
           </div>
@@ -448,13 +444,13 @@
 
         <div class="panel font-finder-panel">
           <div class="ds-header"><h2>Font Identifier</h2></div>
-          <p class="ds-desc">Hover any text on the page to see its font, size, weight, line height and color. Click text to copy its font CSS. Press Esc to stop.</p>
           <div id="fontFinderStatus" class="inspector-status off">Font Identifier is <strong>OFF</strong></div>
           <button id="toggleFontFinder" class="btn-primary" type="button">Identify Fonts</button>
+          <p class="ds-desc hint-below">Hover any text on the page to see its font, size, weight, line height and color. Click text to copy its font CSS. Press Esc to stop.</p>
           <div id="fontFinderResult" class="font-finder-result" hidden>
             <div class="ds-header" style="margin-top:12px;">
               <h3>Last Identified Font</h3>
-              <button id="copyFontFinderCSS" class="btn-copy" type="button" title="Copy font CSS">Copy</button>
+              <button id="copyFontFinderCSS" class="btn-ghost btn-sm icon-btn" type="button" title="Copy font CSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
             </div>
             <div id="fontFinderName" class="font-finder-name"></div>
             <dl id="fontFinderDetails" class="font-finder-details"></dl>
@@ -464,10 +460,10 @@
         <div class="panel motion-panel">
           <div class="ds-header">
             <h2>Motion Inspector</h2>
-            <button id="motionCopyAll" class="btn-copy" type="button" disabled title="Copy every animation and transition as CSS">Copy all CSS</button>
+            <button id="motionCopyAll" class="btn-ghost btn-sm icon-btn" type="button" disabled title="Copy every animation and transition as CSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy all CSS</span></button>
           </div>
-          <p class="ds-desc">Lists the page's animations and transitions with their duration, delay and easing. Show finds one on the page, Replay plays it again, and CSS copies the code.</p>
           <button id="motionScan" class="btn-primary" type="button">Scan Animations</button>
+          <p class="ds-desc hint-below">Lists the page's animations and transitions with their duration, delay and easing. Show finds one on the page, Replay plays it again, and CSS copies the code.</p>
           <div id="motionToolbar" class="motion-toolbar" hidden>
             <span class="motion-toolbar-label">Page animations:</span>
             <button type="button" class="motion-ctl" data-motion="pause">Pause all</button>
@@ -487,28 +483,28 @@
 
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Ruler &amp; Spacing</h2></div>
-          <p class="ds-desc">Hover to see margin (orange), padding (green) and size. Click an element to pin it, then hover another to measure the gap. Drag anywhere to measure an area. Esc to stop.</p>
           <button id="toggleRuler" class="btn-primary" type="button" data-pt-mode="ruler">Measure Page</button>
+          <p class="ds-desc hint-below">Hover to see margin (orange), padding (green) and size. Click an element to pin it, then hover another to measure the gap. Drag anywhere to measure an area. Esc to stop.</p>
         </div>
 
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Edit Page</h2></div>
-          <p class="ds-desc">Type on the page to change any text, and Alt+click to hide elements. It's handy for mockups and clean screenshots. Changes stay until you reload.</p>
           <button id="toggleEditPage" class="btn-primary" type="button" data-pt-mode="edit">Edit Page</button>
+          <p class="ds-desc hint-below">Type on the page to change any text, and Alt+click to hide elements. It's handy for mockups and clean screenshots. Changes stay until you reload.</p>
         </div>
 
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Copy Element as Code</h2></div>
-          <p class="ds-desc">Click any element to copy its HTML with the CSS that styles it, ready to paste or open in CodePen.</p>
           <button id="pickElementCode" class="btn-primary" type="button" data-pt-mode="copy-code">Pick an Element</button>
+          <p class="ds-desc hint-below">Click any element to copy its HTML with the CSS that styles it, ready to paste or open in CodePen.</p>
           <div id="elementCodeResult" class="element-code" hidden>
             <div class="ds-header" style="margin-top:12px;">
               <h3 id="elementCodeTitle">Last copied element</h3>
               <div class="row-actions tight">
-                <button type="button" id="copyElementHtml" class="btn-copy">HTML</button>
-                <button type="button" id="copyElementCss" class="btn-copy">CSS</button>
-                <button type="button" id="copyElementBoth" class="btn-copy">Both</button>
-                <button type="button" id="openCodepen" class="btn-copy">CodePen</button>
+                <button type="button" id="copyElementHtml" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>HTML</span></button>
+                <button type="button" id="copyElementCss" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>CSS</span></button>
+                <button type="button" id="copyElementBoth" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Both</span></button>
+                <button type="button" id="openCodepen" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg><span>CodePen</span></button>
               </div>
             </div>
             <pre id="elementCodePreview" class="element-code-preview"></pre>
@@ -520,7 +516,7 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Assets</h1>
-            <p class="page-sub">Preview and download the images, icons, social images, videos and fonts found on this page.</p>
+            <p class="page-sub">Preview and download the images, icons, videos and fonts on this page.</p>
           </div>
         </div>
         <div class="panel">
@@ -562,7 +558,7 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Tech Stack</h1>
-            <p class="page-sub">Frameworks, libraries and services this page is built with.</p>
+            <p class="page-sub">Frameworks, libraries and services in use.</p>
           </div>
           <div class="head-actions">
             <button type="button" id="techRescan" class="btn-ghost" title="Scan the page again">Rescan</button>
@@ -574,7 +570,7 @@
         </div>
         <p id="techSummary" class="scan-summary">Open this tab to scan the page.</p>
         <div id="techGroups" class="tech-groups"></div>
-        <p class="scan-note">“Likely” means a guess from class names, not from the page’s code.</p>
+        <p class="scan-note">“Likely” means a best guess, not something found in the page’s code.</p>
       </div>
 
       <div id="jsinspector" class="tab-content">
@@ -582,7 +578,7 @@
           <div class="page-head">
             <div class="page-head-text">
               <h1>JS Inspector</h1>
-              <p class="page-sub">Every script this page loads. Click one to read its code.</p>
+              <p class="page-sub">Click any script on this page to read its code.</p>
             </div>
             <div class="head-actions">
               <button type="button" id="jsRescan" class="btn-ghost" title="Scan the page again">Rescan</button>
@@ -619,8 +615,8 @@
                 <button type="button" class="js-view-btn" data-view="pretty" title="Formatted, readable code">Formatted</button>
                 <button type="button" class="js-view-btn" data-view="raw" title="Code exactly as served">Original</button>
               </div>
-              <button type="button" id="jsCopy" class="btn-ghost">Copy</button>
-              <button type="button" id="jsDownload" class="btn-ghost">Download</button>
+              <button type="button" id="jsCopy" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
+              <button type="button" id="jsDownload" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg><span>Download</span></button>
             </div>
           </div>
           <p id="jsViewerNote" class="scan-note" hidden></p>
@@ -632,13 +628,22 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Page Audit</h1>
-            <p class="page-sub">SEO, accessibility and performance checks for this page.</p>
+            <p class="page-sub">Screen sizes, SEO, accessibility and speed.</p>
           </div>
           <div class="head-actions">
             <button type="button" id="auditRescan" class="btn-ghost">Rescan</button>
             <button type="button" id="copyAudit" class="btn-download" disabled>Copy report</button>
           </div>
         </div>
+        <div class="panel responsive-panel">
+          <div class="ds-header"><h2>Responsive Preview</h2></div>
+          <button id="openResponsive" class="btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6"/></svg>
+            Open Responsive Preview
+          </button>
+          <p class="ds-desc hint-below">Shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
+        </div>
+
         <div class="audit-switch" role="group" aria-label="Report">
           <button type="button" class="audit-view active" data-view="seo">SEO &amp; Meta</button>
           <button type="button" class="audit-view" data-view="a11y">Accessibility</button>
@@ -677,7 +682,6 @@
           </div>
           <div class="panel tool-panel compact">
             <div class="ds-header"><h2>Vision simulator</h2></div>
-            <p class="ds-desc">See the page as people with color blindness or low vision might.</p>
             <div id="simButtons" class="sim-buttons" role="group" aria-label="Vision simulation">
               <button type="button" class="sim-btn active" data-sim="none">Normal</button>
               <button type="button" class="sim-btn" data-sim="protanopia">Protanopia</button>
@@ -687,11 +691,12 @@
               <button type="button" class="sim-btn" data-sim="blur">Blurred</button>
               <button type="button" class="sim-btn" data-sim="lowcontrast">Low contrast</button>
             </div>
+            <p class="ds-desc hint-below">See the page as people with color blindness or low vision might.</p>
           </div>
           <div class="panel tool-panel compact">
             <div class="ds-header">
               <h2>Keyboard focus order</h2>
-              <button type="button" id="toggleFocusOrder" class="btn-copy">Show on page</button>
+              <button type="button" id="toggleFocusOrder" class="btn-ghost btn-sm icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><path d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg><span>Show on page</span></button>
             </div>
             <p class="ds-desc">Numbers every element you can reach with Tab, in the order the keyboard visits them.</p>
           </div>
@@ -734,10 +739,16 @@
         </div>
       </div>
 
+      <div class="credit">
+        <span class="credit-part">Developed by <img src="logo-algomigo.png" alt="algoMigo" class="credit-algomigo"></span>
+        <span class="credit-part">A sister concern of <img src="logo-wellit.png" alt="Well IT &amp; Consultancy Ltd." class="credit-wellit"></span>
+      </div>
+
       <div id="status" class="status" role="status"></div>
     </main>
   </div>
 
+  <script src="popup-prefs.js"></script>
   <script src="popup-cards.js"></script>
   <script src="page-scan.js"></script>
   <script src="popup-devtools.js"></script>

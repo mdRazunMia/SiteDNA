@@ -55,6 +55,10 @@ a { color: var(--blue); }
   padding: 32px 0; border-top: 1px solid var(--line);
   background: #fff; color: var(--muted); font-size: 14px;
 }
+.credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 36px; padding: 0 20px; margin-bottom: 28px; }
+.credit-part { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.credit-algomigo { height: 30px; width: auto; }
+.credit-wellit { height: 42px; width: auto; }
 .footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .footer a { color: var(--muted); text-decoration: none; margin-left: 20px; }
 .footer a:hover { color: var(--ink); }

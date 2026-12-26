@@ -10,7 +10,7 @@ var PopupTools = (function () {
     getDesign: function () { return { data: null, title: '', url: '' }; },
     generateMarkdown: null
   };
-  var state = { color: null, palettes: [], audit: { seo: null, a11y: null, view: 'seo', loading: false }, assetKind: 'all', elementCode: null };
+  var state = { color: null, palettes: [], audit: { seo: null, a11y: null, view: PopupPrefs.get('auditView', ['seo', 'a11y', 'perf'], 'seo'), loading: false }, assetKind: PopupPrefs.get('assetKind', ['all', 'image', 'svg', 'icon', 'social', 'video', 'font'], 'all'), elementCode: null };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -208,12 +208,53 @@ var PopupTools = (function () {
     return ':root {\n' + p.colors.map(function (c, i) { return '  --' + base + '-' + (i + 1) + ': ' + c + ';'; }).join('\n') + '\n}';
   }
 
+  var ICONS = {
+    eye: ['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z', 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z'],
+    download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+    replay: ['M3 12a9 9 0 1 0 3-6.7L3 8', 'M3 3v5h5'],
+    copy: ['M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+    trash: ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'],
+    pencil: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
+    palette: ['M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.5 3.3c.9 1 .2 2.7-1.5 2.7z', 'M7.5 12h.01', 'M10 7.5h.01', 'M15 7.5h.01']
+  };
+
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    var attrs = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+    Object.keys(attrs).forEach(function (k) { svg.setAttribute(k, attrs[k]); });
+    ICONS[name].forEach(function (d) {
+      var path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  // Change the text of a button that has an icon, and keep the icon
+  function setLabel(b, text) { (b.querySelector('span') || b).textContent = text; }
+
+  function iconButton(cls, iconName, label, title, onClick) {
+    var b = el('button', cls + ' icon-btn');
+    b.type = 'button';
+    if (title) b.title = title;
+    b.appendChild(icon(iconName));
+    if (label) b.appendChild(el('span', null, label));
+    else b.setAttribute('aria-label', title);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
   function renderPalettes() {
     var list = $('paletteList');
     if (!list) return;
     list.textContent = '';
     if (!state.palettes.length) {
-      list.appendChild(el('p', 'empty-note', 'No saved palettes yet. Pick some colors, or scan a page on the Design tab, then save them here.'));
+      var empty = el('div', 'palette-empty');
+      empty.appendChild(icon('palette'));
+      empty.appendChild(el('strong', null, 'No saved palettes yet'));
+      empty.appendChild(el('span', null, 'Pick some colors, or scan a page on the Design tab, then save them here.'));
+      list.appendChild(empty);
       return;
     }
     state.palettes.forEach(function (p) {
@@ -228,24 +269,37 @@ var PopupTools = (function () {
         var v = name.textContent.trim().slice(0, 60);
         if (v && v !== p.name) { p.name = v; savePalettes(); } else name.textContent = p.name;
       });
-      head.appendChild(name);
-      head.appendChild(el('span', 'palette-count', p.colors.length + ' colors'));
-      var actions = el('div', 'row-actions tight');
-      var cssBtn = el('button', 'btn-copy', 'CSS');
-      cssBtn.type = 'button';
-      cssBtn.addEventListener('click', function () { copy(paletteCss(p), 'palette as CSS variables'); });
-      var jsonBtn = el('button', 'btn-copy', 'HEX list');
-      jsonBtn.type = 'button';
-      jsonBtn.addEventListener('click', function () { copy(p.colors.join(', '), 'HEX list'); });
-      var del = el('button', 'btn-copy danger', 'Delete');
-      del.type = 'button';
-      del.addEventListener('click', function () {
+      var titles = el('div', 'palette-titles');
+      var nameRow = el('div', 'palette-name-row');
+      nameRow.appendChild(name);
+      nameRow.appendChild(iconButton('palette-rename', 'pencil', '', 'Rename this palette', function () {
+        name.focus();
+        window.getSelection().selectAllChildren(name);
+      }));
+      titles.appendChild(nameRow);
+      titles.appendChild(el('span', 'palette-count', p.colors.length + (p.colors.length === 1 ? ' color' : ' colors')));
+      head.appendChild(titles);
+      var actions = el('div', 'palette-actions');
+      var cssBtn = iconButton('btn-ghost btn-sm', 'copy', 'CSS', 'Copy CSS variables', function () { copy(paletteCss(p), 'palette as CSS variables'); });
+      var hexBtn = iconButton('btn-ghost btn-sm', 'copy', 'HEX', 'Copy HEX list', function () { copy(p.colors.join(', '), 'HEX list'); });
+      var del = iconButton('palette-delete', 'trash', '', 'Delete this palette', function () {
         if (del.dataset.armed) {
           state.palettes = state.palettes.filter(function (x) { return x.id !== p.id; });
           savePalettes();
-        } else { del.dataset.armed = '1'; del.textContent = 'Sure?'; setTimeout(function () { delete del.dataset.armed; del.textContent = 'Delete'; }, 2500); }
+        } else {
+          // The first click only asks
+          del.dataset.armed = '1';
+          var ask = el('span', null, 'Delete?');
+          del.appendChild(ask);
+          del.setAttribute('aria-label', 'Click again to delete this palette');
+          setTimeout(function () {
+            delete del.dataset.armed;
+            ask.remove();
+            del.setAttribute('aria-label', 'Delete this palette');
+          }, 2500);
+        }
       });
-      actions.appendChild(cssBtn); actions.appendChild(jsonBtn); actions.appendChild(del);
+      actions.appendChild(cssBtn); actions.appendChild(hexBtn); actions.appendChild(del);
       head.appendChild(actions);
       card.appendChild(head);
       var sw = el('div', 'palette-swatches');
@@ -279,7 +333,7 @@ var PopupTools = (function () {
       loadPalettes();
       $('saveHistoryPalette').addEventListener('click', function () {
         chrome.storage.local.get({ colorHistory: [] }, function (res) {
-          var cols = (res.colorHistory || []).map(function (c) { return c.hex; });
+          var cols = (res.colorHistory || []).slice(0, 20).map(function (c) { return c.hex; });
           addPalette('Picked colors ' + new Date().toLocaleDateString(), cols);
         });
       });
@@ -349,12 +403,10 @@ var PopupTools = (function () {
     var b = $('openResponsive');
     if (!b) return;
     b.addEventListener('click', function () {
-      // Removing frame-blocking headers needs host access, so ask first (inside the click)
-      HostAccess.withAccess(function () {
-        withTab(function (tab) {
-          chrome.tabs.create({ url: chrome.runtime.getURL('responsive.html') + '?url=' + encodeURIComponent(tab.url), index: tab.index + 1 });
-          window.close();
-        });
+      // The preview page asks for site access itself: the popup can close while the browser asks
+      withTab(function (tab) {
+        chrome.tabs.create({ url: chrome.runtime.getURL('responsive.html') + '?url=' + encodeURIComponent(tab.url), index: tab.index + 1 });
+        window.close();
       });
     });
   }
@@ -429,13 +481,13 @@ var PopupTools = (function () {
     var b = $('openCodepen');
     if (!codepenArmed || Date.now() - codepenArmed > 6000) {
       codepenArmed = Date.now();
-      if (b) b.textContent = 'Send to CodePen?';
+      if (b) setLabel(b, 'Send to CodePen?');
       status('This sends the element\'s HTML and CSS to codepen.io. Click again to continue.', 'info');
-      setTimeout(function () { if (b && Date.now() - codepenArmed >= 6000) b.textContent = 'CodePen'; }, 6100);
+      setTimeout(function () { if (b && Date.now() - codepenArmed >= 6000) setLabel(b, 'CodePen'); }, 6100);
       return;
     }
     codepenArmed = 0;
-    if (b) b.textContent = 'CodePen';
+    if (b) setLabel(b, 'CodePen');
     if (dataConsent.supported) {
       chrome.permissions.request({ data_collection: ['websiteContent'] }).then(function (ok) {
         if (ok) postToCodepen(c);
@@ -465,15 +517,18 @@ var PopupTools = (function () {
 
   function applyAssetFilter() {
     var counts = { all: 0 };
-    document.querySelectorAll('#imagePreview .image-item').forEach(function (item) {
+    var items = document.querySelectorAll('#imagePreview .image-item');
+    items.forEach(function (item) {
       var k = item.dataset.kind || 'image';
       counts.all++;
       counts[k] = (counts[k] || 0) + 1;
-      item.hidden = !(state.assetKind === 'all' || state.assetKind === k);
     });
+    // A remembered filter with nothing on this page shows everything instead
+    var kind = state.assetKind === 'font' || counts[state.assetKind] ? state.assetKind : 'all';
+    items.forEach(function (item) { item.hidden = !(kind === 'all' || kind === (item.dataset.kind || 'image')); });
     document.querySelectorAll('#images .asset-filter').forEach(function (b) {
       var k = b.dataset.kind;
-      b.classList.toggle('active', k === state.assetKind);
+      b.classList.toggle('active', k === kind);
       if (k === 'font') return; // counted by PopupInsights
       var base = b.dataset.label || b.textContent.replace(/\s*\(\d+\)$/, '');
       b.dataset.label = base;
@@ -486,6 +541,7 @@ var PopupTools = (function () {
     document.querySelectorAll('#images .asset-filter').forEach(function (b) {
       b.addEventListener('click', function () {
         state.assetKind = b.dataset.kind;
+        PopupPrefs.set('assetKind', state.assetKind);
         applyAssetFilter();
         if (typeof PopupInsights !== 'undefined') PopupInsights.assetKind(state.assetKind);
       });
@@ -631,10 +687,7 @@ var PopupTools = (function () {
       }
       row.appendChild(t);
       if (it.count && it.id !== 'lang') {
-        var b = el('button', 'btn-copy', 'Show');
-        b.type = 'button';
-        b.title = 'Outline these on the page';
-        b.addEventListener('click', function () {
+        var b = iconButton('btn-ghost btn-sm', 'eye', 'Show', 'Outline these on the page', function () {
           withTab(function (tab) { send(tab, { action: 'pt:highlight', category: it.id }, function () { window.close(); }); });
         });
         row.appendChild(b);
@@ -671,14 +724,14 @@ var PopupTools = (function () {
         syncPtButtons(r.mode);
         document.querySelectorAll('.sim-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.sim === (r.sim || 'none')); });
         var f = $('toggleFocusOrder');
-        if (f) { f.dataset.on = r.focus ? '1' : ''; f.textContent = r.focus ? 'Hide' : 'Show on page'; }
+        if (f) { f.dataset.on = r.focus ? '1' : ''; setLabel(f, r.focus ? 'Hide' : 'Show on page'); }
       });
     });
   }
 
   function initAudit() {
     if (!$('audit')) return;
-    document.querySelectorAll('.audit-view').forEach(function (b) { b.addEventListener('click', function () { auditView(b.dataset.view); }); });
+    document.querySelectorAll('.audit-view').forEach(function (b) { b.addEventListener('click', function () { PopupPrefs.set('auditView', b.dataset.view); auditView(b.dataset.view); }); });
     $('auditRescan').addEventListener('click', function () {
       if (state.audit.view === 'perf') { if (typeof PopupInsights !== 'undefined') { $('copyAudit').disabled = true; PopupInsights.scanPerf(updateCopyAudit, true); } }
       else if (state.audit.view === 'seo') { state.audit.seo = null; scanSeo(); } else { state.audit.a11y = null; scanA11y(); }
@@ -701,7 +754,7 @@ var PopupTools = (function () {
         send(tab, { action: 'pt:focusOrder', show: show }, function (r) {
           if (!r || !r.success) { status('Could not show the focus order.', 'error'); return; }
           btn.dataset.on = show ? '1' : '';
-          btn.textContent = show ? 'Hide' : 'Show on page';
+          setLabel(btn, show ? 'Hide' : 'Show on page');
           if (show) status(r.count + ' focusable elements numbered on the page.', 'success');
         });
       });
@@ -756,6 +809,10 @@ var PopupTools = (function () {
 
   function show(tabName) {
     if (tabName === 'audit') auditView(state.audit.view);
+    if (tabName === 'images') {
+      applyAssetFilter();
+      if (typeof PopupInsights !== 'undefined') PopupInsights.assetKind(state.assetKind);
+    }
     if (tabName === 'shortcuts') renderShortcuts();
     if (tabName === 'inspector' || tabName === 'audit') syncPageState();
   }
@@ -764,6 +821,8 @@ var PopupTools = (function () {
     init: init,
     show: show,
     setColor: setColor,
+    iconButton: iconButton,
+    setLabel: setLabel,
     exportDesign: exportDesign,
     exportFormat: exportFormat,
     startElementShot: startElementShot,

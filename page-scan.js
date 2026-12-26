@@ -3,7 +3,7 @@
 // self-contained); everything else is pure and runs in the popup / tests.
 var PageScan = (function () {
   var CATEGORY_ORDER = [
-    'Frameworks', 'CMS', 'Ecommerce & Payments', 'UI & CSS', 'JavaScript Libraries',
+    'Languages', 'Frameworks', 'CMS', 'Ecommerce & Payments', 'UI & CSS', 'JavaScript Libraries',
     'Analytics', 'Marketing & Chat', 'Monitoring', 'CDN & Hosting', 'Fonts', 'Widgets',
     'Developer Tools'
   ];
@@ -12,6 +12,7 @@ var PageScan = (function () {
   //   probe  – key in signals.probes (page globals; string value = version)
   //   marker – key in signals.markers (DOM markers; string value = version)
   //   url / style / iframe – RegExp tested on script / stylesheet / iframe URLs
+  //   host   – RegExp tested on the page's own hostname
   //   generator – RegExp tested on <meta name="generator">
   //   score + min – class-name heuristic (gives a "likely" result)
   var RULES = [
@@ -134,8 +135,18 @@ var PageScan = (function () {
     { name: 'Google Hosted Libraries', cat: 'CDN & Hosting', url: /ajax\.googleapis\.com/i },
     { name: 'Amazon CloudFront', cat: 'CDN & Hosting', url: /\.cloudfront\.net/i, style: /\.cloudfront\.net/i },
     { name: 'Akamai', cat: 'CDN & Hosting', url: /akamaihd\.net|akamaized\.net/i },
-    { name: 'Vercel', cat: 'CDN & Hosting', url: /\/_vercel\//i },
-    { name: 'Firebase', cat: 'CDN & Hosting', probe: 'firebase', url: /gstatic\.com\/firebasejs|\/__\/firebase\//i },
+    { name: 'Vercel', cat: 'CDN & Hosting', url: /\/_vercel\//i, host: /\.vercel\.app$/i },
+    { name: 'Firebase', cat: 'CDN & Hosting', probe: 'firebase', url: /gstatic\.com\/firebasejs|\/__\/firebase\//i, host: /\.web\.app$|\.firebaseapp\.com$/i },
+    { name: 'GitHub Pages', cat: 'CDN & Hosting', host: /\.github\.io$/i },
+    { name: 'GitLab Pages', cat: 'CDN & Hosting', host: /\.gitlab\.io$/i },
+    { name: 'Netlify', cat: 'CDN & Hosting', host: /\.netlify\.app$/i },
+    { name: 'Cloudflare Pages', cat: 'CDN & Hosting', host: /\.pages\.dev$/i },
+    { name: 'Cloudflare Workers', cat: 'CDN & Hosting', host: /\.workers\.dev$/i },
+    { name: 'Render', cat: 'CDN & Hosting', host: /\.onrender\.com$/i },
+    { name: 'Heroku', cat: 'CDN & Hosting', host: /\.herokuapp\.com$/i },
+    { name: 'AWS Amplify', cat: 'CDN & Hosting', host: /\.amplifyapp\.com$/i },
+    { name: 'Azure Static Web Apps', cat: 'CDN & Hosting', host: /\.azurestaticapps\.net$/i },
+    { name: 'Surge', cat: 'CDN & Hosting', host: /\.surge\.sh$/i },
 
     // Fonts
     { name: 'Google Fonts', cat: 'Fonts', style: /fonts\.googleapis\.com/i },
@@ -185,6 +196,28 @@ var PageScan = (function () {
     return typeof value === 'string' ? value : (typeof value === 'number' ? String(value) : '');
   }
 
+  // Categories that say how a page is built; without any of them it is plain HTML, CSS and JavaScript
+  var BUILT_WITH = ['Frameworks', 'CMS', 'Ecommerce & Payments', 'UI & CSS', 'JavaScript Libraries', 'Developer Tools'];
+
+  function count(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  function plainLanguages(signals) {
+    var out = [];
+    var add = function (name, detail, confidence) {
+      out.push({ name: name, category: 'Languages', version: '', detail: detail, confidence: confidence });
+    };
+    if (signals.html) add('HTML', 'Page markup', 'confirmed');
+    if (signals.styleCount) add('CSS', count(signals.styleCount, 'stylesheet'), 'confirmed');
+    // Only likely: a library bundled into the site's own files can leave no trace
+    var scripts = (signals.scriptList || []).length;
+    if (scripts) add('Plain JavaScript', count(scripts, 'script'), 'likely');
+    return out;
+  }
+
+  function isPlain(list) {
+    return (list || []).some(function (t) { return t.category === 'Languages'; });
+  }
+
   function detectTech(signals) {
     if (!signals || typeof signals !== 'object') return [];
     var probes = signals.probes || {};
@@ -206,12 +239,19 @@ var PageScan = (function () {
       var hit = firstMatch(signals.scripts, rule.url) || firstMatch(signals.styles, rule.style);
       if (hit) { confirmed = true; version = version || versionFromUrl(hit); }
       if (firstMatch(signals.iframes, rule.iframe)) confirmed = true;
+      var hosted = !!(rule.host && signals.host && rule.host.test(signals.host));
+      if (hosted) confirmed = true;
 
       var likely = !confirmed && rule.score && (signals[rule.score] || 0) >= rule.min;
       if (confirmed || likely) {
-        found.push({ name: rule.name, category: rule.cat, version: version, confidence: confirmed ? 'confirmed' : 'likely' });
+        var tech = { name: rule.name, category: rule.cat, version: version, confidence: confirmed ? 'confirmed' : 'likely' };
+        if (hosted && !version) tech.detail = 'Hosting';
+        found.push(tech);
       }
     });
+
+    var built = found.some(function (t) { return BUILT_WITH.indexOf(t.category) !== -1; });
+    var languages = built ? [] : plainLanguages(signals);
 
     found.sort(function (a, b) {
       var ca = CATEGORY_ORDER.indexOf(a.category);
@@ -219,7 +259,7 @@ var PageScan = (function () {
       if (ca !== cb) return ca - cb;
       return a.name.localeCompare(b.name);
     });
-    return found;
+    return languages.concat(found);
   }
 
   function groupTech(list) {
@@ -564,6 +604,9 @@ var PageScan = (function () {
       styles: urls('link[rel~="stylesheet"][href], link[rel="preload"][as="style"][href]', 'href'),
       iframes: urls('iframe[src]', 'src'),
       generator: generator,
+      host: w.location.hostname,
+      html: d.contentType === 'text/html',
+      styleCount: d.styleSheets.length,
       tailwindScore: tailwindScore,
       bootstrapScore: bootstrapScore,
       scriptList: list
@@ -573,6 +616,7 @@ var PageScan = (function () {
   return {
     CATEGORY_ORDER: CATEGORY_ORDER,
     detectTech: detectTech,
+    isPlain: isPlain,
     groupTech: groupTech,
     techAsText: techAsText,
     siteOf: siteOf,

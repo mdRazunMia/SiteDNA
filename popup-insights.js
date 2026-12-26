@@ -6,7 +6,7 @@ var PopupInsights = (function () {
   var IC = typeof InsightsCore !== 'undefined' ? InsightsCore : null;
   var opts = { showStatus: function () {}, sendToTab: null };
   var state = {
-    motion: null, motionKind: 'all',
+    motion: null, motionKind: PopupPrefs.get('motionKind', ['all', 'animation', 'transition', 'keyframes'], 'all'),
     fonts: null, fontsLoading: false,
     perf: null, perfLoading: false
   };
@@ -19,11 +19,13 @@ var PopupInsights = (function () {
     return n;
   }
   function btn(text, cls, title) {
-    var b = el('button', cls || 'btn-copy', text);
+    var b = el('button', cls, text);
     b.type = 'button';
     if (title) b.title = title;
     return b;
   }
+  // The purple button with an icon used in every list
+  function iconBtn(text, icon, title) { return PopupTools.iconButton('btn-ghost btn-sm', icon, text, title, function () {}); }
   function status(msg, type) { opts.showStatus(msg, type || 'success'); }
 
   function copy(text, label) {
@@ -132,13 +134,15 @@ var PopupInsights = (function () {
     $('motionFilters').hidden = !items.length;
     $('motionCopyAll').disabled = !items.length;
 
+    // A remembered filter with nothing on this page shows everything instead
+    var kind = counts[state.motionKind] ? state.motionKind : 'all';
     document.querySelectorAll('.motion-filter').forEach(function (b) {
       var k = b.dataset.kind;
       var base = b.dataset.label || b.textContent.replace(/\s*\(\d+\)$/, '');
       b.dataset.label = base;
       b.textContent = base + (counts[k] ? ' (' + counts[k] + ')' : '');
       b.disabled = k !== 'all' && !counts[k];
-      b.classList.toggle('active', k === state.motionKind);
+      b.classList.toggle('active', k === kind);
     });
 
     var tokens = IC.motionTokens(items);
@@ -168,7 +172,7 @@ var PopupInsights = (function () {
     list.textContent = '';
     var shown = items.filter(function (it) {
       var k = it.type === 'script' ? 'animation' : it.type;
-      return state.motionKind === 'all' || state.motionKind === k;
+      return kind === 'all' || kind === k;
     });
     shown.slice(0, 150).forEach(function (it) {
       var row = el('div', 'motion-row');
@@ -184,14 +188,14 @@ var PopupInsights = (function () {
       row.appendChild(main);
       var actions = el('div', 'motion-actions');
       if (it.count) {
-        var show = btn('Show', 'btn-copy', 'Outline the elements that use it');
+        var show = iconBtn('Show', 'eye', 'Outline the elements that use it');
         show.addEventListener('click', function () {
           withTab(function (tab) { if (tab) send(tab, { action: 'pi:motionShow', id: it.id }, function (r) { if (r && r.count) window.close(); }); });
         });
         actions.appendChild(show);
       }
       if (it.canReplay) {
-        var rp = btn('Replay', 'btn-copy', 'Play it again on the page');
+        var rp = iconBtn('Replay', 'replay', 'Play it again on the page');
         rp.addEventListener('click', function () {
           withTab(function (tab) {
             if (!tab) return;
@@ -203,7 +207,7 @@ var PopupInsights = (function () {
         });
         actions.appendChild(rp);
       }
-      var cp = btn('CSS', 'btn-copy', 'Copy as CSS');
+      var cp = iconBtn('CSS', 'copy', 'Copy as CSS');
       cp.addEventListener('click', function () { copy(IC.motionCss(it), 'CSS'); });
       actions.appendChild(cp);
       row.appendChild(actions);
@@ -233,7 +237,7 @@ var PopupInsights = (function () {
       b.addEventListener('click', function () { motionControl(b.dataset.motion); });
     });
     document.querySelectorAll('.motion-filter').forEach(function (b) {
-      b.addEventListener('click', function () { state.motionKind = b.dataset.kind; renderMotion(); });
+      b.addEventListener('click', function () { state.motionKind = b.dataset.kind; PopupPrefs.set('motionKind', state.motionKind); renderMotion(); });
     });
   }
 
@@ -339,13 +343,13 @@ var PopupInsights = (function () {
 
   function downloadFace(face, btnEl) {
     if (!face.sources || !face.sources[0]) return;
-    if (btnEl) { btnEl.disabled = true; btnEl.textContent = '\u2026'; }
+    if (btnEl) { btnEl.disabled = true; PopupTools.setLabel(btnEl, '\u2026'); }
     fetchFont(face).then(function (blob) {
       saveBlob(blob, IC.fontFileName(face));
       status('Downloading ' + IC.fontFileName(face), 'success');
     }).catch(function () {
       status('This font file could not be downloaded (the site may block it).', 'error');
-    }).then(function () { if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Download'; } });
+    }).then(function () { if (btnEl) { btnEl.disabled = false; PopupTools.setLabel(btnEl, 'Download'); } });
   }
 
   function downloadAllFonts() {
@@ -452,7 +456,7 @@ var PopupInsights = (function () {
         row.appendChild(sample);
         var meta = (src.format || '?').toUpperCase() + (face.size ? ' \u00b7 ' + IC.formatBytes(face.size) : '') + (face.unicodeRange ? ' \u00b7 subset' : '');
         row.appendChild(el('span', 'font-face-meta', meta));
-        var b = btn('Download', 'btn-copy', src.url && !/^data:/i.test(src.url) ? src.url : 'Embedded font file');
+        var b = iconBtn('Download', 'download', src.url && !/^data:/i.test(src.url) ? src.url : 'Embedded font file');
         b.disabled = !src.url;
         b.addEventListener('click', function () { HostAccess.withAccess(function () { downloadFace(face, b); }); });
         row.appendChild(b);
@@ -533,7 +537,7 @@ var PopupInsights = (function () {
     if (d.lcpElement) {
       lcp.appendChild(el('span', null, 'Largest element: '));
       lcp.appendChild(el('code', null, d.lcpElement));
-      var s = btn('Show', 'btn-copy', 'Outline it on the page');
+      var s = iconBtn('Show', 'eye', 'Outline it on the page');
       s.addEventListener('click', function () {
         withTab(function (tab) { if (tab) send(tab, { action: 'pi:showLcp' }, function (r) { if (r && r.count) window.close(); }); });
       });
@@ -588,7 +592,7 @@ var PopupInsights = (function () {
       if (hits.length > 4) ul.appendChild(el('li', null, '+' + (hits.length - 4) + ' more'));
       t.appendChild(ul);
       row.appendChild(t);
-      var b = btn('Show', 'btn-copy', 'Outline these images on the page');
+      var b = iconBtn('Show', 'eye', 'Outline these images on the page');
       b.addEventListener('click', function () {
         var ids = hits.map(function (h) { return h.img.id; });
         withTab(function (tab) { if (tab) send(tab, { action: 'pi:showImages', ids: ids }, function (r) { if (r && r.count) window.close(); }); });
