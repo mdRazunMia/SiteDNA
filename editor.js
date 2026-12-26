@@ -34,9 +34,10 @@ function initEditor() {
   var baseImage = null;
   var currentFormat = 'png';
   var drawingState = { drawing: false, startX: 0, startY: 0, snapshot: null, penPoints: [] };
-  // The latest blur, while it is still the last change, so the intensity slider can redo it live
-  var lastBlur = null;
-  var blurFrame = 0;
+  // The latest annotation, while its tool is still selected, so the color, size and blur
+  // controls can redraw it live
+  var lastEdit = null;
+  var editFrame = 0;
 
   // ===== Communication with popup / background =====
   chrome.runtime.onMessage.addListener(function(request) {
@@ -58,7 +59,7 @@ function initEditor() {
       ctx.drawImage(img, 0, 0);
       baseImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
       undoStack = [baseImage];
-      lastBlur = null;
+      lastEdit = null;
       setTool('none');
       updateSizeLabel();
       fitInitialZoom();
@@ -219,6 +220,9 @@ function initEditor() {
 
   // ===== Tools =====
   function setTool(tool) {
+    // Choosing a tool finishes the latest annotation; the controls then apply to the next one
+    flushEdit();
+    lastEdit = null;
     currentTool = tool;
     document.querySelectorAll('.tool-btn[data-tool]').forEach(function(btn) {
       btn.classList.toggle('active', btn.dataset.tool === tool);
@@ -232,14 +236,37 @@ function initEditor() {
     return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / scale));
   }
 
-  // Re-apply the latest blur to the original pixels with the slider's current intensity
-  function updateLastBlur() {
-    blurFrame = 0;
-    if (!lastBlur) return;
-    var a = lastBlur.area;
-    ctx.putImageData(lastBlur.snapshot, 0, 0, a.x, a.y, a.w, a.h);
-    applyBlur(a, getBlurIntensity(lastBlur.scale));
+  // Draw an annotation with the current color, size and blur settings, at the zoom it was made at
+  function renderEdit(edit) {
+    var size = getSize(edit.scale);
+    if (edit.tool === 'blur') applyBlur(edit.area, getBlurIntensity(edit.scale));
+    else if (edit.tool === 'text') renderText(edit.text, edit.start, size, edit.scale);
+    else if (edit.tool === 'pen') {
+      for (var i = 1; i < edit.points.length; i++) drawPenSegment(edit.points[i - 1], edit.points[i], size);
+    } else drawShape(ctx, edit.start.x, edit.start.y, edit.end.x, edit.end.y, getColor(), size);
   }
+
+  function redrawLastEdit() {
+    editFrame = 0;
+    if (!lastEdit) return;
+    restoreState(lastEdit.snapshot);
+    renderEdit(lastEdit);
+  }
+
+  // Redraw at most once per frame while a control is dragged
+  function scheduleRedraw() {
+    if (lastEdit && !editFrame) editFrame = requestAnimationFrame(redrawLastEdit);
+  }
+
+  // Apply a control change that is still waiting for its frame
+  function flushEdit() {
+    if (!editFrame) return;
+    cancelAnimationFrame(editFrame);
+    redrawLastEdit();
+  }
+
+  if (colorInput) colorInput.addEventListener('input', scheduleRedraw);
+  if (sizeInput) sizeInput.addEventListener('input', scheduleRedraw);
 
   if (blurInput) {
     try {
@@ -252,8 +279,7 @@ function initEditor() {
     syncBlurLabel();
     blurInput.addEventListener('input', function() {
       syncBlurLabel();
-      // Redraw at most once per frame while the slider is dragged
-      if (lastBlur && !blurFrame) blurFrame = requestAnimationFrame(updateLastBlur);
+      scheduleRedraw();
       try { localStorage.setItem('sitedna.blurIntensity', blurInput.value); } catch (e) {}
     });
   }
@@ -272,8 +298,8 @@ function initEditor() {
   }
 
   // Sizes are chosen in screen pixels; convert to image pixels for the current zoom
-  function getSize() {
-    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / viewScale();
+  function getSize(scale) {
+    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / (scale || viewScale());
   }
 
   function getPoint(e) {
@@ -405,13 +431,19 @@ function initEditor() {
   function drawText(e) {
     var text = window.prompt('Enter annotation text:');
     if (!text) return;
+    flushEdit();
     saveState();
-    lastBlur = null;
-    var point = getPoint(e);
-    var color = getColor();
-    var size = Math.max(getSize() * 3, 14 / viewScale());
+    lastEdit = {
+      tool: 'text', text: text, start: getPoint(e), scale: viewScale(),
+      snapshot: undoStack[undoStack.length - 1]
+    };
+    renderEdit(lastEdit);
+  }
+
+  function renderText(text, point, lineSize, scale) {
+    var size = Math.max(lineSize * 3, 14 / scale);
     ctx.save();
-    ctx.fillStyle = color;
+    ctx.fillStyle = getColor();
     ctx.font = 'bold ' + size + 'px "Segoe UI", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     var lines = text.split('\n');
@@ -419,6 +451,19 @@ function initEditor() {
     lines.forEach(function(line, i) {
       ctx.fillText(line, point.x, point.y + i * lineHeight);
     });
+    ctx.restore();
+  }
+
+  function drawPenSegment(from, to, size) {
+    ctx.save();
+    ctx.strokeStyle = getColor();
+    ctx.lineWidth = size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -435,26 +480,16 @@ function initEditor() {
     drawingState.startX = point.x;
     drawingState.startY = point.y;
     drawingState.penPoints = [point];
+    flushEdit();
     saveState();
     drawingState.snapshot = undoStack[undoStack.length - 1];
-    if (currentTool !== 'blur') lastBlur = null;
   });
 
   canvas.addEventListener('mousemove', function(e) {
     if (!drawingState.drawing) return;
     var point = getPoint(e);
     if (currentTool === 'pen') {
-      ctx.save();
-      ctx.strokeStyle = getColor();
-      ctx.lineWidth = getSize();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      var last = drawingState.penPoints[drawingState.penPoints.length - 1];
-      ctx.moveTo(last.x, last.y);
-      ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-      ctx.restore();
+      drawPenSegment(drawingState.penPoints[drawingState.penPoints.length - 1], point, getSize());
       drawingState.penPoints.push(point);
     } else {
       restoreState(drawingState.snapshot);
@@ -466,20 +501,26 @@ function initEditor() {
     if (!drawingState.drawing) return;
     drawingState.drawing = false;
     var point = getPoint(e);
-    if (currentTool === 'blur') {
-      restoreState(drawingState.snapshot);
-      var area = blurArea(drawingState.startX, drawingState.startY, point.x, point.y);
-      if (!area) {
-        // A stray click changes nothing, so keep the previous blur adjustable
-        undoStack.pop();
-        return;
-      }
-      lastBlur = { area: area, snapshot: drawingState.snapshot, scale: viewScale() };
-      applyBlur(area, getBlurIntensity(lastBlur.scale));
-    } else if (currentTool !== 'pen') {
-      restoreState(drawingState.snapshot);
-      drawShape(ctx, drawingState.startX, drawingState.startY, point.x, point.y, getColor(), getSize());
+    var edit = {
+      tool: currentTool,
+      start: { x: drawingState.startX, y: drawingState.startY },
+      end: point,
+      points: drawingState.penPoints,
+      scale: viewScale(),
+      snapshot: drawingState.snapshot
+    };
+    var tiny = Math.max(Math.abs(point.x - edit.start.x), Math.abs(point.y - edit.start.y)) * edit.scale < 3;
+    if (edit.tool === 'blur') edit.area = blurArea(edit.start.x, edit.start.y, point.x, point.y);
+    if (edit.tool === 'pen' ? edit.points.length < 2 : edit.tool === 'blur' ? !edit.area : tiny) {
+      // A plain click (e.g. to close the color picker) adds nothing, so the previous annotation
+      // stays adjustable
+      restoreState(undoStack.pop());
+      return;
     }
+    lastEdit = edit;
+    if (edit.tool === 'pen') return; // already drawn while moving
+    restoreState(edit.snapshot);
+    renderEdit(edit);
   }
 
   canvas.addEventListener('mouseup', finishStroke);
@@ -489,7 +530,7 @@ function initEditor() {
   if (undoBtn) {
     undoBtn.addEventListener('click', function() {
       if (undoStack.length <= 1) return;
-      lastBlur = null;
+      lastEdit = null;
       undoStack.pop();
       restoreState(undoStack[undoStack.length - 1]);
     });
@@ -500,7 +541,7 @@ function initEditor() {
       if (baseImage) {
         restoreState(baseImage);
         undoStack = [baseImage];
-        lastBlur = null;
+        lastEdit = null;
       }
     });
   }
@@ -724,7 +765,7 @@ function initEditor() {
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
       e.preventDefault();
       if (undoStack.length > 1) {
-        lastBlur = null;
+        lastEdit = null;
         undoStack.pop();
         restoreState(undoStack[undoStack.length - 1]);
       }
