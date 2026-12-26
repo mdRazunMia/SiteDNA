@@ -13,22 +13,24 @@
 <body>
   <div id="authView" class="auth-view" hidden>
     <section class="auth-tour" aria-label="What Design Scanner does">
+      <div class="tour-stage">
       <figure class="tour-slide active">
-        <img src="tour-tokens.webp" width="284" height="340" alt="">
+        <img src="tour-tokens.webp" width="286" height="406" alt="">
         <figcaption><b>Read any design</b>Colors, fonts and spacing, straight from the page you are on.</figcaption>
       </figure>
       <figure class="tour-slide">
-        <img src="tour-editor.webp" width="284" height="340" alt="">
+        <img src="tour-editor.webp" width="286" height="406" alt="">
         <figcaption><b>Capture and mark up</b>Take a screenshot, then add arrows, boxes, highlights and blur.</figcaption>
       </figure>
       <figure class="tour-slide">
-        <img src="tour-recorder.webp" width="284" height="340" alt="">
+        <img src="tour-recorder.webp" width="286" height="406" alt="">
         <figcaption><b>Record screen and camera</b>Show your screen with yourself in the corner.</figcaption>
       </figure>
       <figure class="tour-slide">
-        <img src="tour-responsive.webp" width="284" height="340" alt="">
+        <img src="tour-responsive.webp" width="286" height="406" alt="">
         <figcaption><b>Preview every size</b>See a page on phone, tablet and laptop side by side.</figcaption>
       </figure>
+      </div>
       <div class="tour-nav">
         <button type="button" class="tour-arrow tour-prev" aria-label="Previous picture" title="Previous picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <div class="tour-dots"><button type="button" class="tour-dot active" aria-label="Read any design" title="Read any design"></button><button type="button" class="tour-dot" aria-label="Capture and mark up" title="Capture and mark up"></button><button type="button" class="tour-dot" aria-label="Record screen and camera" title="Record screen and camera"></button><button type="button" class="tour-dot" aria-label="Preview every size" title="Preview every size"></button></div>
@@ -37,10 +39,11 @@
     </section>
 
     <section class="auth-panel">
+      <div class="auth-main">
       <div class="auth-mark"><img src="icon128.png" alt=""><span>Design<span class="brand-accent">Scanner</span></span></div>
       <div id="signInControls" class="auth-body">
         <h1 class="auth-heading">Sign in to start scanning</h1>
-        <p class="auth-sub">One free account for every site you inspect. Your scans stay in your browser.</p>
+        <p class="auth-sub">One free account for every site you inspect.</p>
         <button id="googleBtn" type="button" class="btn-google">
           <span class="g-icon"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></span>
           <span class="g-label">Continue with Google</span>
@@ -57,6 +60,8 @@
       <a href="#" id="forgotLink" class="auth-link">Forgot password?</a>
       -->
         <div id="authMessage" class="auth-message" role="alert"></div>
+        <p class="auth-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Your scans stay in your browser. Only your Google name, email and picture are used for your account.</span></p>
+        <p class="auth-legal">By continuing you agree to the <a href="https://mdrazunmia.github.io/SiteDNA/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://mdrazunmia.github.io/SiteDNA/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
       </div>
       <!--
       <div id="resetView" hidden>
@@ -69,7 +74,11 @@
         <a href="#" id="resetBackLink" class="auth-link">Back to sign in</a>
       </div>
       -->
-      <p class="auth-legal">By continuing you agree to the <a href="https://mdrazunmia.github.io/SiteDNA/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://mdrazunmia.github.io/SiteDNA/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      </div>
+      <div class="credit auth-credit">
+        <span class="credit-part">Developed by <img src="logo-algomigo.png" alt="algoMigo" class="credit-algomigo"></span>
+        <span class="credit-part">A sister concern of <img src="logo-wellit.png" alt="Well IT &amp; Consultancy Ltd." class="credit-wellit"></span>
+      </div>
     </section>
   </div>
 
