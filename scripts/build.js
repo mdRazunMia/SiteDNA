@@ -28,7 +28,7 @@ var FILES = [
   'page-scan.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js',
   'page-insights.js', 'content.js',
   'editor.html', 'editor.js', 'editor.css',
-  'recorder.html', 'recorder.js', 'recorder.css',
+  'recorder.html', 'recorder.js', 'recorder-compose.js', 'recorder.css',
   'responsive.html', 'responsive.js',
   'icon16.png', 'icon48.png', 'icon128.png',
   'logo-algomigo.png', 'logo-wellit.png',
