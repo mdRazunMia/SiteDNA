@@ -403,12 +403,10 @@ var PopupTools = (function () {
     var b = $('openResponsive');
     if (!b) return;
     b.addEventListener('click', function () {
-      // Removing frame-blocking headers needs host access, so ask first (inside the click)
-      HostAccess.withAccess(function () {
-        withTab(function (tab) {
-          chrome.tabs.create({ url: chrome.runtime.getURL('responsive.html') + '?url=' + encodeURIComponent(tab.url), index: tab.index + 1 });
-          window.close();
-        });
+      // The preview page asks for site access itself: the popup can close while the browser asks
+      withTab(function (tab) {
+        chrome.tabs.create({ url: chrome.runtime.getURL('responsive.html') + '?url=' + encodeURIComponent(tab.url), index: tab.index + 1 });
+        window.close();
       });
     });
   }
