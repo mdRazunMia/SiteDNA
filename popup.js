@@ -561,10 +561,8 @@ function initApp() {
     navigator.clipboard.writeText(value).then(function() {
       showStatus('Copied ' + value + ' to clipboard!', 'success');
       if (btn) {
-        var original = btn.textContent;
-        btn.textContent = 'Copied!';
         btn.classList.add('copied');
-        setTimeout(function() { btn.textContent = original; btn.classList.remove('copied'); }, 1200);
+        setTimeout(function() { btn.classList.remove('copied'); }, 1200);
       }
     }).catch(function() {
       showStatus('Could not copy ' + value + '.', 'error');
@@ -614,18 +612,10 @@ function initApp() {
 
       var actions = document.createElement('div');
       actions.className = 'history-actions';
-      var copyHex = document.createElement('button');
-      copyHex.className = 'btn-copy history-copy';
-      copyHex.textContent = 'HEX';
-      copyHex.title = 'Copy ' + c.hex;
-      copyHex.addEventListener('click', function() { copyColorValue(c.hex, copyHex); });
+      var copyHex = PopupTools.iconButton('btn-ghost btn-sm', 'copy', 'HEX', 'Copy ' + c.hex, function() { copyColorValue(c.hex, copyHex); });
       actions.appendChild(copyHex);
       if (c.rgb) {
-        var copyRgb = document.createElement('button');
-        copyRgb.className = 'btn-copy history-copy';
-        copyRgb.textContent = 'RGB';
-        copyRgb.title = 'Copy ' + c.rgb;
-        copyRgb.addEventListener('click', function() { copyColorValue(c.rgb, copyRgb); });
+        var copyRgb = PopupTools.iconButton('btn-ghost btn-sm', 'copy', 'RGB', 'Copy ' + c.rgb, function() { copyColorValue(c.rgb, copyRgb); });
         actions.appendChild(copyRgb);
       }
 
@@ -696,7 +686,22 @@ function initApp() {
   }
 
   if (clearHistoryBtn) {
+    var clearLabel = clearHistoryBtn.querySelector('span');
+    var clearTimer = 0;
+    var disarmClear = function() {
+      clearTimeout(clearTimer);
+      delete clearHistoryBtn.dataset.armed;
+      clearLabel.textContent = 'Clear';
+    };
     clearHistoryBtn.addEventListener('click', function() {
+      if (!clearHistoryBtn.dataset.armed) {
+        // The first click only asks, like deleting a palette
+        clearHistoryBtn.dataset.armed = '1';
+        clearLabel.textContent = 'Clear all?';
+        clearTimer = setTimeout(disarmClear, 2500);
+        return;
+      }
+      disarmClear();
       colorHistory = [];
       renderColorHistory();
       chrome.storage.local.remove(['colorHistory', 'lastPickedColor']);

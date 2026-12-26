@@ -228,8 +228,8 @@ var PopupTools = (function () {
     return svg;
   }
 
-  function paletteButton(cls, iconName, label, title, onClick) {
-    var b = el('button', cls);
+  function iconButton(cls, iconName, label, title, onClick) {
+    var b = el('button', cls + ' icon-btn');
     b.type = 'button';
     b.title = title;
     b.setAttribute('aria-label', title);
@@ -266,7 +266,7 @@ var PopupTools = (function () {
       var titles = el('div', 'palette-titles');
       var nameRow = el('div', 'palette-name-row');
       nameRow.appendChild(name);
-      nameRow.appendChild(paletteButton('palette-rename', 'pencil', '', 'Rename this palette', function () {
+      nameRow.appendChild(iconButton('palette-rename', 'pencil', '', 'Rename this palette', function () {
         name.focus();
         window.getSelection().selectAllChildren(name);
       }));
@@ -274,9 +274,9 @@ var PopupTools = (function () {
       titles.appendChild(el('span', 'palette-count', p.colors.length + (p.colors.length === 1 ? ' color' : ' colors')));
       head.appendChild(titles);
       var actions = el('div', 'palette-actions');
-      var cssBtn = paletteButton('btn-ghost btn-sm', 'copy', 'CSS', 'Copy CSS variables', function () { copy(paletteCss(p), 'palette as CSS variables'); });
-      var hexBtn = paletteButton('btn-ghost btn-sm', 'copy', 'HEX', 'Copy HEX list', function () { copy(p.colors.join(', '), 'HEX list'); });
-      var del = paletteButton('palette-delete', 'trash', '', 'Delete this palette', function () {
+      var cssBtn = iconButton('btn-ghost btn-sm', 'copy', 'CSS', 'Copy CSS variables', function () { copy(paletteCss(p), 'palette as CSS variables'); });
+      var hexBtn = iconButton('btn-ghost btn-sm', 'copy', 'HEX', 'Copy HEX list', function () { copy(p.colors.join(', '), 'HEX list'); });
+      var del = iconButton('palette-delete', 'trash', '', 'Delete this palette', function () {
         if (del.dataset.armed) {
           state.palettes = state.palettes.filter(function (x) { return x.id !== p.id; });
           savePalettes();
@@ -812,6 +812,7 @@ var PopupTools = (function () {
     init: init,
     show: show,
     setColor: setColor,
+    iconButton: iconButton,
     exportDesign: exportDesign,
     exportFormat: exportFormat,
     startElementShot: startElementShot,
