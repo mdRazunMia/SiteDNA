@@ -121,6 +121,8 @@ body {
   height: 600px;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Always leave room for the scrollbar, so long and short pages have the same width */
+  scrollbar-gutter: stable;
   padding: 16px 22px 72px;
   background:
     radial-gradient(420px 180px at 92% 0%, rgba(139, 92, 246, 0.10), transparent 70%),
@@ -1194,7 +1196,8 @@ button.chip:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 8px 6px;
+  white-space: nowrap;
   background: #f1f5f9;
   border-radius: 8px;
   border: 2px solid transparent;
@@ -1587,6 +1590,7 @@ button.chip:focus-visible {
   line-height: 1.45;
   color: #fff;
   max-width: 26ch;
+  text-wrap: balance;
 }
 
 /* Right: sign-in */
@@ -1835,6 +1839,15 @@ button.chip:focus-visible {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+/* Buttons and menus next to a page title are all the same height */
+.head-actions .btn-ghost,
+.head-actions .btn-download,
+.head-actions .export-select {
+  height: 38px;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .btn-download:disabled {
@@ -2290,10 +2303,12 @@ button.chip:focus-visible {
 .shade { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; height: 52px; border: 0; padding: 0 0 5px; cursor: pointer; font-family: inherit; }
 .shade:hover { transform: scaleY(1.06); }
 .shade-step { font-size: 10px; font-weight: 700; }
+#colorToolsPanel .row-actions { display: grid; grid-template-columns: repeat(2, 1fr); }
 .shade-hex { font-size: 8px; opacity: .8; font-family: ui-monospace, Menlo, Consolas, monospace; }
 
 /* contrast */
 .contrast-inputs { display: flex; align-items: flex-end; gap: 8px; }
+.contrast-inputs .btn-sm { height: 30px; }
 .contrast-field { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: #64748b; min-width: 0; }
 .contrast-input-wrap { display: flex; gap: 6px; align-items: center; }
 .contrast-input-wrap input[type="text"] { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #0f172a; }
@@ -2342,7 +2357,8 @@ button.chip:focus-visible {
 #elementCodeTitle { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* assets */
-.asset-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.asset-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+#motionFilters { margin-top: 10px; }
 .asset-filter { padding: 5px 11px; border: 1px solid #e9e5f5; background: #fff; border-radius: 999px; font-family: inherit; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
 .asset-filter.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
 .asset-filter:disabled { opacity: .45; cursor: default; }
@@ -2409,6 +2425,7 @@ button.chip:focus-visible {
 
 /* ===== Motion inspector ===== */
 .motion-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.motion-toolbar + .scan-summary { margin-top: 12px; }
 .motion-toolbar-label { font-size: 12px; color: #64748b; margin-right: 2px; }
 .motion-ctl { padding: 5px 10px; border: 1px solid #e9e5f5; background: #fff; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
 .motion-ctl:hover { border-color: #c4b5fd; color: #6d28d9; }

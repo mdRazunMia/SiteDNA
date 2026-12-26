@@ -12,14 +12,14 @@
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-right: 6px; }
     .brand img { width: 22px; height: 22px; }
     .url { flex: 1 1 320px; display: flex; gap: 6px; min-width: 240px; }
-    .url input { flex: 1; padding: 8px 12px; border: 1px solid #ddd6fe; border-radius: 10px; font: inherit; font-size: 13px; }
+    .url input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid #ddd6fe; border-radius: 10px; font: inherit; font-size: 13px; }
     .url input:focus { outline: 2px solid #8b5cf6; outline-offset: -1px; }
-    button, select { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; background: #f3efff; color: #6d28d9; }
+    button, select { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 10px; height: 34px; padding: 0 12px; white-space: nowrap; cursor: pointer; background: #f3efff; color: #6d28d9; }
     button:hover { background: #ede9fe; }
     button.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: #fff; }
     select { padding-right: 8px; }
     .devices { display: flex; gap: 6px; flex-wrap: wrap; }
-    .dev-toggle { background: #fff; border: 1px solid #ddd6fe; color: #475569; padding: 6px 10px; }
+    .dev-toggle { background: #fff; border: 1px solid #ddd6fe; color: #475569; padding: 0 10px; }
     .dev-toggle.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
     .note { font-size: 12px; color: #64748b; padding: 6px 16px 0; }
     .stage { flex: 1; overflow: auto; padding: 18px 16px 30px; }

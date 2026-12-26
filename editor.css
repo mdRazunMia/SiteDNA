@@ -340,8 +340,13 @@ html, body {
 
 .tool-btn {
   font-size: 15px;
-  padding: 11px 12px;
-  gap: 9px;
+  padding: 11px 9px;
+  gap: 8px;
+}
+
+/* A tool left alone on the last row fills it */
+.tool-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .tool-btn svg,
