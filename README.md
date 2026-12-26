@@ -216,10 +216,12 @@ Automatically discovers up to **200** unique visual assets on the active page fr
 
 The first time the tab opens, the popup runs `PageScan.collectPageSignals()` (in `page-scan.js`) inside the page's own JavaScript context (`chrome.scripting.executeScript` with `world: 'MAIN'`). Running there lets it read page globals such as `React.version`, `jQuery.fn.jquery`, `Vue.version`, or `google_tag_manager`, so most results come with a version number. It also gathers script, stylesheet, and iframe URLs, the `<meta name="generator">` tag, DOM markers (`#__next`, `[ng-version]`, `astro-island`, …), and class-name statistics. Nothing on the page is changed.
 
-`PageScan.detectTech()` then matches those signals against 124 rules, grouped as Frameworks, CMS, Ecommerce & Payments, UI & CSS, JavaScript Libraries, Analytics, Marketing & Chat, Monitoring, CDN & Hosting, Fonts, Widgets, and Developer Tools. URL rules match specific file names and hosts, not loose words, so a file called `segment-tree.js` is not reported as Segment.
+`PageScan.detectTech()` then matches those signals against 134 rules, grouped as Languages, Frameworks, CMS, Ecommerce & Payments, UI & CSS, JavaScript Libraries, Analytics, Marketing & Chat, Monitoring, CDN & Hosting, Fonts, Widgets, and Developer Tools. URL rules match specific file names and hosts, not loose words, so a file called `segment-tree.js` is not reported as Segment.
 
 - **Confirmed**: found in the page's code, resources, or markup.
-- **Likely**: a guess from class names only (Tailwind CSS, Bootstrap).
+- **Likely**: a best guess, such as Tailwind CSS or Bootstrap from class names alone.
+- **Plain pages**: when no framework, CMS, or library is found, the tab says so and lists the HTML, CSS, and JavaScript the page uses. JavaScript is marked Likely, because a library bundled into the site's own files can leave no trace.
+- **Hosting** is recognized from addresses such as `github.io`, `netlify.app`, and `vercel.app`. A site on its own domain doesn't show its host this way.
 - **Copy list** copies a plain-text list grouped by category. **Rescan** reads the page again (useful after it finishes loading or after you interact with it).
 
 ### 8. Script Explorer (`JS Inspector` Tab)
