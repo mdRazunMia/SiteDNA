@@ -527,14 +527,15 @@ function initEditor() {
   canvas.addEventListener('mouseleave', finishStroke);
 
   // ===== Undo / Clear =====
-  if (undoBtn) {
-    undoBtn.addEventListener('click', function() {
-      if (undoStack.length <= 1) return;
-      lastEdit = null;
-      undoStack.pop();
-      restoreState(undoStack[undoStack.length - 1]);
-    });
+  // Each entry after index 0 is the image as it was just before an annotation was added,
+  // so restoring the newest entry removes exactly the last annotation
+  function undo() {
+    if (drawingState.drawing || undoStack.length <= 1) return;
+    lastEdit = null;
+    restoreState(undoStack.pop());
   }
+
+  if (undoBtn) undoBtn.addEventListener('click', undo);
 
   if (clearBtn) {
     clearBtn.addEventListener('click', function() {
@@ -764,11 +765,7 @@ function initEditor() {
   document.addEventListener('keydown', function(e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
       e.preventDefault();
-      if (undoStack.length > 1) {
-        lastEdit = null;
-        undoStack.pop();
-        restoreState(undoStack[undoStack.length - 1]);
-      }
+      undo();
     }
   });
 }
