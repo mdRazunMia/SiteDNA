@@ -436,6 +436,7 @@ design-system-extractor/
 ├── popup.html             # Sidebar popup UI, 780×600 (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts tabs)
 ├── popup.js               # Popup controller: messaging, UI rendering, Markdown export, ZIP packaging, full-page stitching
 ├── popup-cards.js         # Pure helpers for the Design tab token cards (preview slicing, hostname chip text)
+├── popup-prefs.js         # Remembers the choice made in each inner tab (localStorage)
 ├── page-scan.js           # Page scanner (runs in the page) + tech-detection rules and script-list helpers
 ├── popup-devtools.js      # Tech Stack and JS Inspector tab controller
 ├── styles.css             # Popup stylesheet

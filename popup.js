@@ -62,7 +62,7 @@ function initApp() {
     tabBtns.forEach(function(b) { b.classList.toggle('active', b.dataset.tab === tabName); });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
     target.classList.add('active');
-    if (tabName === 'design') showDesignOverview();
+    if (tabName === 'design') restoreDesignView();
     if (typeof PopupDevtools !== 'undefined') PopupDevtools.show(tabName);
     if (typeof PopupTools !== 'undefined') PopupTools.show(tabName);
     if (mainEl) mainEl.scrollTop = 0;
@@ -80,6 +80,8 @@ function initApp() {
 
   tabBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
+      // Clicking Design again while it is open leads back to its overview
+      if (btn.dataset.tab === 'design' && btn.classList.contains('active')) PopupPrefs.set('designSection', 'overview');
       activateTab(btn.dataset.tab);
       saveActiveTab(btn.dataset.tab);
     });
@@ -90,6 +92,7 @@ function initApp() {
   if (savedTab && savedTab !== 'design' && !activateTab(savedTab)) {
     savedTab = null; // the saved tab no longer exists
   }
+  if (!savedTab || savedTab === 'design') restoreDesignView();
 
   // The background script asks for a specific tab with popupOpenTab (e.g. the color picker opens
   // the Colors tab after a pick). It is one-shot: it becomes the remembered tab and is then cleared.
@@ -123,12 +126,23 @@ function initApp() {
     if (mainEl) mainEl.scrollTop = 0;
   }
 
+  function restoreDesignView() {
+    var sections = Array.prototype.map.call(document.querySelectorAll('.token-card[data-detail]'), function(card) { return card.dataset.detail; });
+    var section = PopupPrefs.get('designSection', sections, null);
+    if (section) showDesignDetail(section);
+    else showDesignOverview();
+  }
+
   document.querySelectorAll('.token-card[data-detail]').forEach(function(card) {
-    card.addEventListener('click', function() { showDesignDetail(card.dataset.detail); });
+    card.addEventListener('click', function() {
+      PopupPrefs.set('designSection', card.dataset.detail);
+      showDesignDetail(card.dataset.detail);
+    });
   });
   var dsBackBtn = document.getElementById('dsBack');
   if (dsBackBtn) {
     dsBackBtn.addEventListener('click', function() {
+      PopupPrefs.set('designSection', 'overview');
       showDesignOverview();
       if (mainEl) mainEl.scrollTop = 0;
     });
@@ -866,6 +880,11 @@ function initApp() {
   var progressFill = document.getElementById('progressFill');
   var progressText = document.getElementById('progressText');
   var isCapturing = false;
+
+  document.querySelectorAll('input[name="screenshotMode"]').forEach(function(radio) {
+    if (radio.value === PopupPrefs.get('screenshotMode', ['visible', 'fullpage', 'region', 'element'], 'visible')) radio.checked = true;
+    radio.addEventListener('change', function() { PopupPrefs.set('screenshotMode', radio.value); });
+  });
 
   function getScreenshotMode() {
     var checked = document.querySelector('input[name="screenshotMode"]:checked');

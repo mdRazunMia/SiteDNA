@@ -6,7 +6,7 @@ var PopupInsights = (function () {
   var IC = typeof InsightsCore !== 'undefined' ? InsightsCore : null;
   var opts = { showStatus: function () {}, sendToTab: null };
   var state = {
-    motion: null, motionKind: 'all',
+    motion: null, motionKind: PopupPrefs.get('motionKind', ['all', 'animation', 'transition', 'keyframes'], 'all'),
     fonts: null, fontsLoading: false,
     perf: null, perfLoading: false
   };
@@ -134,13 +134,15 @@ var PopupInsights = (function () {
     $('motionFilters').hidden = !items.length;
     $('motionCopyAll').disabled = !items.length;
 
+    // A remembered filter with nothing on this page shows everything instead
+    var kind = counts[state.motionKind] ? state.motionKind : 'all';
     document.querySelectorAll('.motion-filter').forEach(function (b) {
       var k = b.dataset.kind;
       var base = b.dataset.label || b.textContent.replace(/\s*\(\d+\)$/, '');
       b.dataset.label = base;
       b.textContent = base + (counts[k] ? ' (' + counts[k] + ')' : '');
       b.disabled = k !== 'all' && !counts[k];
-      b.classList.toggle('active', k === state.motionKind);
+      b.classList.toggle('active', k === kind);
     });
 
     var tokens = IC.motionTokens(items);
@@ -170,7 +172,7 @@ var PopupInsights = (function () {
     list.textContent = '';
     var shown = items.filter(function (it) {
       var k = it.type === 'script' ? 'animation' : it.type;
-      return state.motionKind === 'all' || state.motionKind === k;
+      return kind === 'all' || kind === k;
     });
     shown.slice(0, 150).forEach(function (it) {
       var row = el('div', 'motion-row');
@@ -235,7 +237,7 @@ var PopupInsights = (function () {
       b.addEventListener('click', function () { motionControl(b.dataset.motion); });
     });
     document.querySelectorAll('.motion-filter').forEach(function (b) {
-      b.addEventListener('click', function () { state.motionKind = b.dataset.kind; renderMotion(); });
+      b.addEventListener('click', function () { state.motionKind = b.dataset.kind; PopupPrefs.set('motionKind', state.motionKind); renderMotion(); });
     });
   }
 

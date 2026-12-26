@@ -10,7 +10,7 @@ var PopupDevtools = (function () {
     scanPromise: null,
     loaded: { techstack: false, jsinspector: false },
     scripts: [],
-    filter: 'all',
+    filter: PopupPrefs.get('jsFilter', ['all', 'first', 'third', 'inline'], 'all'),
     sources: {},
     current: null,
     view: 'pretty'
@@ -522,7 +522,8 @@ var PopupDevtools = (function () {
     bind('jsDownload', downloadCurrent);
     bind('jsZip', function () { HostAccess.withAccess(function () { downloadZip(); }); });
     document.querySelectorAll('.js-filter').forEach(function (b) {
-      b.addEventListener('click', function () { setFilter(b.dataset.filter); });
+      b.classList.toggle('active', b.dataset.filter === state.filter);
+      b.addEventListener('click', function () { PopupPrefs.set('jsFilter', b.dataset.filter); setFilter(b.dataset.filter); });
     });
     document.querySelectorAll('.js-view-btn').forEach(function (b) {
       b.addEventListener('click', function () { setView(b.dataset.view); });

@@ -10,7 +10,7 @@ var PopupTools = (function () {
     getDesign: function () { return { data: null, title: '', url: '' }; },
     generateMarkdown: null
   };
-  var state = { color: null, palettes: [], audit: { seo: null, a11y: null, view: 'seo', loading: false }, assetKind: 'all', elementCode: null };
+  var state = { color: null, palettes: [], audit: { seo: null, a11y: null, view: PopupPrefs.get('auditView', ['seo', 'a11y', 'perf'], 'seo'), loading: false }, assetKind: PopupPrefs.get('assetKind', ['all', 'image', 'svg', 'icon', 'social', 'video', 'font'], 'all'), elementCode: null };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -519,15 +519,18 @@ var PopupTools = (function () {
 
   function applyAssetFilter() {
     var counts = { all: 0 };
-    document.querySelectorAll('#imagePreview .image-item').forEach(function (item) {
+    var items = document.querySelectorAll('#imagePreview .image-item');
+    items.forEach(function (item) {
       var k = item.dataset.kind || 'image';
       counts.all++;
       counts[k] = (counts[k] || 0) + 1;
-      item.hidden = !(state.assetKind === 'all' || state.assetKind === k);
     });
+    // A remembered filter with nothing on this page shows everything instead
+    var kind = state.assetKind === 'font' || counts[state.assetKind] ? state.assetKind : 'all';
+    items.forEach(function (item) { item.hidden = !(kind === 'all' || kind === (item.dataset.kind || 'image')); });
     document.querySelectorAll('#images .asset-filter').forEach(function (b) {
       var k = b.dataset.kind;
-      b.classList.toggle('active', k === state.assetKind);
+      b.classList.toggle('active', k === kind);
       if (k === 'font') return; // counted by PopupInsights
       var base = b.dataset.label || b.textContent.replace(/\s*\(\d+\)$/, '');
       b.dataset.label = base;
@@ -540,6 +543,7 @@ var PopupTools = (function () {
     document.querySelectorAll('#images .asset-filter').forEach(function (b) {
       b.addEventListener('click', function () {
         state.assetKind = b.dataset.kind;
+        PopupPrefs.set('assetKind', state.assetKind);
         applyAssetFilter();
         if (typeof PopupInsights !== 'undefined') PopupInsights.assetKind(state.assetKind);
       });
@@ -729,7 +733,7 @@ var PopupTools = (function () {
 
   function initAudit() {
     if (!$('audit')) return;
-    document.querySelectorAll('.audit-view').forEach(function (b) { b.addEventListener('click', function () { auditView(b.dataset.view); }); });
+    document.querySelectorAll('.audit-view').forEach(function (b) { b.addEventListener('click', function () { PopupPrefs.set('auditView', b.dataset.view); auditView(b.dataset.view); }); });
     $('auditRescan').addEventListener('click', function () {
       if (state.audit.view === 'perf') { if (typeof PopupInsights !== 'undefined') { $('copyAudit').disabled = true; PopupInsights.scanPerf(updateCopyAudit, true); } }
       else if (state.audit.view === 'seo') { state.audit.seo = null; scanSeo(); } else { state.audit.a11y = null; scanA11y(); }
@@ -807,6 +811,10 @@ var PopupTools = (function () {
 
   function show(tabName) {
     if (tabName === 'audit') auditView(state.audit.view);
+    if (tabName === 'images') {
+      applyAssetFilter();
+      if (typeof PopupInsights !== 'undefined') PopupInsights.assetKind(state.assetKind);
+    }
     if (tabName === 'shortcuts') renderShortcuts();
     if (tabName === 'inspector' || tabName === 'audit') syncPageState();
   }
