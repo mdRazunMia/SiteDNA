@@ -275,12 +275,14 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Colors</h1>
-            <p class="page-sub">Pick any color from the page. Hover over elements to preview, click to copy the color.</p>
+            <p class="page-sub">Pick, convert, check and save colors.</p>
           </div>
         </div>
         <div class="panel">
+          <div class="ds-header"><h2>Color Picker</h2></div>
           <div id="pickerStatus" class="inspector-status">Picker is <strong>OFF</strong></div>
           <button id="togglePicker" class="btn-primary">Enable Picker</button>
+          <p class="ds-desc hint-below">Hover over the page to preview a color, then click to copy it.</p>
 
           <div id="pickedColor" class="picked-color" style="display:none;">
             <div class="ds-header" style="margin-top:12px;">
@@ -310,7 +312,6 @@
             <h2>Formats &amp; Shades</h2>
             <input type="color" id="formatColorPick" class="color-input" value="#7c3aed" title="Choose a color">
           </div>
-          <p class="ds-desc">Every format of the picked color, and a 50 to 950 shade scale. Click any value to copy it.</p>
           <div id="colorFormats" class="format-chips"></div>
           <div id="shadeScale" class="shade-scale"></div>
           <div class="row-actions">
@@ -319,11 +320,11 @@
             <button type="button" id="useAsText" class="btn-ghost btn-sm">Check as text color</button>
             <button type="button" id="useAsBg" class="btn-ghost btn-sm">Check as background</button>
           </div>
+          <p class="ds-desc hint-below">Every format of the picked color, and a 50 to 950 shade scale. Click any value to copy it.</p>
         </div>
 
         <div class="panel tool-panel" id="contrastPanel">
           <div class="ds-header"><h2>Contrast Checker</h2></div>
-          <p class="ds-desc">WCAG 2.2 contrast for text on a background. Normal text needs 4.5:1 (AA), large text 3:1.</p>
           <div class="contrast-inputs">
             <label class="contrast-field"><span>Text</span>
               <span class="contrast-input-wrap"><input type="color" id="ccFgPick" class="color-input" value="#6b7280"><input type="text" id="ccFg" value="#6b7280" spellcheck="false" maxlength="32"></span>
@@ -343,6 +344,7 @@
             <button type="button" id="ccFixBtn" class="fix-chip"></button>
             <button type="button" id="ccFixApply" class="btn-ghost btn-sm">Use it</button>
           </div>
+          <p class="ds-desc hint-below">WCAG 2.2 contrast for text on a background. Normal text needs 4.5:1 (AA), large text 3:1.</p>
         </div>
 
         <div class="panel tool-panel" id="palettePanel">
@@ -362,12 +364,11 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Capture</h1>
-            <p class="page-sub">Capture the current page as a screenshot and download it in your preferred format.</p>
+            <p class="page-sub">Take screenshots, record your screen and preview the page on other devices.</p>
           </div>
         </div>
         <div class="panel">
-          <p class="ds-desc"><strong>Custom Region</strong> blurs the page so you can drag-select any area. <strong>Element</strong> lets you click one element (a card, a button, a section) to capture exactly that.</p>
-
+          <div class="ds-header"><h2>Screenshot</h2></div>
           <div class="screenshot-mode">
             <label class="mode-option">
               <input type="radio" name="screenshotMode" value="visible" checked>
@@ -386,6 +387,7 @@
               <span>Element</span>
             </label>
           </div>
+          <p class="ds-desc hint-below"><strong>Custom Region</strong> blurs the page so you can drag-select any area. <strong>Element</strong> lets you click one element (a card, a button, a section) to capture exactly that.</p>
 
           <div class="screenshot-format">
             <label>Format:</label>
@@ -402,7 +404,7 @@
             Capture Screenshot
           </button>
 
-          <p class="ds-desc">Screenshot opens in a new editor window where you can annotate.</p>
+          <p class="ds-desc hint-below">Screenshot opens in a new editor window where you can annotate.</p>
 
           <div id="screenshotProgress" class="screenshot-progress" style="display:none;">
             <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -411,19 +413,21 @@
         </div>
 
         <div class="panel recording-panel">
-          <p class="ds-desc"><strong>Screen Recording</strong> records your screen, a window or a tab, with optional audio and microphone. Videos are saved to your Downloads folder.</p>
+          <div class="ds-header"><h2>Screen Recording</h2></div>
           <button id="openRecorder" class="btn-primary" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             Record Screen
           </button>
+          <p class="ds-desc hint-below">Records your screen, a window or a tab, with optional audio and microphone. Videos are saved to your Downloads folder.</p>
         </div>
 
         <div class="panel tool-panel">
-          <p class="ds-desc"><strong>Responsive Preview</strong> shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
+          <div class="ds-header"><h2>Responsive Preview</h2></div>
           <button id="openResponsive" class="btn-primary" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><rect x="17" y="8" width="5" height="12" rx="1"/><path d="M6 18h6"/></svg>
             Open Responsive Preview
           </button>
+          <p class="ds-desc hint-below">Shows this page at phone, tablet, laptop and desktop widths side by side. You can screenshot all of them at once.</p>
         </div>
       </div>
 
@@ -431,12 +435,14 @@
         <div class="page-head">
           <div class="page-head-text">
             <h1>Inspect</h1>
-            <p class="page-sub">Hover over any element on the page to see its computed CSS styles.</p>
+            <p class="page-sub">Look into, measure and edit what is on the page.</p>
           </div>
         </div>
         <div class="panel">
+          <div class="ds-header"><h2>Element Inspector</h2></div>
           <div id="inspectorStatus" class="inspector-status">Inspector is <strong>OFF</strong></div>
           <button id="toggleInspector" class="btn-primary">Enable Inspector</button>
+          <p class="ds-desc hint-below">Hover over any element on the page to see its computed CSS styles.</p>
           <div id="inspectorStyles" class="inspector-styles" style="display:none;">
             <div class="ds-header" style="margin-top:12px;">
               <h3>Last Picked Styles</h3>
@@ -448,9 +454,9 @@
 
         <div class="panel font-finder-panel">
           <div class="ds-header"><h2>Font Identifier</h2></div>
-          <p class="ds-desc">Hover any text on the page to see its font, size, weight, line height and color. Click text to copy its font CSS. Press Esc to stop.</p>
           <div id="fontFinderStatus" class="inspector-status off">Font Identifier is <strong>OFF</strong></div>
           <button id="toggleFontFinder" class="btn-primary" type="button">Identify Fonts</button>
+          <p class="ds-desc hint-below">Hover any text on the page to see its font, size, weight, line height and color. Click text to copy its font CSS. Press Esc to stop.</p>
           <div id="fontFinderResult" class="font-finder-result" hidden>
             <div class="ds-header" style="margin-top:12px;">
               <h3>Last Identified Font</h3>
@@ -466,8 +472,8 @@
             <h2>Motion Inspector</h2>
             <button id="motionCopyAll" class="btn-copy" type="button" disabled title="Copy every animation and transition as CSS">Copy all CSS</button>
           </div>
-          <p class="ds-desc">Lists the page's animations and transitions with their duration, delay and easing. Show finds one on the page, Replay plays it again, and CSS copies the code.</p>
           <button id="motionScan" class="btn-primary" type="button">Scan Animations</button>
+          <p class="ds-desc hint-below">Lists the page's animations and transitions with their duration, delay and easing. Show finds one on the page, Replay plays it again, and CSS copies the code.</p>
           <div id="motionToolbar" class="motion-toolbar" hidden>
             <span class="motion-toolbar-label">Page animations:</span>
             <button type="button" class="motion-ctl" data-motion="pause">Pause all</button>
@@ -487,20 +493,20 @@
 
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Ruler &amp; Spacing</h2></div>
-          <p class="ds-desc">Hover to see margin (orange), padding (green) and size. Click an element to pin it, then hover another to measure the gap. Drag anywhere to measure an area. Esc to stop.</p>
           <button id="toggleRuler" class="btn-primary" type="button" data-pt-mode="ruler">Measure Page</button>
+          <p class="ds-desc hint-below">Hover to see margin (orange), padding (green) and size. Click an element to pin it, then hover another to measure the gap. Drag anywhere to measure an area. Esc to stop.</p>
         </div>
 
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Edit Page</h2></div>
-          <p class="ds-desc">Type on the page to change any text, and Alt+click to hide elements. It's handy for mockups and clean screenshots. Changes stay until you reload.</p>
           <button id="toggleEditPage" class="btn-primary" type="button" data-pt-mode="edit">Edit Page</button>
+          <p class="ds-desc hint-below">Type on the page to change any text, and Alt+click to hide elements. It's handy for mockups and clean screenshots. Changes stay until you reload.</p>
         </div>
 
         <div class="panel tool-panel">
           <div class="ds-header"><h2>Copy Element as Code</h2></div>
-          <p class="ds-desc">Click any element to copy its HTML with the CSS that styles it, ready to paste or open in CodePen.</p>
           <button id="pickElementCode" class="btn-primary" type="button" data-pt-mode="copy-code">Pick an Element</button>
+          <p class="ds-desc hint-below">Click any element to copy its HTML with the CSS that styles it, ready to paste or open in CodePen.</p>
           <div id="elementCodeResult" class="element-code" hidden>
             <div class="ds-header" style="margin-top:12px;">
               <h3 id="elementCodeTitle">Last copied element</h3>
@@ -677,7 +683,6 @@
           </div>
           <div class="panel tool-panel compact">
             <div class="ds-header"><h2>Vision simulator</h2></div>
-            <p class="ds-desc">See the page as people with color blindness or low vision might.</p>
             <div id="simButtons" class="sim-buttons" role="group" aria-label="Vision simulation">
               <button type="button" class="sim-btn active" data-sim="none">Normal</button>
               <button type="button" class="sim-btn" data-sim="protanopia">Protanopia</button>
@@ -687,6 +692,7 @@
               <button type="button" class="sim-btn" data-sim="blur">Blurred</button>
               <button type="button" class="sim-btn" data-sim="lowcontrast">Low contrast</button>
             </div>
+            <p class="ds-desc hint-below">See the page as people with color blindness or low vision might.</p>
           </div>
           <div class="panel tool-panel compact">
             <div class="ds-header">

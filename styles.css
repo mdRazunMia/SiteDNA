@@ -575,6 +575,12 @@ button.chip:focus-visible {
   margin-bottom: 10px;
 }
 
+/* Hint text always sits under the control it explains; the title goes above */
+.ds-desc.hint-below { margin: 10px 0 0; }
+.screenshot-mode + .hint-below { margin: 0 0 12px; }
+.panel > .ds-header { margin-bottom: 10px; }
+.panel > .ds-header:has(+ .ds-desc) { margin-bottom: 4px; }
+
 /* Color Grid */
 .color-grid {
   display: grid;
@@ -1232,7 +1238,6 @@ button.chip:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .screenshot-preview {
@@ -2242,7 +2247,8 @@ button.chip:focus-visible {
   margin-top: 14px;
 }
 
-.recording-panel .btn-primary {
+.recording-panel .btn-primary,
+#openResponsive {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2250,8 +2256,7 @@ button.chip:focus-visible {
 }
 
 /* Font Identifier */
-.font-finder-panel { margin-top: 16px; }
-.font-finder-panel .ds-desc { margin-bottom: 12px; }
+.font-finder-panel, .motion-panel { margin-top: 16px; }
 .font-finder-result { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 12px 12px; margin-top: 12px; }
 .font-finder-name { font-size: 20px; font-weight: 600; color: #0f172a; margin: 4px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .font-finder-details { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 12px; }
