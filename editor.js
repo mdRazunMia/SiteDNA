@@ -38,6 +38,9 @@ function initEditor() {
   // controls can redraw it live
   var lastEdit = null;
   var editFrame = 0;
+  // Annotations that were not downloaded or copied yet; closing then needs a second Esc or right-click
+  var unsaved = false;
+  var historyTrimmed = false;
 
   // ===== Communication with popup / background =====
   chrome.runtime.onMessage.addListener(function(request) {
@@ -60,6 +63,8 @@ function initEditor() {
       baseImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
       undoStack = [baseImage];
       lastEdit = null;
+      unsaved = false;
+      historyTrimmed = false;
       setTool('none');
       updateSizeLabel();
       fitInitialZoom();
@@ -255,6 +260,7 @@ function initEditor() {
 
   // Redraw at most once per frame while a control is dragged
   function scheduleRedraw() {
+    if (lastEdit) unsaved = true;
     if (lastEdit && !editFrame) editFrame = requestAnimationFrame(redrawLastEdit);
   }
 
@@ -317,7 +323,10 @@ function initEditor() {
     undoStack.push(data);
     // Full-page screenshots are huge; keep the undo history under ~400 MB (always at least 3 steps)
     var maxStates = Math.max(3, Math.min(30, Math.floor(400e6 / (data.data.length || 1))));
-    while (undoStack.length > maxStates) undoStack.splice(1, 1); // keep the original image at index 0
+    while (undoStack.length > maxStates) {
+      undoStack.splice(1, 1); // keep the original image at index 0
+      historyTrimmed = true;
+    }
   }
 
   function restoreState(data) {
@@ -439,6 +448,7 @@ function initEditor() {
     if (!text) return;
     flushEdit();
     saveState();
+    unsaved = true;
     lastEdit = {
       tool: 'text', text: text, start: getPoint(e), scale: viewScale(),
       snapshot: undoStack[undoStack.length - 1]
@@ -475,7 +485,7 @@ function initEditor() {
 
   // ===== Canvas events =====
   canvas.addEventListener('mousedown', function(e) {
-    if (currentTool === 'none') return;
+    if (currentTool === 'none' || e.button !== 0) return;
     e.preventDefault();
     if (currentTool === 'text') {
       drawText(e);
@@ -504,7 +514,7 @@ function initEditor() {
   });
 
   function finishStroke(e) {
-    if (!drawingState.drawing) return;
+    if (!drawingState.drawing || (e.type === 'mouseup' && e.button !== 0)) return;
     drawingState.drawing = false;
     var point = getPoint(e);
     var edit = {
@@ -524,6 +534,7 @@ function initEditor() {
       return;
     }
     lastEdit = edit;
+    unsaved = true;
     if (edit.tool === 'pen') return; // already drawn while moving
     restoreState(edit.snapshot);
     renderEdit(edit);
@@ -539,6 +550,8 @@ function initEditor() {
     if (drawingState.drawing || undoStack.length <= 1) return;
     lastEdit = null;
     restoreState(undoStack.pop());
+    // Back at the original screenshot there is nothing left to lose
+    unsaved = undoStack.length > 1 || historyTrimmed;
   }
 
   if (undoBtn) undoBtn.addEventListener('click', undo);
@@ -549,6 +562,8 @@ function initEditor() {
         restoreState(baseImage);
         undoStack = [baseImage];
         lastEdit = null;
+        unsaved = false;
+        historyTrimmed = false;
       }
     });
   }
@@ -603,6 +618,7 @@ function initEditor() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      unsaved = false;
       return;
     }
     var mimeType = format === 'jpg' ? 'image/jpeg' : 'image/webp';
@@ -623,6 +639,7 @@ function initEditor() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        unsaved = false;
       }, mimeType, 0.92);
     };
     img.onerror = function() { alert('Failed to process image.'); };
@@ -697,12 +714,14 @@ function initEditor() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    unsaved = false;
     setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
   }
 
   if (downloadBtn) {
     downloadBtn.addEventListener('click', function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      unsaved = true; // until the file or the copy is ready
       if (format === 'pdf') {
         buildPdfFromCanvas(function(pdfBlob) {
           if (!pdfBlob) { alert('Failed to create PDF.'); return; }
@@ -718,6 +737,7 @@ function initEditor() {
   }
 
   function flashCopied() {
+    unsaved = false;
     copyBtn.textContent = 'Copied!';
     setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1500);
   }
@@ -733,6 +753,7 @@ function initEditor() {
   if (copyBtn) {
     copyBtn.addEventListener('click', function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      unsaved = true; // until the file or the copy is ready
       // Make sure this window has focus; the clipboard rejects writes from an unfocused document
       // (e.g. after the text prompt dialog closes).
       window.focus();
@@ -766,6 +787,55 @@ function initEditor() {
         });
     });
   }
+
+  // ===== Closing: Esc or right-click, like the native screenshot tools =====
+  var closeNotice = null;
+  var closeTimer = 0;
+
+  function closeEditor() {
+    chrome.tabs.getCurrent(function(tab) {
+      if (tab) chrome.tabs.remove(tab.id);
+      else window.close();
+    });
+  }
+
+  function hideCloseNotice() {
+    clearTimeout(closeTimer);
+    if (closeNotice) closeNotice.remove();
+    closeNotice = null;
+  }
+
+  function requestClose() {
+    if (drawingState.drawing) {
+      // Halfway through a drag, only that annotation is cancelled
+      drawingState.drawing = false;
+      restoreState(undoStack.pop());
+      return;
+    }
+    if (!unsaved || closeNotice) { closeEditor(); return; }
+    closeNotice = document.createElement('div');
+    closeNotice.className = 'close-notice';
+    closeNotice.setAttribute('role', 'alert');
+    closeNotice.textContent = 'Your changes are not saved. Press Esc or right-click again to close.';
+    document.body.appendChild(closeNotice);
+    closeTimer = setTimeout(hideCloseNotice, 4000);
+  }
+
+  document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    requestClose();
+  });
+
+  // Going back to work withdraws the warning
+  document.addEventListener('mousedown', function(e) { if (e.button === 0) hideCloseNotice(); }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape' || e.repeat) return;
+    // In the format menu, Esc only closes the menu
+    if (e.target && e.target.tagName === 'SELECT') { e.target.blur(); return; }
+    e.preventDefault();
+    requestClose();
+  });
 
   // Keyboard shortcuts
   document.addEventListener('keydown', function(e) {

@@ -474,7 +474,7 @@ function createRegionOverlay() {
   const cancelBtn = document.createElement('button');
   cancelBtn.id = 'dsa-region-cancel';
   cancelBtn.textContent = '×';
-  cancelBtn.title = 'Cancel (Esc)';
+  cancelBtn.title = 'Cancel (Esc or right-click)';
   cancelBtn.style.cssText = 'padding:6px 10px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;cursor:pointer;line-height:1;';
   cancelBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); });
   cancelBtn.addEventListener('click', function(e) {
@@ -570,6 +570,7 @@ function startRegionResize(dir, e) {
 function onRegionMouseDown(e) {
   if (!e.isTrusted) return; // ignore clicks faked by page scripts
   if (!regionSelectorActive) return;
+  if (e.button === 2) return; // right-click cancels, see onRegionContextMenu
   if (e.target.closest && (e.target.closest('.dsa-region-handle') || e.target.closest('#dsa-region-actions'))) return;
   regionMouse = { x: e.clientX, y: e.clientY };
 
@@ -822,7 +823,7 @@ async function confirmRegionCapture() {
 
 function onRegionMouseUp(e) {
   if (!e.isTrusted) return; // ignore clicks faked by page scripts
-  if (!regionSelectorActive) return;
+  if (!regionSelectorActive || e.button === 2) return;
 
   if (regionDrag) {
     regionDrag = null;
@@ -927,6 +928,14 @@ function onRegionKeyDown(e) {
   }
 }
 
+// Right-click cancels the selection, like Esc
+function onRegionContextMenu(e) {
+  if (!e.isTrusted || !regionSelectorActive) return;
+  e.preventDefault();
+  e.stopPropagation();
+  stopRegionSelector();
+}
+
 function startRegionSelector(format) {
   if (regionSelectorActive) return;
   regionFormat = format || 'png';
@@ -939,6 +948,7 @@ function startRegionSelector(format) {
   document.addEventListener('mousemove', onRegionMouseMove, true);
   document.addEventListener('mouseup', onRegionMouseUp, true);
   document.addEventListener('keydown', onRegionKeyDown, true);
+  document.addEventListener('contextmenu', onRegionContextMenu, true);
 }
 
 function stopRegionSelector() {
@@ -954,6 +964,7 @@ function stopRegionSelector() {
   document.removeEventListener('mousemove', onRegionMouseMove, true);
   document.removeEventListener('mouseup', onRegionMouseUp, true);
   document.removeEventListener('keydown', onRegionKeyDown, true);
+  document.removeEventListener('contextmenu', onRegionContextMenu, true);
   removeRegionOverlay();
 }
 

@@ -119,7 +119,7 @@ A canvas-backed eyedropper built for sampling exact rendered pixels (including i
    - Smart viewport edge-flipping so the tooltip stays visible near screen edges
 3. **Scroll Sync** — Scrolling the page while the picker is active automatically triggers a viewport re-capture (`recaptureViewport`) so sampled pixels stay accurate.
 4. **Pick & Auto-Release** — Clicking any pixel copies the HEX value to the clipboard, shows a `Copied #xxxxxx!` toast on the page, records the color, and automatically disables the picker to restore normal browsing. Press `Escape` to cancel at any time.
-5. **Picked Color & History** — Reopening the popup shows the most recent color swatch (`HEX` + `RGB` with a **Copy** button) and a deduplicated **History** grid (up to 20 recent picks for the current page session) with click-to-copy chips and a **Clear** button.
+5. **Picked Color & History** — Reopening the popup shows the most recent color swatch (`HEX` + `RGB` with a **Copy** button) and a deduplicated **History** grid (your last 20 picks; the oldest drops off when a new color is added) with click-to-copy chips and a **Clear** button.
 
 ---
 

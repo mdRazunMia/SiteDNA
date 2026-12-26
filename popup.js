@@ -537,6 +537,8 @@ function initApp() {
   var pickerActive = false;
   var lastPickedColor = null;
   var colorHistory = [];
+  var COLOR_HISTORY_LIMIT = 20; // same as in background.js, which saves the history
+  var colorHistoryCount = document.getElementById('colorHistoryCount');
 
   function updatePickerUI(active, color) {
     pickerActive = active;
@@ -575,6 +577,12 @@ function initApp() {
 
   function renderColorHistory() {
     if (!colorHistoryList || !colorHistoryDiv) return;
+    // A history saved before the limit was lowered can still be longer
+    colorHistory = colorHistory.slice(0, COLOR_HISTORY_LIMIT);
+    if (colorHistoryCount) {
+      colorHistoryCount.textContent = colorHistory.length + ' of ' + COLOR_HISTORY_LIMIT;
+      colorHistoryCount.title = 'Keeps your last ' + COLOR_HISTORY_LIMIT + ' colors. The oldest is removed when you pick a new one.';
+    }
     colorHistoryDiv.style.display = colorHistory.length > 0 ? 'block' : 'none';
     colorHistoryList.innerHTML = '';
     colorHistory.forEach(function(c) {

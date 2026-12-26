@@ -123,11 +123,22 @@ body {
   overflow-x: hidden;
   /* Always leave room for the scrollbar, so long and short pages have the same width */
   scrollbar-gutter: stable;
-  padding: 16px 22px 72px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 22px 18px;
   background:
     radial-gradient(420px 180px at 92% 0%, rgba(139, 92, 246, 0.10), transparent 70%),
     #f7f6fc;
 }
+
+.main > * { flex-shrink: 0; }
+
+/* Developer credit: at the bottom of every page */
+.credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 22px; }
+.credit-part { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 11px; color: #64748b; }
+.credit-algomigo { height: 24px; width: auto; }
+.credit-wellit { height: 32px; width: auto; }
+.main > .credit { margin-top: auto; padding-top: 26px; }
 
 .topbar {
   display: flex;
@@ -1384,6 +1395,8 @@ button.chip:focus-visible {
   font-weight: 700;
   color: #0f172a;
 }
+
+.history-count { font-size: 11px; font-weight: 500; color: #94a3b8; }
 
 .color-history-list.color-history-list {
   flex-direction: column;

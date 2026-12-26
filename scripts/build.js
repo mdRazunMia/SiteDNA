@@ -31,6 +31,7 @@ var FILES = [
   'recorder.html', 'recorder.js', 'recorder.css',
   'responsive.html', 'responsive.js',
   'icon16.png', 'icon48.png', 'icon128.png',
+  'logo-algomigo.png', 'logo-wellit.png',
   'lib/jszip.min.js', 'lib/FileSaver.min.js', 'lib/js-beautify.js', 'lib/js-beautify-worker.js'
 ];
 

@@ -722,6 +722,11 @@
     }
     .footer-links a:hover { color: var(--ink); }
 
+    .credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 36px; padding: 0 20px; margin-bottom: 28px; }
+    .credit-part { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+    .credit-algomigo { height: 30px; width: auto; }
+    .credit-wellit { height: 42px; width: auto; }
+
     /* ===== ANIMATIONS ===== */
     .fade-in {
       opacity: 0;
@@ -1212,6 +1217,10 @@
   </main>
 
   <footer class="footer">
+    <div class="credit">
+      <span class="credit-part">Developed by <img src="logo-algomigo.png" alt="algoMigo" class="credit-algomigo"></span>
+      <span class="credit-part">A sister concern of <img src="logo-wellit.png" alt="Well IT &amp; Consultancy Ltd." class="credit-wellit"></span>
+    </div>
     <div class="footer-inner">
       <div class="footer-brand">
         <img src="icon128.png" alt="Design Scanner">

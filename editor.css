@@ -31,6 +31,28 @@ html, body {
   font-weight: 700;
 }
 
+.close-hint {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+.close-notice {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 12px 18px;
+  background: #f59e0b;
+  color: #1c1917;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
 .editor-size {
   font-size: 12px;
   color: #94a3b8;
