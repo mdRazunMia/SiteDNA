@@ -44,6 +44,7 @@ function initApp() {
     });
   }
 
+  ScanLoader.init({ showStatus: showStatus });
   if (typeof PopupDevtools !== 'undefined') PopupDevtools.init({ showStatus: showStatus });
   if (typeof PopupTools !== 'undefined') {
     PopupTools.init({
@@ -256,22 +257,35 @@ function initApp() {
     });
   }
 
+  // The design scan that is running, if any
+  var designDone = null;
+  function startDesignScan() {
+    if (designDone) designDone();
+    designDone = ScanLoader.start('designRescan');
+  }
+  function endDesignScan(ok, message) {
+    if (designDone) designDone(ok, message);
+    designDone = null;
+  }
+
   function emptyRender() {
+    endDesignScan(false, 'This page can\u2019t be scanned. Reload it, or open a website and try again.');
     renderDesignSystem(getEmptyDesignSystem());
     renderImages([]);
   }
 
-  function extractDesign(tab, done) {
+  function extractDesign(tab) {
     sendToTab(tab, { action: 'extractDesignSystem' }, function(response) {
       if (!response || !response.success) {
-        showStatus('Design System: ' + (response && response.error ? response.error : 'No response'), 'error');
+        var problem = 'Design System: ' + (response && response.error ? response.error : 'No response');
+        showStatus(problem, 'error');
+        endDesignScan(false, problem);
         renderDesignSystem(getEmptyDesignSystem());
-        if (done) done(false);
         return;
       }
       extractedData = response.data || getEmptyDesignSystem();
       renderDesignSystem(extractedData);
-      if (done) done(true);
+      endDesignScan(true, 'Design system rescanned.');
     });
   }
 
@@ -288,20 +302,10 @@ function initApp() {
         pageUrl = tab.url || '';
         pageTitle = tab.title || '';
         updatePageHost(pageUrl);
-        designRescanBtn.disabled = true;
-        designRescanBtn.textContent = 'Scanning…';
-        var finish = function(ok) {
-          designRescanBtn.disabled = false;
-          designRescanBtn.textContent = 'Rescan';
-          if (ok) showStatus('Design system rescanned.', 'success');
-        };
+        startDesignScan();
         ensureContentScript(tab, function() {
-          extractDesign(tab, finish);
+          extractDesign(tab);
         });
-        // ensureContentScript does not call back on unsupported pages; re-enable the button anyway
-        setTimeout(function() {
-          if (designRescanBtn.disabled) finish(false);
-        }, 15000);
       });
     });
   }
@@ -317,6 +321,7 @@ function initApp() {
     pageTitle = tab.title || '';
     updatePageHost(pageUrl);
 
+    startDesignScan();
     ensureContentScript(tab, function() {
       // 1. Design System
       extractDesign(tab);
