@@ -22,9 +22,11 @@ var PopupTools = (function () {
   function status(msg, type) { opts.showStatus(msg, type || 'success'); }
 
   function copy(text, label) {
-    return navigator.clipboard.writeText(text).then(function () {
-      status('Copied ' + (label || text) + '!', 'success');
-    }).catch(function () { status('Could not copy to the clipboard.', 'error'); });
+    SignInGate.run(function () {
+      navigator.clipboard.writeText(text).then(function () {
+        status('Copied ' + (label || text) + '!', 'success');
+      }).catch(function () { status('Could not copy to the clipboard.', 'error'); });
+    });
   }
 
   function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return 'page'; } }
@@ -374,8 +376,10 @@ var PopupTools = (function () {
     var d = opts.getDesign();
     var e = EXPORTS[format] || EXPORTS.md;
     var file = format === 'tailwind' ? 'tailwind.config.js' : e.name + '-' + hostOf(d.url) + '.' + e.ext;
-    download(text, file, e.mime);
-    status('Exported ' + file + '!', 'success');
+    SignInGate.run(function () {
+      download(text, file, e.mime);
+      status('Exported ' + file + '!', 'success');
+    });
   }
 
   function exportFormat() { var s = $('designExportFormat'); return s ? s.value : 'md'; }
@@ -450,7 +454,7 @@ var PopupTools = (function () {
     bind('copyElementHtml', function () { if (state.elementCode) copy(state.elementCode.html, 'HTML'); });
     bind('copyElementCss', function () { if (state.elementCode) copy(state.elementCode.css, 'CSS'); });
     bind('copyElementBoth', function () { if (state.elementCode) copy(state.elementCode.html + '\n\n<style>\n' + state.elementCode.css + '\n</style>\n', 'HTML + CSS'); });
-    bind('openCodepen', openCodepen);
+    bind('openCodepen', SignInGate.guard(openCodepen));
   }
 
   function showElementCode(code) {

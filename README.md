@@ -7,7 +7,7 @@
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
 [![No CDN Libraries](https://img.shields.io/badge/Libraries-Bundled%20(No%20CDN)-success)](popup.html)
 
-**Design Scanner** is a self-contained browser extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. A free account is required to sign in; design extraction itself still runs locally in your browser.
+**Design Scanner** is a self-contained browser extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. It opens without an account; copying and downloading results needs a free Google sign-in. Design extraction itself always runs locally in your browser.
 
 ---
 
@@ -72,7 +72,7 @@
 
 ### Popup layout
 
-The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts), and the signed-in account with **Sign out**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
+The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts), and the signed-in account with **Sign out** (or **Sign in**); it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
 
 The **Design** tab opens on a **Design Tokens** overview with six cards (Color Palette, Typography, Font Families, Spacing Scale, Shadows & Effects, Border Radius), each showing a preview and a count. Clicking a card opens its full list; click any item to copy it, and use **← Back** to return to the overview.
 
@@ -373,7 +373,11 @@ Safari is not included: it needs the extension converted with Apple's `xcrun saf
 
 ## Account & Sign-in
 
-The extension is free, but you must sign in before using it. Open the popup and choose **Continue with Google**. (Email and password sign-in is turned off for now.) The screenshot editor also requires a signed-in session; if you are signed out it shows "Sign in required".
+The extension opens without an account. Scanning, picking, inspecting, taking and editing screenshots, and recording all work signed out. Copying or downloading a result needs a free account: the first time you use a copy or download button, the extension asks you to **Continue with Google**. (Email and password sign-in is turned off for now.)
+
+- **Popup:** the sign-in page opens, with a way back to your scan. You can also use **Sign in** in the sidebar at any time.
+- **Tools on the page:** the font identifier, the inspector and Copy element as code open the popup on the sign-in page. The color picker still shows and remembers the color, but doesn't copy it.
+- **Screenshot editor and recorder:** sign-in happens in a dialog, so your screenshot or recording stays open. Then press **Continue** to finish.
 
 Only a session token (access and refresh tokens) is stored in `chrome.storage.local`. Passwords are never stored by the extension. An already-stored session keeps working offline.
 
@@ -445,7 +449,10 @@ design-system-extractor/
 ├── styles.css             # Popup stylesheet
 ├── config.js              # Supabase URL + anon key (fill in before use)
 ├── auth.js                # SiteAuth: Supabase Auth REST client and session storage
-├── popup-auth.js          # Popup sign-in view and gate
+├── popup-auth.js          # Popup sign-in view and account
+├── sign-in-gate.js        # SignInGate: copy and download buttons ask for sign-in through this
+├── sign-in-dialog.js      # Google sign-in dialog in the screenshot editor and recorder
+├── copy-gate.js           # CopyGate: the same check for the tools on the page
 ├── tests/                 # Node tests for auth, manifest, popup-card and page-scan helpers (`node --test`)
 ├── editor.html            # Standalone Screenshot Editor window layout
 ├── editor.js              # Canvas annotation tools (Text, Arrow, Rect, Oval, Highlight, Pen, Blur), undo stack, export & clipboard

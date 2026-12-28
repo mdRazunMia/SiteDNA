@@ -1624,6 +1624,21 @@ button.chip:focus-visible {
 
 @keyframes g-spin { to { transform: rotate(360deg); } }
 
+.auth-back {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: #5b21b6;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-back:hover { color: #7c3aed; text-decoration: underline; }
+
 .auth-note {
   display: flex;
   gap: 10px;

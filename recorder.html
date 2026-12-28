@@ -76,7 +76,7 @@
 
     <!-- Done -->
     <section id="doneView" class="rec-view" hidden>
-      <video id="preview" class="rec-preview" controls playsinline></video>
+      <video id="preview" class="rec-preview" controls controlslist="nodownload" playsinline></video>
       <p class="rec-sub" id="savedInfo"></p>
       <button id="saveBtn" class="rec-btn rec-btn-primary" type="button">Save recording…</button>
       <div class="rec-actions">
@@ -93,6 +93,8 @@
 
   <script src="config.js"></script>
   <script src="auth.js"></script>
+  <script src="sign-in-gate.js"></script>
+  <script src="sign-in-dialog.js"></script>
   <script src="recorder-compose.js"></script>
   <script src="recorder.js"></script>
 </body>

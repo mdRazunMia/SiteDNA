@@ -78,10 +78,14 @@
     badge.hidden = false;
   }
 
+  // The app is open to everyone; session is null when signed out
   function showApp(session) {
     $('authView').hidden = true;
     $('appView').hidden = false;
-    fillBadge(session && session.user);
+    if (session) fillBadge(session.user);
+    else $('userBadge').hidden = true;
+    $('signOutBtn').hidden = !session;
+    $('accountSignInBtn').hidden = !!session;
     if (!appStarted) {
       appStarted = true;
       initApp();
@@ -191,33 +195,34 @@
       });
     }
 
+    $('accountSignInBtn').addEventListener('click', function() { showAuth(); });
+    $('authBackBtn').addEventListener('click', function() { showApp(null); });
+
     $('signOutBtn').addEventListener('click', function() {
       $('signOutBtn').disabled = true;
       SiteAuth.signOut().then(null, function() {}).then(function() {
         $('signOutBtn').disabled = false;
         if ($('authPassword')) $('authPassword').value = '';
-        showAuth();
+        showApp(null);
       });
     });
   }
 
   document.addEventListener('DOMContentLoaded', function() {
     wire();
-    var p;
-    try { p = SiteAuth.getSession(); } catch (e) { p = Promise.reject(e); }
-    p.then(function(session) {
-      if (session) { showApp(session); return; }
-      // A Google sign-in that failed while the popup was closed leaves its message here
-      chrome.storage.local.get('authError').then(function(r) {
-        if (r && r.authError) {
-          chrome.storage.local.remove('authError');
-          showAuth(r.authError);
-        } else {
-          showAuth();
-        }
-      }, function() { showAuth(); });
-    }, function(err) {
-      showAuth((err && err.message) || 'Could not check your sign-in status.');
+    SignInGate.init({ prompt: function() { showAuth(); } }).catch(function() { return null; }).then(function(session) {
+      showApp(session);
+      if (session) {
+        chrome.storage.local.remove(['authError', 'signInRequested']);
+        return;
+      }
+      // authError: a Google sign-in that failed while the popup was closed.
+      // signInRequested: someone tried to copy with one of the tools on the page.
+      chrome.storage.local.get(['authError', 'signInRequested']).then(function(r) {
+        if (!r.authError && !r.signInRequested) return;
+        chrome.storage.local.remove(['authError', 'signInRequested']);
+        showAuth(r.authError);
+      });
     });
   });
 })();

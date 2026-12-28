@@ -30,6 +30,17 @@ function initApp() {
     }
   }
 
+  // Copies a result (after sign-in) and says so
+  function copyResult(text, message) {
+    SignInGate.run(function() {
+      navigator.clipboard.writeText(text).then(function() {
+        showStatus(message, 'success');
+      }, function() {
+        showStatus('Could not copy to the clipboard.', 'error');
+      });
+    });
+  }
+
   // Shared main-area references (used by tab switching and design detail views)
   var mainEl = document.querySelector('.main');
   var dsOverview = document.getElementById('dsOverview');
@@ -179,7 +190,7 @@ function initApp() {
   (function() {
     var chip = document.getElementById('pageHost');
     if (!chip) return;
-    chip.addEventListener('click', function() {
+    chip.addEventListener('click', SignInGate.guard(function() {
       if (!pageLink) return;
       navigator.clipboard.writeText(pageLink).then(function() {
         var label = chip.querySelector('.chip-label');
@@ -194,7 +205,7 @@ function initApp() {
       }).catch(function() {
         showStatus('Could not copy the link.', 'error');
       });
-    });
+    }));
   })();
 
   function sendToTab(tab, msg, callback, retries) {
@@ -205,7 +216,7 @@ function initApp() {
           if (retries === 2) {
             chrome.scripting.executeScript({
               target: { tabId: tab.id },
-              files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
+              files: ['copy-gate.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
             }, function() {});
           }
           setTimeout(function() { sendToTab(tab, msg, callback, retries - 1); }, 300);
@@ -230,7 +241,7 @@ function initApp() {
         if (attempts <= 1) {
           chrome.scripting.executeScript({
             target: { tabId: tab.id },
-            files: ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
+            files: ['copy-gate.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js']
           }, function() {
             if (chrome.runtime.lastError) {
               showStatus('Could not inject content script.', 'error');
@@ -343,7 +354,7 @@ function initApp() {
 
   // Download Design System as .md
   if (downloadDSBtn) {
-    downloadDSBtn.addEventListener('click', function() {
+    downloadDSBtn.addEventListener('click', SignInGate.guard(function() {
       var exportFmt = typeof PopupTools !== 'undefined' ? PopupTools.exportFormat() : 'md';
       if (exportFmt !== 'md') {
         PopupTools.exportDesign(exportFmt, 'download');
@@ -364,7 +375,7 @@ function initApp() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showStatus('Design system exported as .md!', 'success');
-    });
+    }));
   }
 
   // Element Inspector
@@ -413,10 +424,7 @@ function initApp() {
 
   if (copyInspectorBtn) {
     copyInspectorBtn.addEventListener('click', function() {
-      if (lastPickedCSS) {
-        navigator.clipboard.writeText(lastPickedCSS);
-        showStatus('CSS copied to clipboard!', 'success');
-      }
+      if (lastPickedCSS) copyResult(lastPickedCSS, 'CSS copied to clipboard!');
     });
   }
 
@@ -536,9 +544,7 @@ function initApp() {
 
   if (copyFontFinderBtn) {
     copyFontFinderBtn.addEventListener('click', function() {
-      if (!lastFontCSS) return;
-      navigator.clipboard.writeText(lastFontCSS);
-      showStatus('Font CSS copied to clipboard!', 'success');
+      if (lastFontCSS) copyResult(lastFontCSS, 'Font CSS copied to clipboard!');
     });
   }
 
@@ -578,14 +584,16 @@ function initApp() {
   }
 
   function copyColorValue(value, btn) {
-    navigator.clipboard.writeText(value).then(function() {
-      showStatus('Copied ' + value + ' to clipboard!', 'success');
-      if (btn) {
-        btn.classList.add('copied');
-        setTimeout(function() { btn.classList.remove('copied'); }, 1200);
-      }
-    }).catch(function() {
-      showStatus('Could not copy ' + value + '.', 'error');
+    SignInGate.run(function() {
+      navigator.clipboard.writeText(value).then(function() {
+        showStatus('Copied ' + value + ' to clipboard!', 'success');
+        if (btn) {
+          btn.classList.add('copied');
+          setTimeout(function() { btn.classList.remove('copied'); }, 1200);
+        }
+      }).catch(function() {
+        showStatus('Could not copy ' + value + '.', 'error');
+      });
     });
   }
 
@@ -657,8 +665,8 @@ function initApp() {
     }
     if (res.pendingColorCopy && isSafeColor(res.pendingColorCopy)) {
       chrome.storage.local.remove('pendingColorCopy');
-      // Re-copy from the popup in case the page blocked the copy
-      copyColorValue(res.pendingColorCopy);
+      // Re-copy from the popup in case the page blocked the copy. Signed out, a pick is only shown.
+      if (SignInGate.signedIn()) copyColorValue(res.pendingColorCopy);
     }
   });
 
@@ -759,9 +767,9 @@ function initApp() {
 
   // Download Images as ZIP
   if (downloadBtn) {
-    downloadBtn.addEventListener('click', function() {
+    downloadBtn.addEventListener('click', SignInGate.guard(function() {
       HostAccess.withAccess(downloadImagesZip);
-    });
+    }));
     function downloadImagesZip(hasAccess) {
       if (!hasAccess) showStatus('Without access to all sites, images from other domains may be skipped.', 'info');
       var formatEl = document.getElementById('imageFormat');
@@ -1222,8 +1230,7 @@ function initApp() {
           div.appendChild(node('span', 'color-hex', hex));
           div.appendChild(node('span', 'color-role', item.role || 'color'));
           div.addEventListener('click', function() {
-            navigator.clipboard.writeText(hex);
-            showStatus('Copied ' + hex + ' to clipboard!', 'success');
+            copyResult(hex, 'Copied ' + hex + ' to clipboard!');
           });
           colorsContainer.appendChild(div);
         });
@@ -1279,8 +1286,7 @@ function initApp() {
           div.appendChild(preview);
           div.appendChild(node('span', 'font-name', font));
           div.addEventListener('click', function() {
-            navigator.clipboard.writeText(font);
-            showStatus('Copied ' + font, 'success');
+            copyResult(font, 'Copied ' + font);
           });
           fontsContainer.appendChild(div);
         });
@@ -1298,8 +1304,7 @@ function initApp() {
         spacing.forEach(function(val) {
           var span = node('span', 'spacing-chip', val);
           span.addEventListener('click', function() {
-            navigator.clipboard.writeText(str(val));
-            showStatus('Copied ' + val, 'success');
+            copyResult(str(val), 'Copied ' + val);
           });
           spacingContainer.appendChild(span);
         });
@@ -1549,8 +1554,10 @@ function initApp() {
       if (kind === 'video') sel.style.display = 'none';
       btn.addEventListener('click', function(e) {
         e.stopPropagation();
-        HostAccess.withAccess(function() {
-          downloadSingleImage(img.src, img.ext, index, kind === 'video' ? null : sel, kind);
+        SignInGate.run(function() {
+          HostAccess.withAccess(function() {
+            downloadSingleImage(img.src, img.ext, index, kind === 'video' ? null : sel, kind);
+          });
         });
       });
       previewDiv.appendChild(div);

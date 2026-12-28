@@ -331,9 +331,12 @@
     var code;
     try { code = buildElementCode(target); } catch (e) { toast('Could not read that element: ' + e.message, 'error'); return; }
     var both = '<!-- ' + code.selector + ' (copied with Design Scanner from ' + location.href + ') -->\n' + code.html + '\n\n<style>\n' + code.css + '\n</style>\n';
-    copyText(both);
     try { chrome.runtime.sendMessage({ action: 'saveResult', key: 'lastElementCode', value: { html: code.html, css: code.css, selector: code.selector, url: location.href, nodes: code.nodes, truncated: code.truncated, time: Date.now() } }, function () { void chrome.runtime.lastError; }); } catch (e) {}
-    toast('Copied ' + code.selector + ' as HTML + CSS' + (code.truncated ? ' (first 400 elements)' : ''));
+    root.CopyGate.check(true, function (signedIn) {
+      if (!signedIn) { toast('Sign in with Google to copy ' + code.selector); return; }
+      copyText(both);
+      toast('Copied ' + code.selector + ' as HTML + CSS' + (code.truncated ? ' (first 400 elements)' : ''));
+    });
   }
 
   // ---- ruler & spacing ----
