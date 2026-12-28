@@ -63,6 +63,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 
+  // The page tools ask this before they copy something
+  if (request.action === 'auth:canCopy') {
+    if (!fromContentScript(sender)) return false;
+    canCopy(!!request.openSignIn, sender.tab.windowId)
+      .then(signedIn => sendResponse({ signedIn }));
+    return true;
+  }
+
   if (request.action === 'saveResult') {
     if (!fromContentScript(sender)) return false;
     saveResult(request.key, request.value)
@@ -414,21 +422,41 @@ function signInWithGoogleInBackground(sender) {
   // A second click while the Google window is open reuses the same sign-in
   if (googleSignInRunning) return googleSignInRunning;
   const windowId = sender && sender.tab ? sender.tab.windowId : undefined;
+  // The screenshot editor and the recorder stay open during sign-in and show the result themselves
+  const fromPopup = fromExtensionPage(sender, 'popup.html');
   googleSignInRunning = chrome.storage.local.remove('authError')
     .then(() => SiteAuth.signInWithGoogle())
     .then(
       () => ({ success: true }),
       err => {
         const message = (err && err.message) || 'Google sign-in failed. Please try again.';
+        if (!fromPopup) return { success: false, error: message };
         // The popup has usually closed by now; it shows this message the next time it opens
         return chrome.storage.local.set({ authError: message }).then(() => ({ success: false, error: message }));
       })
     .then(result => {
       googleSignInRunning = null;
+      if (!fromPopup) {
+        if (windowId === undefined) return result;
+        return chrome.windows.update(windowId, { focused: true }).then(() => result, () => result);
+      }
       // Bring the popup back so the user lands in the extension, signed in (or sees the error)
       return reopenPopup(windowId).catch(function() {}).then(() => result);
     });
   return googleSignInRunning;
+}
+
+// Whether the person is signed in. If not, openSignIn opens the popup on its sign-in page.
+async function canCopy(openSignIn, windowId) {
+  if (typeof SITEDNA_CONFIG !== 'undefined' && SITEDNA_CONFIG.SIGN_IN_REQUIRED === false) return true;
+  let session = null;
+  try { session = await SiteAuth.getSession(); } catch (e) { /* counts as signed out */ }
+  if (session) return true;
+  if (openSignIn) {
+    await chrome.storage.local.set({ signInRequested: true });
+    await reopenPopup(windowId);
+  }
+  return false;
 }
 
 // ===== COLOR PICKER HISTORY =====
@@ -515,7 +543,7 @@ chrome.tabs.onUpdated.addListener(function(tabId, changeInfo) {
 
 // ===== KEYBOARD SHORTCUTS =====
 
-const PAGE_SCRIPTS = ['design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js'];
+const PAGE_SCRIPTS = ['copy-gate.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js', 'page-insights.js', 'content.js'];
 
 async function ensurePageScripts(tabId) {
   try {

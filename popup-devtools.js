@@ -523,11 +523,11 @@ var PopupDevtools = (function () {
     var bind = function (id, fn) { var node = $(id); if (node) node.addEventListener('click', fn); };
     bind('techRescan', function () { rescan('techstack'); });
     bind('jsRescan', function () { rescan('jsinspector'); });
-    bind('copyTech', copyTech);
+    bind('copyTech', SignInGate.guard(copyTech));
     bind('jsBack', closeViewer);
-    bind('jsCopy', copyCurrent);
-    bind('jsDownload', downloadCurrent);
-    bind('jsZip', function () { HostAccess.withAccess(function () { downloadZip(); }); });
+    bind('jsCopy', SignInGate.guard(copyCurrent));
+    bind('jsDownload', SignInGate.guard(downloadCurrent));
+    bind('jsZip', SignInGate.guard(function () { HostAccess.withAccess(function () { downloadZip(); }); }));
     document.querySelectorAll('.js-filter').forEach(function (b) {
       b.classList.toggle('active', b.dataset.filter === state.filter);
       b.addEventListener('click', function () { PopupPrefs.set('jsFilter', b.dataset.filter); setFilter(b.dataset.filter); });

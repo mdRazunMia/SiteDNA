@@ -143,9 +143,11 @@ function createInspectorTooltip() {
     if (!e.isTrusted) return;
     e.stopPropagation();
     if (lastPickedCSS) {
-      navigator.clipboard.writeText(lastPickedCSS).catch(function(){});
-      copyBtn.textContent = 'Copied!';
-      setTimeout(function() { copyBtn.textContent = 'Copy CSS'; }, 1200);
+      CopyGate.check(true, function(signedIn) {
+        if (signedIn) navigator.clipboard.writeText(lastPickedCSS).catch(function(){});
+        copyBtn.textContent = signedIn ? 'Copied!' : 'Sign in to copy';
+        setTimeout(function() { copyBtn.textContent = 'Copy CSS'; }, signedIn ? 1200 : 2500);
+      });
     }
   });
 
@@ -1095,19 +1097,10 @@ function onPickerMouseMove(e) {
   updatePickerTooltip(e.clientX, e.clientY, pixel);
 }
 
-function onPickerClick(e) {
-  if (!e.isTrusted) return; // ignore clicks faked by page scripts
-  if (!colorPickerActive) return;
-  // Ignore clicks on the tooltip and its children
-  const tooltip = document.getElementById('dsa-cp-tooltip');
-  if (tooltip && tooltip.contains(e.target)) return;
-  if (e.target && e.target.closest && e.target.closest('#dsa-cp-tooltip')) return;
-  const pixel = samplePixel(e.clientX, e.clientY);
-  if (!pixel) return;
-
+function copyPickedColor(hex) {
   // Copy color to clipboard using execCommand (most reliable in content scripts)
   var textarea = document.createElement('textarea');
-  textarea.value = pixel.hex;
+  textarea.value = hex;
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
   textarea.style.zIndex = '-1';
@@ -1120,9 +1113,25 @@ function onPickerClick(e) {
   document.body.removeChild(textarea);
   // Also try the async Clipboard API (works on pages where execCommand is blocked)
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(pixel.hex).catch(function() {});
+    navigator.clipboard.writeText(hex).catch(function() {});
   }
-  showPickerToast('Copied ' + pixel.hex + '!');
+}
+
+function onPickerClick(e) {
+  if (!e.isTrusted) return; // ignore clicks faked by page scripts
+  if (!colorPickerActive) return;
+  // Ignore clicks on the tooltip and its children
+  const tooltip = document.getElementById('dsa-cp-tooltip');
+  if (tooltip && tooltip.contains(e.target)) return;
+  if (e.target && e.target.closest && e.target.closest('#dsa-cp-tooltip')) return;
+  const pixel = samplePixel(e.clientX, e.clientY);
+  if (!pixel) return;
+
+  // Picking is free; copying needs sign-in. The popup reopens on the Colors tab either way.
+  CopyGate.check(false, function(signedIn) {
+    if (signedIn) copyPickedColor(pixel.hex);
+    showPickerToast(signedIn ? 'Copied ' + pixel.hex + '!' : 'Picked ' + pixel.hex);
+  });
 
   lastPickedColor = { hex: pixel.hex, rgb: 'rgb(' + pixel.r + ', ' + pixel.g + ', ' + pixel.b + ')', role: 'Pixel' };
   if (!colorHistory.find(function(c) { return c.hex === pixel.hex; })) {

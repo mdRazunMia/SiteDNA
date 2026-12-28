@@ -676,8 +676,10 @@ function initRecorder() {
   startBtn.addEventListener('click', start);
   pauseBtn.addEventListener('click', togglePause);
   stopBtn.addEventListener('click', stop);
-  $('saveBtn').addEventListener('click', saveWithPicker);
-  $('quickSaveBtn').addEventListener('click', function() { saveWithDownloads(false); });
+  $('saveBtn').addEventListener('click', SignInGate.guard(function() { saveWithPicker(); }));
+  $('quickSaveBtn').addEventListener('click', SignInGate.guard(function() { saveWithDownloads(false); }));
+  // The video's own right-click menu can save it too
+  preview.addEventListener('contextmenu', function(e) { if (!SignInGate.signedIn()) e.preventDefault(); });
   $('showBtn').addEventListener('click', function() {
     if (state.downloadId !== null) chrome.downloads.show(state.downloadId);
   });
@@ -698,25 +700,8 @@ function initRecorder() {
   });
 }
 
-function showRecorderSignIn() {
-  document.body.innerHTML = '';
-  document.body.style.cssText = 'margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center;';
-  var box = document.createElement('div');
-  var h = document.createElement('h1');
-  h.textContent = 'Sign in required';
-  h.style.cssText = 'font-size:22px;margin:0 0 8px;';
-  var p = document.createElement('p');
-  p.textContent = 'Please sign in from the extension popup to use the screen recorder.';
-  p.style.cssText = 'margin:0;color:#94a3b8;font-size:14px;';
-  box.appendChild(h);
-  box.appendChild(p);
-  document.body.appendChild(box);
-}
-
 document.addEventListener('DOMContentLoaded', function() {
-  Promise.resolve().then(function() { return SiteAuth.getSession(); }).then(function(session) {
-    if (session) initRecorder(); else showRecorderSignIn();
-  }, function() {
-    showRecorderSignIn();
-  });
+  // Works without an account; only copying and saving ask for sign-in
+  SignInGate.init({ prompt: SignInDialog.open }).catch(function() {});
+  initRecorder();
 });

@@ -309,9 +309,13 @@
     e.stopPropagation();
     lastInfo = Object.assign({ css: fontInfoToCSS(currentInfo) }, currentInfo);
     try { chrome.runtime.sendMessage({ action: 'saveResult', key: 'lastIdentifiedFont', value: lastInfo }, function () { void chrome.runtime.lastError; }); } catch (err) { /* ignore */ }
-    copyText(lastInfo.css);
-    renderTooltip(currentInfo, 'Copied CSS to clipboard');
-    positionTooltip(e.clientX, e.clientY);
+    var info = currentInfo, x = e.clientX, y = e.clientY;
+    root.CopyGate.check(true, function (signedIn) {
+      if (signedIn) copyText(fontInfoToCSS(info));
+      if (!active || currentInfo !== info) return; // the pointer has moved on to other text
+      renderTooltip(info, signedIn ? 'Copied CSS to clipboard' : 'Sign in with Google to copy');
+      positionTooltip(x, y);
+    });
   }
 
   // Stop the page from reacting to presses while identifying fonts.

@@ -29,9 +29,11 @@ var PopupInsights = (function () {
   function status(msg, type) { opts.showStatus(msg, type || 'success'); }
 
   function copy(text, label) {
-    return navigator.clipboard.writeText(text).then(function () {
-      status('Copied ' + (label || 'to the clipboard') + '!', 'success');
-    }).catch(function () { status('Could not copy to the clipboard.', 'error'); });
+    SignInGate.run(function () {
+      navigator.clipboard.writeText(text).then(function () {
+        status('Copied ' + (label || 'to the clipboard') + '!', 'success');
+      }).catch(function () { status('Could not copy to the clipboard.', 'error'); });
+    });
   }
 
   function saveBlob(blob, filename) {
@@ -461,7 +463,7 @@ var PopupInsights = (function () {
         row.appendChild(el('span', 'font-face-meta', meta));
         var b = iconBtn('Download', 'download', src.url && !/^data:/i.test(src.url) ? src.url : 'Embedded font file');
         b.disabled = !src.url;
-        b.addEventListener('click', function () { HostAccess.withAccess(function () { downloadFace(face, b); }); });
+        b.addEventListener('click', SignInGate.guard(function () { HostAccess.withAccess(function () { downloadFace(face, b); }); }));
         row.appendChild(b);
         card.appendChild(row);
       });
@@ -484,7 +486,7 @@ var PopupInsights = (function () {
 
   function initFonts() {
     if (!$('fontsPanel')) return;
-    $('fontsZip').addEventListener('click', function () { HostAccess.withAccess(downloadAllFonts); });
+    $('fontsZip').addEventListener('click', SignInGate.guard(function () { HostAccess.withAccess(downloadAllFonts); }));
     $('fontsRescan').addEventListener('click', function () { state.fonts = null; scanFonts(true); });
   }
 

@@ -22,7 +22,7 @@ var DIST = path.join(ROOT, 'dist');
 var FILES = [
   'manifest.json',
   'background.js',
-  'config.js', 'auth.js', 'host-access.js',
+  'config.js', 'auth.js', 'sign-in-gate.js', 'sign-in-dialog.js', 'copy-gate.js', 'host-access.js',
   'popup.html', 'popup.js', 'popup-auth.js', 'popup-cards.js', 'popup-prefs.js', 'popup-tour.js', 'popup-scan-loader.js', 'recorder-camera-worker.js', 'popup-devtools.js',
   'popup-insights.js', 'popup-tools.js', 'styles.css',
   'page-scan.js', 'design-tools.js', 'font-finder.js', 'page-tools.js', 'insights-core.js',
@@ -39,22 +39,34 @@ var FILES = [
 // Firefox needs a fixed add-on ID. It can't be changed after the first AMO upload.
 var GECKO_ID = 'design-scanner@mdrazunmia.github.io';
 
-function chromiumManifest(m) {
-  m = JSON.parse(JSON.stringify(m));
+// SIGN_IN_REQUIRED in config.js, as the extension itself reads it (anything but false is on)
+function signInRequired() {
+  var config = require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8') + '\nSITEDNA_CONFIG');
+  return config.SIGN_IN_REQUIRED !== false;
+}
+
+// Stores reject permissions that nothing uses, and only Google sign-in uses "identity"
+function applySignIn(m, signIn) {
+  if (!signIn) m.permissions = m.permissions.filter(function (p) { return p !== 'identity'; });
+  return m;
+}
+
+function chromiumManifest(m, signIn) {
+  m = applySignIn(JSON.parse(JSON.stringify(m)), signIn);
   delete m.key; // the stores assign their own key; uploads containing "key" are rejected
   return m;
 }
 
 // Unpacked installs get a random ID unless the manifest has a key. Supabase only redirects Google
 // sign-in back to an allowed extension URL, so a random ID sends users to the website instead.
-function unpackedManifest(m) {
-  m = JSON.parse(JSON.stringify(m));
+function unpackedManifest(m, signIn) {
+  m = applySignIn(JSON.parse(JSON.stringify(m)), signIn);
   if (!m.key) throw new Error('manifest.json needs its "key" for the unpacked download');
   return m;
 }
 
-function firefoxManifest(m) {
-  m = chromiumManifest(m);
+function firefoxManifest(m, signIn) {
+  m = chromiumManifest(m, signIn);
   delete m.minimum_chrome_version;
   // Firefox runs MV3 backgrounds as event pages, not service workers
   m.background = { scripts: ['config.js', 'auth.js', 'background.js'] };
@@ -64,7 +76,7 @@ function firefoxManifest(m) {
       strict_min_version: '140.0',
       data_collection_permissions: {
         // Account sign-in sends the user's email (and Google name/picture) to Supabase
-        required: ['authenticationInfo', 'personallyIdentifyingInfo'],
+        required: signIn ? ['authenticationInfo', 'personallyIdentifyingInfo'] : ['none'],
         // CodePen export sends an element's HTML/CSS to codepen.io, only when the user asks
         optional: ['websiteContent']
       }
@@ -137,7 +149,7 @@ function build(name, manifest, opts) {
   });
 }
 
-module.exports = { FILES: FILES, unpackedManifest: unpackedManifest, chromiumManifest: chromiumManifest, firefoxManifest: firefoxManifest, checkReferences: checkReferences };
+module.exports = { FILES: FILES, signInRequired: signInRequired, unpackedManifest: unpackedManifest, chromiumManifest: chromiumManifest, firefoxManifest: firefoxManifest, checkReferences: checkReferences };
 
 if (require.main === module) {
   var obfuscate = process.argv.indexOf('--obfuscate') !== -1;
@@ -158,9 +170,12 @@ if (require.main === module) {
     console.log('Hardening: minify (terser) - the correct build for every store. Use --obfuscate only for the self-hosted website download.');
   }
 
+  var signIn = signInRequired();
+  console.log('Google sign-in: ' + (signIn ? 'on' : 'off (packaged without the identity permission)') + '.');
+
   fs.mkdirSync(DIST, { recursive: true });
-  build('unpacked', unpackedManifest(source), opts)
-    .then(function () { return build('chromium', chromiumManifest(source), opts); })
-    .then(function () { return build('firefox', firefoxManifest(source), opts); })
+  build('unpacked', unpackedManifest(source, signIn), opts)
+    .then(function () { return build('chromium', chromiumManifest(source, signIn), opts); })
+    .then(function () { return build('firefox', firefoxManifest(source, signIn), opts); })
     .catch(function (err) { console.error(err && err.message || err); process.exit(1); });
 }
