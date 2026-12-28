@@ -1,6 +1,6 @@
 {
   "name": "design-scanner",
-  "version": "1.3.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Build tooling for the Design Scanner browser extension. The extension itself ships no npm dependencies; these are build-time only.",
   "scripts": {

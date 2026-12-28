@@ -3,7 +3,7 @@
 > **Extract design tokens, pick pixel colors, capture & annotate screenshots, inspect computed CSS, and export page assets — all locally in your browser (Manifest V3: Chrome, Edge, Firefox, Opera, Brave).**
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![Version](https://img.shields.io/badge/Version-1.3.0-6366f1)](manifest.json)
+[![Version](https://img.shields.io/badge/Version-1.0.0-6366f1)](manifest.json)
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
 [![No CDN Libraries](https://img.shields.io/badge/Libraries-Bundled%20(No%20CDN)-success)](popup.html)
 
@@ -352,9 +352,9 @@ Both passes deliberately **never rename globals or object properties** (the exte
 
 > **Obfuscation raises the bar; it does not make the extension reverse-proof.** A browser extension runs entirely in the user's browser — anyone can unzip it, pretty-print the JavaScript and step through it in DevTools. Treat obfuscation as friction against casual copying, never as a place to hide a secret. Do not put any real secret in the client: the Supabase anon key in `config.js` is public by design.
 
-> **Store policy — no store accepts obfuscated code.** The [Chrome Web Store](https://developer.chrome.com/docs/webstore/program-policies/code-readability) (obfuscation banned since January 2019), [Microsoft Edge Add-ons](https://learn.microsoft.com/legal/microsoft-edge/extensions/developer-policies) and [addons.mozilla.org](https://extensionworkshop.com/documentation/publish/add-on-policies/) all prohibit obfuscated code; Chrome and Mozilla explicitly allow minification. [Opera](https://help.opera.com/en/extensions/acceptance-criteria/) accepts minified code only when you link reviewers to the readable source and build steps. **Submit the default minified build (`node scripts/build.js`) to every store**, and supply this repository's source plus `npm ci && node scripts/build.js` where a store asks (AMO always; Opera). Use `--obfuscate` **only** for the self-hosted website download — never for a store upload. The store builds drop the manifest `key` (stores assign their own). The Firefox build uses an event-page background, a fixed add-on ID (`design-scanner@mdrazunmia.github.io`, which can't change after the first upload) and declares its data collection (`authenticationInfo`, `personallyIdentifyingInfo` required for sign-in; `websiteContent` optional, for CodePen export).
+> **Store policy — no store accepts obfuscated code.** The [Chrome Web Store](https://developer.chrome.com/docs/webstore/program-policies/code-readability) (obfuscation banned since January 2019), [Microsoft Edge Add-ons](https://learn.microsoft.com/legal/microsoft-edge/extensions/developer-policies) and [addons.mozilla.org](https://extensionworkshop.com/documentation/publish/add-on-policies/) all prohibit obfuscated code; Chrome and Mozilla explicitly allow minification. [Opera](https://help.opera.com/en/extensions/acceptance-criteria/) accepts minified code only when you link reviewers to the readable source and build steps. **Submit the default minified build (`node scripts/build.js`) to every store**, and supply this repository's source plus `npm ci && node scripts/build.js` where a store asks (AMO always; Opera). Use `--obfuscate` **only** for the self-hosted website download — never for a store upload. The store builds drop the manifest `key` (stores assign their own). The Firefox build uses an event-page background, a fixed add-on ID (`design-scanner@mdrazunmia.github.io`, which can't change after the first upload) and declares its data collection (`none` required while sign-in is off, `authenticationInfo` and `personallyIdentifyingInfo` with it on; `websiteContent` optional, for CodePen export).
 
-Each store gives the extension its own ID, so Google sign-in needs that store's redirect URL in Supabase (**Authentication -> URL Configuration -> Redirect URLs**):
+When sign-in is switched on: each store gives the extension its own ID, so Google sign-in needs that store's redirect URL in Supabase (**Authentication -> URL Configuration -> Redirect URLs**):
 
 - Chrome Web Store, Edge, Opera: `https://<extension-id>.chromiumapp.org/` using the ID the store shows after the first upload.
 - Firefox: the `identity.getRedirectURL()` value, `https://<hash>.extensions.allizom.org/` (open the extension's popup, then run `chrome.identity.getRedirectURL()` in its console to see it).
@@ -364,7 +364,7 @@ Store listing answers that match the code:
 - **Single purpose:** inspect and export a website's design (colors, fonts, spacing, assets, screenshots).
 - **Host permissions:** none required. `activeTab` covers the current tab; `<all_urls>` is optional and only requested when you download files hosted on other domains or open Responsive Preview.
 - **Remote code:** none. All scripts are bundled; there is no `eval` in extension code.
-- **Data use:** email (and Google name/picture) for sign-in only; page content stays local except a user-confirmed CodePen export. Privacy policy: `privacy.html` on the website.
+- **Data use:** none collected while sign-in is switched off (with it on: email and Google name/picture, for sign-in only). Page content stays local except a user-confirmed CodePen export. Privacy policy: `privacy.html` on the website.
 
 Safari is not included: it needs the extension converted with Apple's `xcrun safari-web-extension-converter` and built in Xcode on a Mac, then submitted through App Store Connect.
 
@@ -373,7 +373,7 @@ Safari is not included: it needs the extension converted with Apple's `xcrun saf
 
 ## Account & Sign-in
 
-**Sign-in is switched off for now**: nothing asks for an account, and copying and downloading are open to everyone. The sign-in code is all still here. To bring it back, set `SIGN_IN_REQUIRED: true` in `config.js`, rebuild (`node scripts/build.js`) and reload the extension.
+**Sign-in is switched off for now**: nothing asks for an account, and copying and downloading are open to everyone. The sign-in code is all still here. To bring it back, set `SIGN_IN_REQUIRED: true` in `config.js`, rebuild (`node scripts/build.js`) and reload the extension. Before publishing that, put the account wording back in `landing.html`, `privacy.html` and `terms.html`, and update the store's data-use answers.
 
 With sign-in switched on, the extension still opens without an account. Scanning, picking, inspecting, taking and editing screenshots, and recording all work signed out. Copying or downloading a result needs a free account: the first time you use a copy or download button, the extension asks you to **Continue with Google**. (Email and password sign-in is turned off for now.)
 
@@ -410,8 +410,8 @@ Defined in [`manifest.json`](manifest.json):
 | `scripting` | Inject the page scripts on demand. Nothing runs on pages you haven't opened the extension on |
 | `downloads` | Support saving exported files and archives |
 | `clipboardWrite` | Copy HEX colors, computed CSS blocks, and annotated screenshots to the clipboard |
-| `identity` | Run the Google sign-in flow (`chrome.identity.launchWebAuthFlow`) |
-| `storage` | Keep the sign-in session in `chrome.storage.local` (hidden from content scripts) |
+| `identity` | Run the Google sign-in flow (`chrome.identity.launchWebAuthFlow`). The build leaves it out while sign-in is switched off, because stores reject unused permissions |
+| `storage` | Keep picked colors, palettes and settings, and the sign-in session when sign-in is on, in `chrome.storage.local` (hidden from content scripts) |
 | `<all_urls>` (optional) | Asked for only when needed: downloading images/fonts/scripts from other domains, Responsive Preview |
 | `declarativeNetRequestWithHostAccess` | Responsive Preview only: remove `X-Frame-Options` / CSP from frames inside the preview tab while it shows the preview |
 
