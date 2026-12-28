@@ -437,7 +437,7 @@ function initRecorder() {
 
     var recorder;
     try {
-      recorder = new MediaRecorder(mixed, { mimeType: state.format.mime, videoBitsPerSecond: 6000000 });
+      recorder = new MediaRecorder(mixed, { mimeType: recorderMime(state.format.mime, mixed.getAudioTracks().length > 0), videoBitsPerSecond: 6000000 });
     } catch (err) {
       stopTracks();
       showError('This format is not supported here. Pick another format and try again.');
