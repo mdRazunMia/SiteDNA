@@ -448,6 +448,7 @@ function signInWithGoogleInBackground(sender) {
 
 // Whether the person is signed in. If not, openSignIn opens the popup on its sign-in page.
 async function canCopy(openSignIn, windowId) {
+  if (typeof SITEDNA_CONFIG !== 'undefined' && SITEDNA_CONFIG.SIGN_IN_REQUIRED === false) return true;
   let session = null;
   try { session = await SiteAuth.getSession(); } catch (e) { /* counts as signed out */ }
   if (session) return true;

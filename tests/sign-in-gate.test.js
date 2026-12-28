@@ -108,3 +108,23 @@ test('the page scripts load the copy gate everywhere they are injected', () => {
     lists.forEach((l) => assert.match(l, /'copy-gate\.js'/));
   });
 });
+
+test('switched off: copies run at once, even before init, and no session is read', async () => {
+  const { gate } = load(new Error('must not be read'));
+  globalThis.SITEDNA_CONFIG = { SIGN_IN_REQUIRED: false };
+  try {
+    const calls = [];
+    gate.run(() => calls.push('early'));
+    assert.strictEqual(await gate.init({ prompt: () => calls.push('prompt') }), null);
+    gate.run(() => calls.push('action'));
+    assert.deepStrictEqual(calls, ['early', 'action']);
+    assert.strictEqual(gate.signedIn(), true);
+    assert.strictEqual(gate.required(), false);
+  } finally { delete globalThis.SITEDNA_CONFIG; }
+});
+
+test('switched on: sign-in is required', () => {
+  const { gate } = load(null);
+  globalThis.SITEDNA_CONFIG = { SIGN_IN_REQUIRED: true };
+  try { assert.strictEqual(gate.required(), true); } finally { delete globalThis.SITEDNA_CONFIG; }
+});

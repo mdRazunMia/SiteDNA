@@ -211,8 +211,10 @@
   document.addEventListener('DOMContentLoaded', function() {
     wire();
     SignInGate.init({ prompt: function() { showAuth(); } }).catch(function() { return null; }).then(function(session) {
+      // With sign-in switched off in config.js, nothing about accounts is shown
+      document.querySelector('.sidebar-account').hidden = !SignInGate.required();
       showApp(session);
-      if (session) {
+      if (session || !SignInGate.required()) {
         chrome.storage.local.remove(['authError', 'signInRequested']);
         return;
       }

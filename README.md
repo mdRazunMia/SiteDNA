@@ -7,7 +7,7 @@
 [![JSZip](https://img.shields.io/badge/Powered%20by-JSZip-orange)](https://stuk.github.io/jszip/)
 [![No CDN Libraries](https://img.shields.io/badge/Libraries-Bundled%20(No%20CDN)-success)](popup.html)
 
-**Design Scanner** is a self-contained browser extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. It opens without an account; copying and downloading results needs a free Google sign-in. Design extraction itself always runs locally in your browser.
+**Design Scanner** is a self-contained browser extension for designers, frontend developers, and QA engineers. Everything runs locally in your browser with bundled libraries. No account is needed for now (Google sign-in is [switched off](#account--sign-in)). Design extraction always runs locally in your browser.
 
 ---
 
@@ -72,7 +72,7 @@
 
 ### Popup layout
 
-The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts), and the signed-in account with **Sign out** (or **Sign in**); it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
+The popup is a fixed 780×600 px window with a left sidebar. The sidebar shows the logo, the nine tabs (Design, Colors, Capture, Inspect, Assets, Tech Stack, JS Inspector, Audit, Shortcuts), and, when sign-in is switched on, the account with **Sign out** or **Sign in**; it does not scroll. A top bar shows the **Current Page** chip and a hostname chip that opens the page in a new tab (it reads "No page" for pages such as `chrome://` URLs). Only the main area scrolls. The sign-in screen is centered.
 
 The **Design** tab opens on a **Design Tokens** overview with six cards (Color Palette, Typography, Font Families, Spacing Scale, Shadows & Effects, Border Radius), each showing a preview and a count. Clicking a card opens its full list; click any item to copy it, and use **← Back** to return to the overview.
 
@@ -373,7 +373,9 @@ Safari is not included: it needs the extension converted with Apple's `xcrun saf
 
 ## Account & Sign-in
 
-The extension opens without an account. Scanning, picking, inspecting, taking and editing screenshots, and recording all work signed out. Copying or downloading a result needs a free account: the first time you use a copy or download button, the extension asks you to **Continue with Google**. (Email and password sign-in is turned off for now.)
+**Sign-in is switched off for now**: nothing asks for an account, and copying and downloading are open to everyone. The sign-in code is all still here. To bring it back, set `SIGN_IN_REQUIRED: true` in `config.js`, rebuild (`node scripts/build.js`) and reload the extension.
+
+With sign-in switched on, the extension still opens without an account. Scanning, picking, inspecting, taking and editing screenshots, and recording all work signed out. Copying or downloading a result needs a free account: the first time you use a copy or download button, the extension asks you to **Continue with Google**. (Email and password sign-in is turned off for now.)
 
 - **Popup:** the sign-in page opens, with a way back to your scan. You can also use **Sign in** in the sidebar at any time.
 - **Tools on the page:** the font identifier, the inspector and Copy element as code open the popup on the sign-in page. The color picker still shows and remembers the color, but doesn't copy it.
@@ -447,7 +449,7 @@ design-system-extractor/
 ├── page-scan.js           # Page scanner (runs in the page) + tech-detection rules and script-list helpers
 ├── popup-devtools.js      # Tech Stack and JS Inspector tab controller
 ├── styles.css             # Popup stylesheet
-├── config.js              # Supabase URL + anon key (fill in before use)
+├── config.js              # Sign-in switch (SIGN_IN_REQUIRED), Supabase URL + anon key
 ├── auth.js                # SiteAuth: Supabase Auth REST client and session storage
 ├── popup-auth.js          # Popup sign-in view and account
 ├── sign-in-gate.js        # SignInGate: copy and download buttons ask for sign-in through this
