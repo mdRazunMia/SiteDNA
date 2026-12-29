@@ -6,7 +6,8 @@
 //   dist/chromium/  + dist/design-scanner-chromium-<version>.zip
 //       Chrome Web Store (also used by Brave), Microsoft Edge Add-ons, Opera add-ons
 //   dist/firefox/   + dist/design-scanner-firefox-<version>.zip
-//       addons.mozilla.org (AMO)
+//       addons.mozilla.org (AMO) and the website's Firefox download. Never obfuscated: Mozilla
+//       doesn't allow that for any add-on, wherever it is hosted.
 // Usage: node scripts/build.js
 'use strict';
 var fs = require('fs');
@@ -176,6 +177,6 @@ if (require.main === module) {
   fs.mkdirSync(DIST, { recursive: true });
   build('unpacked', unpackedManifest(source, signIn), opts)
     .then(function () { return build('chromium', chromiumManifest(source, signIn), opts); })
-    .then(function () { return build('firefox', firefoxManifest(source, signIn), opts); })
+    .then(function () { return build('firefox', firefoxManifest(source, signIn), { obfuscate: false }); })
     .catch(function (err) { console.error(err && err.message || err); process.exit(1); });
 }

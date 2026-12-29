@@ -70,3 +70,10 @@ function createComposer(out, makeCanvas, position) {
     paint: paint
   };
 }
+
+// The format to record in. Firefox never finishes a recording whose format names a sound codec
+// when there is no sound, so the sound codec is only named when there is some.
+function recorderMime(mime, hasAudio) {
+  return hasAudio ? mime : mime.replace(/,(opus|mp4a[^,]*)$/, '');
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { recorderMime: recorderMime };
