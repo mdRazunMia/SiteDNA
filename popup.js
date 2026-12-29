@@ -661,7 +661,7 @@ function initApp() {
     colorHistory = res.colorHistory || [];
     renderColorHistory();
     if (res.lastPickedColor && isSafeColor(res.lastPickedColor.hex)) {
-      updatePickerUI(false, res.lastPickedColor);
+      updatePickerUI(pickerActive, res.lastPickedColor);
     }
     if (res.pendingColorCopy && isSafeColor(res.pendingColorCopy)) {
       chrome.storage.local.remove('pendingColorCopy');
@@ -698,9 +698,10 @@ function initApp() {
             showStatus('Color picker error.', 'error');
             return;
           }
-          updatePickerUI(!pickerActive, null);
+          updatePickerUI(!!response.active, null);
           if (action === 'enableColorPicker') {
-            window.close();
+            if (response.active) window.close();
+            else showStatus('Could not start the color picker on this page.', 'error');
           }
         });
       });
@@ -740,30 +741,30 @@ function initApp() {
     });
   }
 
-  // Poll for picked colors and picker state
-  setInterval(function() {
-    if (!pickerActive) return;
+  // The page knows whether the picker is on: it outlives the popup, and a pick, Esc, a right-click,
+  // another tool or the keyboard shortcut can change it. So the button always shows the page's answer.
+  // Picked colors arrive through storage.onChanged above.
+  function syncPickerState() {
     chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
       if (!tabs || !tabs[0]) return;
-      var tab = tabs[0];
-      // Check if picker is still active on the page
-      sendToTab(tab, { action: 'getPickerState' }, function(stateResp) {
-        if (stateResp && !stateResp.active) {
-          // Picker was auto-disabled after picking a color
-          updatePickerUI(false, null);
-          return;
-        }
-      });
-      sendToTab(tab, { action: 'getPickedColor' }, function(response) {
-        if (!response || !response.color) return;
-        var c = response.color;
-        if (c.hex !== lastPickedColor) {
-          // History is saved by the background script; just update the display here
-          updatePickerUI(true, c);
-        }
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'getPickerState' }, function(response) {
+        // No answer means our scripts aren't on the page, so no picker is either
+        var active = !chrome.runtime.lastError && !!(response && response.active);
+        if (active !== pickerActive) updatePickerUI(active, null);
       });
     });
-  }, 500);
+  }
+  updatePickerUI(false, null);
+  syncPickerState();
+  setInterval(syncPickerState, 500);
+
+  // Esc closes the popup; it also stops a picker that is still waiting on the page
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape' || !pickerActive) return;
+    chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+      if (tabs && tabs[0]) sendToTab(tabs[0], { action: 'disableColorPicker' }, function() { syncPickerState(); });
+    });
+  });
 
   // Download Images as ZIP
   if (downloadBtn) {

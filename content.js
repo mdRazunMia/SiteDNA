@@ -60,7 +60,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({ success: true });
   } else if (request.action === 'enableColorPicker') {
     enableColorPicker().then(function() {
-      sendResponse({ success: true });
+      sendResponse({ success: true, active: colorPickerActive });
     }).catch(function(err) {
       sendResponse({ success: false, error: err.message });
     });
@@ -68,7 +68,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   } else if (request.action === 'disableColorPicker') {
     try {
       disableColorPicker();
-      sendResponse({ success: true });
+      sendResponse({ success: true, active: false });
     } catch (err) {
       sendResponse({ success: false, error: err.message });
     }
@@ -1159,6 +1159,14 @@ function onPickerKeyDown(e) {
   }
 }
 
+// Right-click cancels picking, like Esc
+function onPickerContextMenu(e) {
+  if (!e.isTrusted || !colorPickerActive) return;
+  e.preventDefault();
+  e.stopPropagation();
+  disableColorPicker();
+}
+
 function onPickerScroll() {
   if (!colorPickerActive) return;
   // Re-capture viewport when user scrolls to keep pixel data in sync
@@ -1226,6 +1234,7 @@ async function enableColorPicker() {
   document.addEventListener('mousemove', onPickerMouseMove, true);
   document.addEventListener('click', onPickerClick, true);
   document.addEventListener('keydown', onPickerKeyDown, true);
+  document.addEventListener('contextmenu', onPickerContextMenu, true);
   window.addEventListener('scroll', onPickerScroll, true);
 }
 
@@ -1236,6 +1245,7 @@ function disableColorPicker() {
   document.removeEventListener('mousemove', onPickerMouseMove, true);
   document.removeEventListener('click', onPickerClick, true);
   document.removeEventListener('keydown', onPickerKeyDown, true);
+  document.removeEventListener('contextmenu', onPickerContextMenu, true);
   window.removeEventListener('scroll', onPickerScroll, true);
   removePickerElements();
 }

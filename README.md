@@ -119,7 +119,7 @@ A canvas-backed eyedropper built for sampling exact rendered pixels (including i
    - Real-time **HEX** and **`rgb(r, g, b)`** values
    - Smart viewport edge-flipping so the tooltip stays visible near screen edges
 3. **Scroll Sync** — Scrolling the page while the picker is active automatically triggers a viewport re-capture (`recaptureViewport`) so sampled pixels stay accurate.
-4. **Pick & Auto-Release** — Clicking any pixel copies the HEX value to the clipboard, shows a `Copied #xxxxxx!` toast on the page, records the color, and automatically disables the picker to restore normal browsing. Press `Escape` to cancel at any time.
+4. **Pick & Auto-Release** — Clicking any pixel copies the HEX value to the clipboard, shows a `Copied #xxxxxx!` toast on the page, records the color, and automatically disables the picker to restore normal browsing. Press `Escape` or right-click to cancel at any time. Until then the picker stays on, and reopening the popup shows it as **ON**.
 5. **Picked Color & History** — Reopening the popup shows the most recent color swatch (`HEX` + `RGB` with a **Copy** button) and a deduplicated **History** grid (your last 20 picks; the oldest drops off when a new color is added) with click-to-copy chips and a **Clear** button.
 
 ---
@@ -293,7 +293,7 @@ Lists every command with its current keys and links to `chrome://extensions/shor
 | Context | Shortcut / Control | Action |
 |---|---|---|
 | **Color Picker** | `Click` | Copy pixel HEX to clipboard and exit picker |
-| **Color Picker** | `Escape` | Cancel and exit picker |
+| **Color Picker** | `Escape` / `Right-click` | Cancel and exit picker |
 | **Font Identifier** | `Click` | Copy the hovered text's font CSS |
 | **Font Identifier** | `Escape` | Exit font identifier |
 | **Element Screenshot / Copy as Code** | `Click` / `Escape` | Capture or copy the hovered element / cancel |
