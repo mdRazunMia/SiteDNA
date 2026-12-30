@@ -84,7 +84,10 @@ html, body {
   background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
   box-shadow: 0 20px 50px rgba(0,0,0,0.5);
   border-radius: 8px;
-  overflow: hidden;
+  position: relative;
+  /* Clips text that runs off the image, but leaves room for the resize handles at its edges */
+  overflow: clip;
+  overflow-clip-margin: 8px;
   /* margin:auto centers the image when it is small, and lets it scroll from the top-left when large */
   margin: auto;
   flex-shrink: 0;
@@ -92,6 +95,7 @@ html, body {
 
 #editorCanvas {
   display: block;
+  border-radius: 8px;
   cursor: crosshair;
   /* width/height are set from JS (image size x zoom) */
 }
@@ -423,4 +427,79 @@ html, body {
 .zoom-level,
 .editor-size {
   font-size: 14px;
+}
+
+/* ===== Text typed and changed directly on the image ===== */
+.text-input,
+.text-mirror {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: "Segoe UI", system-ui, sans-serif; /* same as TEXT_FONT in editor.js */
+  font-weight: bold;
+  letter-spacing: normal;
+  text-rendering: geometricPrecision;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.text-input {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  outline: 1.5px dashed #7c3aed;
+  outline-offset: 4px;
+}
+
+.text-input[hidden],
+.text-frame[hidden] {
+  display: none;
+}
+
+.text-input::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+
+.text-mirror {
+  top: 0;
+  left: 0;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.text-frame {
+  position: absolute;
+  outline: 1.5px solid #7c3aed;
+  outline-offset: 4px;
+  pointer-events: none; /* the image below handles clicks and moving */
+}
+
+.text-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border: 2px solid #7c3aed;
+  border-radius: 3px;
+  pointer-events: auto;
+}
+
+.text-handle.nw { left: -11px; top: -11px; cursor: nwse-resize; }
+.text-handle.ne { right: -11px; top: -11px; cursor: nesw-resize; }
+.text-handle.sw { left: -11px; bottom: -11px; cursor: nesw-resize; }
+.text-handle.se { right: -11px; bottom: -11px; cursor: nwse-resize; }
+
+.text-hint {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.text-hint[hidden] {
+  display: none;
 }

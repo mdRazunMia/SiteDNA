@@ -1,3 +1,51 @@
+// ===== Text geometry (no DOM; tested in tests/editor-text.test.js) =====
+var TEXT_LINE_HEIGHT = 1.2;
+
+// Font size in image pixels for a Size slider value, at the given zoom
+function textSizeFor(slider, scale) {
+  return Math.max(slider * 3, 14) / scale;
+}
+
+function textBox(op) {
+  return { x: op.x, y: op.y, w: op.widthEm * op.size, h: op.lines.length * op.size * TEXT_LINE_HEIGHT };
+}
+
+// The topmost text under a point, or null. `pad` makes small text easier to hit.
+function textAt(ops, point, pad) {
+  for (var i = ops.length - 1; i >= 0; i--) {
+    if (ops[i].tool !== 'text') continue;
+    var b = textBox(ops[i]);
+    if (point.x >= b.x - pad && point.x <= b.x + b.w + pad &&
+        point.y >= b.y - pad && point.y <= b.y + b.h + pad) return ops[i];
+  }
+  return null;
+}
+
+// Moves a text, always leaving at least `keep` pixels of it on the image so it can be grabbed again
+function movedText(op, dx, dy, imgW, imgH, keep) {
+  var b = textBox(op);
+  var kx = Math.min(keep, b.w), ky = Math.min(keep, b.h);
+  return Object.assign({}, op, {
+    x: Math.min(imgW - kx, Math.max(kx - b.w, op.x + dx)),
+    y: Math.min(imgH - ky, Math.max(ky - b.h, op.y + dy))
+  });
+}
+
+// Scales a text by dragging one corner ('nw', 'ne', 'sw', 'se'); the opposite corner stays put
+function resizedText(op, corner, dx, dy, minSize, maxSize) {
+  var b = textBox(op);
+  var sx = corner.charAt(1) === 'e' ? 1 : -1;
+  var sy = corner.charAt(0) === 's' ? 1 : -1;
+  var factor = 1 + (dx * sx * b.w + dy * sy * b.h) / (b.w * b.w + b.h * b.h);
+  var size = Math.min(maxSize, Math.max(minSize, op.size * factor));
+  factor = size / op.size;
+  return Object.assign({}, op, {
+    size: size,
+    x: sx > 0 ? op.x : op.x + b.w * (1 - factor),
+    y: sy > 0 ? op.y : op.y + b.h * (1 - factor)
+  });
+}
+
 function initEditor() {
   var editorId = new URLSearchParams(window.location.search).get('id') || 'default';
 
@@ -30,17 +78,21 @@ function initEditor() {
   var ZOOM_MAX = 4;
 
   var currentTool = 'none';
-  var undoStack = [];
-  var baseImage = null;
+  // The picture is the original screenshot plus a list of annotations drawn in order. Annotations
+  // are never changed in place (a changed one replaces the old object), so undo only has to keep
+  // the earlier lists.
+  var baseImage = null; // canvas holding the original screenshot
+  var ops = [];
+  var history = [];
+  var nextId = 1;
   var currentFormat = 'png';
-  var drawingState = { drawing: false, startX: 0, startY: 0, snapshot: null, penPoints: [] };
-  // The latest annotation, while its tool is still selected, so the color, size and blur
+  var drawingState = { drawing: false, startX: 0, startY: 0, penPoints: [] };
+  // Id of the latest shape, while its tool is still selected, so the color, size and blur
   // controls can redraw it live
   var lastEdit = null;
   var editFrame = 0;
   // Annotations that were not downloaded or copied yet; closing then needs a second Esc or right-click
   var unsaved = false;
-  var historyTrimmed = false;
 
   // ===== Communication with popup / background =====
   chrome.runtime.onMessage.addListener(function(request) {
@@ -59,13 +111,17 @@ function initEditor() {
     img.onload = function() {
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
-      ctx.drawImage(img, 0, 0);
-      baseImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      undoStack = [baseImage];
+      baseImage = newLayer();
+      baseImage.getContext('2d').drawImage(img, 0, 0);
+      closeTextEditor();
+      deselectText();
+      ops = [];
+      history = [];
+      below = null;
       lastEdit = null;
       unsaved = false;
-      historyTrimmed = false;
       setTool('none');
+      redraw();
       updateSizeLabel();
       fitInitialZoom();
     };
@@ -176,6 +232,7 @@ function initEditor() {
       area.scrollLeft += (newRect.left + imgX * viewScale()) - ax;
       area.scrollTop += (newRect.top + imgY * viewScale()) - ay;
     }
+    layoutTextUi();
   }
 
   // Fit zooms never enlarge past 100% (that would only make the image blurry)
@@ -226,53 +283,156 @@ function initEditor() {
   // ===== Tools =====
   function setTool(tool) {
     // Choosing a tool finishes the latest annotation; the controls then apply to the next one
+    finishText(true);
+    // A text stays selected only while no drawing tool needs the clicks
+    if (tool !== 'text' && tool !== 'none') deselectText();
     flushEdit();
     lastEdit = null;
     currentTool = tool;
     document.querySelectorAll('.tool-btn[data-tool]').forEach(function(btn) {
       btn.classList.toggle('active', btn.dataset.tool === tool);
     });
-    canvas.style.cursor = tool === 'none' ? 'default' : 'crosshair';
+    setCursor(null);
     // Only show the blur intensity slider while the blur tool is selected
     if (blurRow) blurRow.hidden = tool !== 'blur';
+    syncTextHint();
+  }
+
+  function setCursor(point) {
+    var overText = point && textToolsActive() && textAt(ops, point, textPad());
+    canvas.style.cursor = overText ? 'move'
+      : currentTool === 'none' ? 'default' : currentTool === 'text' ? 'text' : 'crosshair';
   }
 
   function getBlurIntensity(scale) {
     return Math.max(1, Math.round((blurInput ? parseInt(blurInput.value, 10) : 10) / scale));
   }
 
-  // Draw an annotation with the current color, size and blur settings, at the zoom it was made at
-  function renderEdit(edit) {
-    var size = getSize(edit.scale);
-    if (edit.tool === 'blur') applyBlur(edit.area, getBlurIntensity(edit.scale));
-    else if (edit.tool === 'text') renderText(edit.text, edit.start, size, edit.scale);
-    else if (edit.tool === 'pen') {
-      for (var i = 1; i < edit.points.length; i++) drawPenSegment(edit.points[i - 1], edit.points[i], size);
-    } else drawShape(ctx, edit.start.x, edit.start.y, edit.end.x, edit.end.y, getColor(), size);
+  // ===== Annotation list =====
+  function newLayer() {
+    var c = document.createElement('canvas');
+    c.width = canvas.width;
+    c.height = canvas.height;
+    // Same kind of canvas as the visible one, so copying between them stays fast
+    c.getContext('2d', { willReadFrequently: true });
+    return c;
   }
 
-  function redrawLastEdit() {
+  function indexOfOp(id) {
+    return ops.findIndex(function(op) { return op.id === id; });
+  }
+
+  function getOp(id) {
+    return ops[indexOfOp(id)] || null;
+  }
+
+  // Everything that changes the list as one undo step goes through here
+  function commit(newOps) {
+    history.push(ops);
+    ops = newOps;
+    unsaved = true;
+  }
+
+  function withOp(op) {
+    return ops.map(function(o) { return o.id === op.id ? op : o; });
+  }
+
+  function renderOp(target, op) {
+    if (op.tool === 'blur') applyBlur(target, op.area, op.blur);
+    else if (op.tool === 'text') renderText(target, op);
+    else if (op.tool === 'pen') {
+      for (var i = 1; i < op.points.length; i++) drawPenSegment(target, op.points[i - 1], op.points[i], op.color, op.size);
+    } else drawShape(target, op.tool, op.start.x, op.start.y, op.end.x, op.end.y, op.color, op.size);
+  }
+
+  // The picture below the annotation being changed, kept so that dragging it or a slider only
+  // redraws that annotation and what is on top of it
+  var below = null;
+
+  function layerBelow(count) {
+    var valid = below && below.ops.length === count &&
+      below.ops.every(function(op, i) { return op === ops[i]; });
+    if (!valid) {
+      var layer = below ? below.canvas : newLayer();
+      var lctx = layer.getContext('2d');
+      lctx.clearRect(0, 0, layer.width, layer.height);
+      lctx.drawImage(baseImage, 0, 0);
+      below = { canvas: layer, ops: ops.slice(0, count) };
+      below.ops.forEach(function(op) { renderOp(lctx, op); });
+    }
+    return below.canvas;
+  }
+
+  function redraw() {
+    if (editFrame) cancelAnimationFrame(editFrame);
     editFrame = 0;
-    if (!lastEdit) return;
-    restoreState(lastEdit.snapshot);
-    renderEdit(lastEdit);
+    if (!baseImage) return;
+    var hiddenId = editing ? editing.op.id : null;
+    var active = indexOfOp(hiddenId || selectedId || lastEdit);
+    if (active < 0) active = ops.length;
+    var layer = layerBelow(active);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(layer, 0, 0);
+    ops.slice(active).forEach(function(op) {
+      // The text being typed is shown by the text box instead
+      if (op.id !== hiddenId) renderOp(ctx, op);
+    });
+    layoutTextUi();
   }
 
-  // Redraw at most once per frame while a control is dragged
+  // Redraw at most once per frame while something is dragged
   function scheduleRedraw() {
-    if (lastEdit) unsaved = true;
-    if (lastEdit && !editFrame) editFrame = requestAnimationFrame(redrawLastEdit);
+    if (!editFrame) editFrame = requestAnimationFrame(redraw);
   }
 
-  // Apply a control change that is still waiting for its frame
+  // Apply a change that is still waiting for its frame
   function flushEdit() {
-    if (!editFrame) return;
-    cancelAnimationFrame(editFrame);
-    redrawLastEdit();
+    if (editFrame) redraw();
   }
 
-  if (colorInput) colorInput.addEventListener('input', scheduleRedraw);
-  if (sizeInput) sizeInput.addEventListener('input', scheduleRedraw);
+  // A control was moved: change the text being typed, the selected text, or the latest shape
+  function applyControl(name) {
+    if (controlsBefore) { // chosen by the user, so it stays for the next annotation
+      if (name === 'color') controlsBefore.color = getColor();
+      if (name === 'size') controlsBefore.size = getSliderSize();
+    }
+    if (editing) {
+      if (name === 'color') editing.op.color = getColor();
+      if (name === 'size') {
+        editing.op.size = textSizeFor(getSliderSize(), viewScale());
+        if (editing.fitToImage) editing.op.wrapEm = wrapFor(editing.op);
+      }
+      layoutTextUi();
+      return;
+    }
+    var op = getOp(selectedId || lastEdit);
+    if (!op) return;
+    var next = Object.assign({}, op);
+    if (name === 'color') next.color = getColor();
+    else if (name === 'size') next.size = op.tool === 'text' ? textSizeFor(getSliderSize(), viewScale()) : getSize(op.scale);
+    else if (name === 'blur') next.blur = getBlurIntensity(op.scale);
+    if (op.tool === 'text' && !controlStep) {
+      // One undo step for the whole slider drag or color choice
+      commit(withOp(next));
+      controlStep = true;
+    } else {
+      ops = withOp(next);
+      unsaved = true;
+    }
+    scheduleRedraw();
+  }
+
+  function endControlStep() { controlStep = false; }
+
+  if (colorInput) {
+    colorInput.addEventListener('input', function() { applyControl('color'); });
+    colorInput.addEventListener('change', function() { endControlStep(); refocusText(); });
+  }
+  if (sizeInput) {
+    sizeInput.addEventListener('input', function() { applyControl('size'); });
+    sizeInput.addEventListener('change', endControlStep);
+    sizeInput.addEventListener('pointerup', refocusText);
+  }
 
   if (blurInput) {
     try {
@@ -285,7 +445,7 @@ function initEditor() {
     syncBlurLabel();
     blurInput.addEventListener('input', function() {
       syncBlurLabel();
-      scheduleRedraw();
+      applyControl('blur');
       try { localStorage.setItem('sitedna.blurIntensity', blurInput.value); } catch (e) {}
     });
   }
@@ -305,7 +465,11 @@ function initEditor() {
 
   // Sizes are chosen in screen pixels; convert to image pixels for the current zoom
   function getSize(scale) {
-    return (sizeInput ? parseInt(sizeInput.value, 10) : 4) / (scale || viewScale());
+    return getSliderSize() / (scale || viewScale());
+  }
+
+  function getSliderSize() {
+    return sizeInput ? parseInt(sizeInput.value, 10) : 4;
   }
 
   function getPoint(e) {
@@ -316,22 +480,6 @@ function initEditor() {
       x: (e.clientX - rect.left) * scaleX,
       y: (e.clientY - rect.top) * scaleY
     };
-  }
-
-  function saveState() {
-    var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    undoStack.push(data);
-    // Full-page screenshots are huge; keep the undo history under ~400 MB (always at least 3 steps)
-    var maxStates = Math.max(3, Math.min(30, Math.floor(400e6 / (data.data.length || 1))));
-    while (undoStack.length > maxStates) {
-      undoStack.splice(1, 1); // keep the original image at index 0
-      historyTrimmed = true;
-    }
-  }
-
-  function restoreState(data) {
-    if (!data) return;
-    ctx.putImageData(data, 0, 0);
   }
 
   function hexToRgba(hex, alpha) {
@@ -371,13 +519,13 @@ function initEditor() {
     ctx.restore();
   }
 
-  function drawShape(ctx, startX, startY, endX, endY, color, size) {
+  function drawShape(ctx, tool, startX, startY, endX, endY, color, size) {
     var x = Math.min(startX, endX);
     var y = Math.min(startY, endY);
     var w = Math.abs(endX - startX);
     var h = Math.abs(endY - startY);
 
-    if (currentTool === 'rect') {
+    if (tool === 'rect') {
       ctx.save();
       ctx.strokeStyle = color;
       ctx.lineWidth = size;
@@ -385,7 +533,7 @@ function initEditor() {
       ctx.lineJoin = 'round';
       ctx.strokeRect(x, y, w, h);
       ctx.restore();
-    } else if (currentTool === 'ellipse') {
+    } else if (tool === 'ellipse') {
       ctx.save();
       ctx.strokeStyle = color;
       ctx.lineWidth = size;
@@ -395,14 +543,14 @@ function initEditor() {
       ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
       ctx.stroke();
       ctx.restore();
-    } else if (currentTool === 'highlight') {
+    } else if (tool === 'highlight') {
       ctx.save();
       ctx.fillStyle = hexToRgba(color, 0.35);
       ctx.fillRect(x, y, w, h);
       ctx.restore();
-    } else if (currentTool === 'arrow') {
+    } else if (tool === 'arrow') {
       drawArrow(ctx, startX, startY, endX, endY, color, size);
-    } else if (currentTool === 'blur') {
+    } else if (tool === 'blur') {
       ctx.save();
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = Math.max(1, 1 / viewScale());
@@ -422,7 +570,7 @@ function initEditor() {
     return { x: x, y: y, w: w, h: h };
   }
 
-  function applyBlur(area, radius) {
+  function applyBlur(ctx, area, radius) {
     var x = area.x, y = area.y, w = area.w, h = area.h;
     // Blur a slightly larger area so the edges of the selection are not washed out
     var pad = radius * 2;
@@ -433,7 +581,7 @@ function initEditor() {
     var src = document.createElement('canvas');
     src.width = sw;
     src.height = sh;
-    src.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    src.getContext('2d').drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
     var off = document.createElement('canvas');
     off.width = sw;
     off.height = sh;
@@ -443,36 +591,9 @@ function initEditor() {
     ctx.drawImage(off, x - sx, y - sy, w, h, x, y, w, h);
   }
 
-  function drawText(e) {
-    var text = window.prompt('Enter annotation text:');
-    if (!text) return;
-    flushEdit();
-    saveState();
-    unsaved = true;
-    lastEdit = {
-      tool: 'text', text: text, start: getPoint(e), scale: viewScale(),
-      snapshot: undoStack[undoStack.length - 1]
-    };
-    renderEdit(lastEdit);
-  }
-
-  function renderText(text, point, lineSize, scale) {
-    var size = Math.max(lineSize * 3, 14 / scale);
+  function drawPenSegment(ctx, from, to, color, size) {
     ctx.save();
-    ctx.fillStyle = getColor();
-    ctx.font = 'bold ' + size + 'px "Segoe UI", system-ui, sans-serif';
-    ctx.textBaseline = 'top';
-    var lines = text.split('\n');
-    var lineHeight = size * 1.2;
-    lines.forEach(function(line, i) {
-      ctx.fillText(line, point.x, point.y + i * lineHeight);
-    });
-    ctx.restore();
-  }
-
-  function drawPenSegment(from, to, size) {
-    ctx.save();
-    ctx.strokeStyle = getColor();
+    ctx.strokeStyle = color;
     ctx.lineWidth = size;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -483,33 +604,370 @@ function initEditor() {
     ctx.restore();
   }
 
+  // ===== Text =====
+  // Text is typed into a transparent text box placed over the image, in the same font, size and
+  // color as the final result. While no drawing tool is active, a click selects a text: drag it
+  // to move, drag a corner to resize, click it again to edit, Delete to remove.
+  var TEXT_FONT = '"Segoe UI", system-ui, sans-serif';
+  var textHint = document.getElementById('textHint');
+  var selectedId = null;
+  var editing = null;        // { op, original, fitToImage } while a text box is open
+  var textDrag = null;       // moving or resizing the selected text
+  var controlStep = false;   // a control is changing the selected text (one undo step)
+  var controlsBefore = null; // color and size to go back to when a text is deselected
+
+  var textInput = document.createElement('textarea');
+  textInput.className = 'text-input';
+  textInput.spellcheck = false;
+  textInput.placeholder = 'Type here';
+  textInput.setAttribute('aria-label', 'Annotation text');
+  textInput.hidden = true;
+  // Same text and font as the text box; tells its size and where the lines wrap
+  var textMirror = document.createElement('div');
+  textMirror.className = 'text-mirror';
+  textMirror.setAttribute('aria-hidden', 'true');
+  var textFrame = document.createElement('div');
+  textFrame.className = 'text-frame';
+  textFrame.hidden = true;
+  ['nw', 'ne', 'sw', 'se'].forEach(function(corner) {
+    var handle = document.createElement('span');
+    handle.className = 'text-handle ' + corner;
+    handle.addEventListener('mousedown', function(e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      startTextDrag(e, corner, false);
+    });
+    textFrame.appendChild(handle);
+  });
+  canvasWrap.append(textMirror, textInput, textFrame);
+
+  function textToolsActive() { return currentTool === 'none' || currentTool === 'text'; }
+
+  function textPad() { return 5 / viewScale(); }
+
+  function setTextFont(ctx, size) {
+    ctx.font = 'bold ' + size + 'px ' + TEXT_FONT;
+    ctx.textRendering = 'geometricPrecision'; // widths scale evenly with the size
+  }
+
+  function renderText(ctx, op) {
+    ctx.save();
+    ctx.fillStyle = op.color;
+    setTextFont(ctx, op.size);
+    ctx.textBaseline = 'alphabetic';
+    // Put the baseline where the text box has it, so nothing jumps when typing ends
+    var m = ctx.measureText('x');
+    var lineHeight = op.size * TEXT_LINE_HEIGHT;
+    var baseline = (lineHeight + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+    op.lines.forEach(function(line, i) {
+      ctx.fillText(line.text, op.x, op.y + i * lineHeight + baseline);
+    });
+    ctx.restore();
+  }
+
+  function measureEm(text) {
+    ctx.save();
+    setTextFont(ctx, 100);
+    var w = ctx.measureText(text).width / 100;
+    ctx.restore();
+    return w;
+  }
+
+  // Room for text (in font sizes) between its left edge and the right edge of the image
+  function wrapFor(op) {
+    return Math.max(2, (canvas.width - op.x) / op.size);
+  }
+
+  // Reads the lines exactly as the browser wrapped them
+  function readLines(text) {
+    var node = textMirror.firstChild;
+    var range = document.createRange();
+    var half = parseFloat(textMirror.style.lineHeight) / 2;
+    var lines = [];
+    var start = 0;
+    var top = null;
+    for (var i = 0; i < text.length;) {
+      if (text[i] === '\n') {
+        lines.push({ text: text.slice(start, i), start: start });
+        start = ++i;
+        top = null;
+        continue;
+      }
+      var len = text.codePointAt(i) > 0xffff ? 2 : 1;
+      range.setStart(node, i);
+      range.setEnd(node, i + len);
+      var rect = range.getClientRects()[0];
+      if (rect && top !== null && rect.top - top > half) {
+        lines.push({ text: text.slice(start, i), start: start });
+        start = i;
+        top = rect.top;
+      } else if (rect && top === null) top = rect.top;
+      i += len;
+    }
+    lines.push({ text: text.slice(start), start: start });
+    return lines;
+  }
+
+  // Places the text box or the selection frame over the image, at the current zoom
+  function layoutTextUi() {
+    var scale = canvas.width ? canvas.getBoundingClientRect().width / canvas.width : 1;
+    textInput.hidden = !editing;
+    if (editing) {
+      var op = editing.op;
+      var wrap = op.wrapEm * op.size * scale;
+      var lineHeight = op.size * TEXT_LINE_HEIGHT * scale;
+      [textMirror, textInput].forEach(function(el) {
+        el.style.fontSize = op.size * scale + 'px';
+        el.style.lineHeight = lineHeight + 'px';
+      });
+      textMirror.style.maxWidth = wrap + 'px';
+      // The extra zero-width character gives an empty last line its height
+      textMirror.textContent = textInput.value + '\u200b';
+      var size = textMirror.getBoundingClientRect();
+      var min = textInput.value ? 0 : op.size * scale * 5.5; // room for the placeholder
+      textInput.style.left = op.x * scale + 'px';
+      textInput.style.top = op.y * scale + 'px';
+      textInput.style.width = Math.max(min, Math.min(wrap, size.width + 2)) + 'px';
+      textInput.style.height = size.height + 'px';
+      textInput.style.color = op.color;
+    }
+    var selected = editing ? null : getOp(selectedId);
+    textFrame.hidden = !selected;
+    if (selected) {
+      var b = textBox(selected);
+      textFrame.style.left = b.x * scale + 'px';
+      textFrame.style.top = b.y * scale + 'px';
+      textFrame.style.width = b.w * scale + 'px';
+      textFrame.style.height = b.h * scale + 'px';
+    }
+  }
+
+  function syncTextHint() {
+    if (!textHint) return;
+    textHint.hidden = !(currentTool === 'text' || selectedId || editing);
+    textHint.textContent = editing
+      ? 'Enter adds a line. Click outside or press Esc when you are done.'
+      : selectedId
+        ? 'Drag to move, drag a corner to resize, click again to edit, Delete to remove.'
+        : 'Click the image to type. Click a text to change it.';
+  }
+
+  // Show a text's own color and size in the controls, and remember what was there
+  function loadControls(op) {
+    if (!controlsBefore) controlsBefore = { color: getColor(), size: getSliderSize() };
+    if (colorInput) colorInput.value = op.color;
+    if (sizeInput) sizeInput.value = Math.round(op.size * viewScale() / 3);
+  }
+
+  function selectText(op) {
+    endControlStep();
+    lastEdit = null;
+    selectedId = op.id;
+    loadControls(op);
+    syncTextHint();
+    redraw();
+  }
+
+  function deselectText() {
+    endControlStep();
+    textDrag = null;
+    if (controlsBefore) {
+      if (colorInput) colorInput.value = controlsBefore.color;
+      if (sizeInput) sizeInput.value = controlsBefore.size;
+      controlsBefore = null;
+    }
+    selectedId = null;
+    syncTextHint();
+    layoutTextUi();
+  }
+
+  function newText(point) {
+    var size = textSizeFor(getSliderSize(), viewScale());
+    var op = {
+      id: null, tool: 'text', color: getColor(), size: size,
+      // Close to the right edge, start further left so there is room for a few words
+      x: Math.max(0, Math.min(point.x, canvas.width - size * 6)),
+      y: point.y - size * TEXT_LINE_HEIGHT / 2 // the click is the middle of the first line
+    };
+    openTextEditor(op, null, 0);
+  }
+
+  function openTextEditor(op, original, caret) {
+    lastEdit = null;
+    // Text that never wrapped may use the space up to the edge; wrapped text keeps its shape
+    var fit = !original || original.lines.length === original.text.split('\n').length;
+    editing = { op: Object.assign({}, op), original: original, fitToImage: fit };
+    if (fit) editing.op.wrapEm = wrapFor(editing.op);
+    textInput.value = original ? original.text : '';
+    syncTextHint();
+    redraw();
+    textInput.focus({ preventScroll: true });
+    textInput.setSelectionRange(caret, caret);
+  }
+
+  function closeTextEditor() {
+    editing = null;
+    textInput.value = '';
+    textInput.hidden = true;
+  }
+
+  // Puts what was typed on the image. Emptying a text removes it.
+  function finishText(keepSelected) {
+    if (!editing) return;
+    layoutTextUi();
+    var original = editing.original;
+    var op = editing.op;
+    op.text = textInput.value;
+    var empty = !op.text.trim();
+    if (!empty) {
+      op.lines = readLines(op.text);
+      op.widthEm = Math.max.apply(null, op.lines.map(function(l) { return measureEm(l.text.trimEnd()); }));
+    }
+    closeTextEditor();
+    if (empty) {
+      if (original) commit(ops.filter(function(o) { return o.id !== original.id; }));
+    } else if (!original) {
+      op.id = nextId++;
+      commit(ops.concat(op));
+    } else if (op.text !== original.text || op.size !== original.size || op.color !== original.color) {
+      commit(withOp(op));
+    }
+    if (keepSelected && !empty) selectText(op);
+    else {
+      deselectText();
+      redraw();
+    }
+  }
+
+  // Using a control takes the focus out of the text box; give it back to go on typing
+  function refocusText() {
+    if (editing) textInput.focus({ preventScroll: true });
+  }
+
+  function caretAt(op, point) {
+    var row = Math.floor((point.y - op.y) / (op.size * TEXT_LINE_HEIGHT));
+    var line = op.lines[Math.max(0, Math.min(op.lines.length - 1, row))];
+    var x = (point.x - op.x) / op.size;
+    var best = 0;
+    for (var i = 1; i <= line.text.length; i++) {
+      if (Math.abs(measureEm(line.text.slice(0, i)) - x) < Math.abs(measureEm(line.text.slice(0, best)) - x)) best = i;
+    }
+    return line.start + best;
+  }
+
+  function startTextDrag(e, corner, editOnClick) {
+    endControlStep();
+    textDrag = { from: getPoint(e), op: getOp(selectedId), corner: corner, editOnClick: editOnClick, before: ops, moved: false };
+  }
+
+  function cancelTextDrag() {
+    if (textDrag.moved) {
+      ops = textDrag.before;
+      history.pop();
+      unsaved = textDrag.wasUnsaved;
+    }
+    textDrag = null;
+    redraw();
+  }
+
+  document.addEventListener('mousemove', function(e) {
+    if (!textDrag) return;
+    var p = getPoint(e);
+    var dx = p.x - textDrag.from.x;
+    var dy = p.y - textDrag.from.y;
+    if (!textDrag.moved) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) * viewScale() < 3) return; // still a click
+      textDrag.moved = true;
+      textDrag.wasUnsaved = unsaved;
+      commit(ops);
+    }
+    var next = textDrag.corner
+      ? resizedText(textDrag.op, textDrag.corner, dx, dy, 6 / viewScale(), canvas.height)
+      : movedText(textDrag.op, dx, dy, canvas.width, canvas.height, 24 / viewScale());
+    ops = withOp(next);
+    scheduleRedraw();
+  });
+
+  document.addEventListener('mouseup', function(e) {
+    if (!textDrag || e.button !== 0) return;
+    var drag = textDrag;
+    textDrag = null;
+    flushEdit();
+    var op = getOp(selectedId);
+    if (drag.moved) loadControls(op);
+    else if (drag.editOnClick) openTextEditor(op, op, caretAt(op, drag.from));
+  });
+
+  // A click while typing only finishes the text; the next click starts a new one
+  function textMouseDown(e) {
+    var point = getPoint(e);
+    var wasEditing = !!editing;
+    finishText(false);
+    var hit = textAt(ops, point, textPad());
+    if (hit) {
+      var again = hit.id === selectedId;
+      if (!again) {
+        deselectText();
+        selectText(hit);
+      }
+      startTextDrag(e, null, again);
+    } else {
+      var wasSelected = !!selectedId;
+      deselectText();
+      if (currentTool === 'text' && !wasEditing && !wasSelected) newText(point);
+    }
+  }
+
+  textInput.addEventListener('input', layoutTextUi);
+
+  textInput.addEventListener('keydown', function(e) {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      finishText(true);
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+    if (!selectedId || editing || textDrag) return;
+    e.preventDefault();
+    var id = selectedId;
+    deselectText();
+    commit(ops.filter(function(op) { return op.id !== id; }));
+    redraw();
+  });
+
   // ===== Canvas events =====
   canvas.addEventListener('mousedown', function(e) {
-    if (currentTool === 'none' || e.button !== 0) return;
+    if (e.button !== 0 || !baseImage) return;
     e.preventDefault();
-    if (currentTool === 'text') {
-      drawText(e);
+    if (textToolsActive()) {
+      textMouseDown(e);
       return;
     }
     var point = getPoint(e);
+    flushEdit();
     drawingState.drawing = true;
+    drawingState.lastEdit = lastEdit;
     drawingState.startX = point.x;
     drawingState.startY = point.y;
     drawingState.penPoints = [point];
-    flushEdit();
-    saveState();
-    drawingState.snapshot = undoStack[undoStack.length - 1];
   });
 
   canvas.addEventListener('mousemove', function(e) {
-    if (!drawingState.drawing) return;
     var point = getPoint(e);
+    if (!drawingState.drawing) {
+      if (!textDrag) setCursor(point);
+      return;
+    }
     if (currentTool === 'pen') {
-      drawPenSegment(drawingState.penPoints[drawingState.penPoints.length - 1], point, getSize());
+      drawPenSegment(ctx, drawingState.penPoints[drawingState.penPoints.length - 1], point, getColor(), getSize());
       drawingState.penPoints.push(point);
     } else {
-      restoreState(drawingState.snapshot);
-      drawShape(ctx, drawingState.startX, drawingState.startY, point.x, point.y, getColor(), getSize());
+      lastEdit = null;
+      redraw();
+      drawShape(ctx, currentTool, drawingState.startX, drawingState.startY, point.x, point.y, getColor(), getSize());
     }
   });
 
@@ -517,55 +975,69 @@ function initEditor() {
     if (!drawingState.drawing || (e.type === 'mouseup' && e.button !== 0)) return;
     drawingState.drawing = false;
     var point = getPoint(e);
-    var edit = {
+    var op = {
+      id: nextId++,
       tool: currentTool,
       start: { x: drawingState.startX, y: drawingState.startY },
       end: point,
       points: drawingState.penPoints,
       scale: viewScale(),
-      snapshot: drawingState.snapshot
+      color: getColor(),
+      size: getSize(),
+      blur: getBlurIntensity(viewScale())
     };
-    var tiny = Math.max(Math.abs(point.x - edit.start.x), Math.abs(point.y - edit.start.y)) * edit.scale < 3;
-    if (edit.tool === 'blur') edit.area = blurArea(edit.start.x, edit.start.y, point.x, point.y);
-    if (edit.tool === 'pen' ? edit.points.length < 2 : edit.tool === 'blur' ? !edit.area : tiny) {
+    var tiny = Math.max(Math.abs(point.x - op.start.x), Math.abs(point.y - op.start.y)) * op.scale < 3;
+    if (op.tool === 'blur') op.area = blurArea(op.start.x, op.start.y, point.x, point.y);
+    if (op.tool === 'pen' ? op.points.length < 2 : op.tool === 'blur' ? !op.area : tiny) {
       // A plain click (e.g. to close the color picker) adds nothing, so the previous annotation
       // stays adjustable
-      restoreState(undoStack.pop());
+      lastEdit = drawingState.lastEdit;
+      redraw();
       return;
     }
-    lastEdit = edit;
-    unsaved = true;
-    if (edit.tool === 'pen') return; // already drawn while moving
-    restoreState(edit.snapshot);
-    renderEdit(edit);
+    commit(ops.concat(op));
+    lastEdit = op.id;
+    redraw();
   }
 
   canvas.addEventListener('mouseup', finishStroke);
   canvas.addEventListener('mouseleave', finishStroke);
 
   // ===== Undo / Clear =====
-  // Each entry after index 0 is the image as it was just before an annotation was added,
-  // so restoring the newest entry removes exactly the last annotation
+  // Each history entry is the annotation list as it was before one change
   function undo() {
-    if (drawingState.drawing || undoStack.length <= 1) return;
+    finishText(true);
+    if (drawingState.drawing || textDrag || !history.length) return;
     lastEdit = null;
-    restoreState(undoStack.pop());
+    endControlStep();
+    ops = history.pop();
     // Back at the original screenshot there is nothing left to lose
-    unsaved = undoStack.length > 1 || historyTrimmed;
+    unsaved = ops.length > 0;
+    var selected = getOp(selectedId);
+    if (selected) loadControls(selected);
+    else deselectText();
+    redraw();
   }
 
   if (undoBtn) undoBtn.addEventListener('click', undo);
 
   if (clearBtn) {
     clearBtn.addEventListener('click', function() {
-      if (baseImage) {
-        restoreState(baseImage);
-        undoStack = [baseImage];
-        lastEdit = null;
-        unsaved = false;
-        historyTrimmed = false;
-      }
+      if (!baseImage) return;
+      closeTextEditor();
+      deselectText();
+      ops = [];
+      history = [];
+      lastEdit = null;
+      unsaved = false;
+      redraw();
     });
+  }
+
+  // Everything on screen, including text still being typed, belongs in the exported image
+  function finishEdits() {
+    finishText(true);
+    flushEdit();
   }
 
   // ===== Export helpers =====
@@ -721,6 +1193,7 @@ function initEditor() {
   if (downloadBtn) {
     downloadBtn.addEventListener('click', SignInGate.guard(function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      finishEdits();
       unsaved = true; // until the file or the copy is ready
       if (format === 'pdf') {
         buildPdfFromCanvas(function(pdfBlob) {
@@ -753,9 +1226,9 @@ function initEditor() {
   if (copyBtn) {
     copyBtn.addEventListener('click', SignInGate.guard(function() {
       var format = formatSelect ? formatSelect.value : 'png';
+      finishEdits();
       unsaved = true; // until the file or the copy is ready
       // Make sure this window has focus; the clipboard rejects writes from an unfocused document
-      // (e.g. after the text prompt dialog closes).
       window.focus();
       if (format === 'svg') {
         // Start the clipboard write right away, inside the click, with the text resolved later
@@ -809,9 +1282,14 @@ function initEditor() {
     if (drawingState.drawing) {
       // Halfway through a drag, only that annotation is cancelled
       drawingState.drawing = false;
-      restoreState(undoStack.pop());
+      lastEdit = drawingState.lastEdit;
+      redraw();
       return;
     }
+    if (textDrag) { cancelTextDrag(); return; }
+    // Then the text being typed is finished, and the selected one let go
+    if (editing) { finishText(true); return; }
+    if (selectedId) { deselectText(); return; }
     if (!unsaved || closeNotice) { closeEditor(); return; }
     closeNotice = document.createElement('div');
     closeNotice.className = 'close-notice';
@@ -822,6 +1300,7 @@ function initEditor() {
   }
 
   document.addEventListener('contextmenu', function(e) {
+    if (e.target === textInput) return; // keep the browser's paste menu while typing
     e.preventDefault();
     requestClose();
   });
@@ -830,7 +1309,7 @@ function initEditor() {
   document.addEventListener('mousedown', function(e) { if (e.button === 0) hideCloseNotice(); }, true);
 
   document.addEventListener('keydown', function(e) {
-    if (e.key !== 'Escape' || e.repeat) return;
+    if (e.key !== 'Escape' || e.repeat || e.isComposing) return;
     // In the format menu, Esc only closes the menu
     if (e.target && e.target.tagName === 'SELECT') { e.target.blur(); return; }
     e.preventDefault();
@@ -839,6 +1318,7 @@ function initEditor() {
 
   // Keyboard shortcuts
   document.addEventListener('keydown', function(e) {
+    if (e.target === textInput) return; // undoes typing, handled by the text box
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
       e.preventDefault();
       undo();
