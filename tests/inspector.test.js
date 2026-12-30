@@ -153,6 +153,26 @@ test('popup: while open, the button and the styles follow the page', async () =>
   assert.strictEqual(popup.inspectorButton(), 'Enable Inspector');
 });
 
+test('popup: turning the inspector on closes the popup, turning it off does not', async () => {
+  const page = { active: false, inspecting: false };
+  const popup = await openPopup(page, {});
+  popup.clickInspector();
+  assert.strictEqual(page.inspecting, true);
+  assert.strictEqual(popup.closed(), true);
+
+  const reopened = await openPopup(page, {});
+  assert.strictEqual(reopened.inspectorButton(), 'Disable Inspector');
+  reopened.clickInspector();
+  assert.strictEqual(page.inspecting, false);
+  assert.strictEqual(reopened.closed(), false);
+});
+
+test('popup: it stays open to show the error if the inspector could not start', async () => {
+  const popup = await openPopup({ active: undefined }, {});
+  popup.clickInspector();
+  assert.strictEqual(popup.closed(), false);
+});
+
 test('popup: Copy turns the inspector off, unless the copy failed', async () => {
   const page = { active: false, inspecting: true, css: CSS };
   const popup = await openPopup(page, {});

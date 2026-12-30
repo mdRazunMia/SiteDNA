@@ -411,6 +411,7 @@ function initApp() {
             return;
           }
           updateInspectorUI(action === 'enableInspector', '');
+          if (action === 'enableInspector') window.close(); // the page is free to hover, like with the color picker
         });
       });
     });

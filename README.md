@@ -174,7 +174,7 @@ Every screenshot opens in a dedicated `1280×800` editor window displaying the i
 
 Inspect computed CSS on any page element without opening Chrome DevTools:
 
-1. Click **Enable Inspector** (`Inspector is ON`).
+1. Click **Enable Inspector**. The popup closes so the page is free.
 2. **Hover** any element (ignoring `html`, `body`, `head`, `script`, `style`, `meta`, `link`) to:
    - Highlight its bounding box with a dashed `#38bdf8` overlay
    - Display a floating dark tooltip showing a generated selector (`#id` or `tag.class1.class2`) and its computed CSS block
