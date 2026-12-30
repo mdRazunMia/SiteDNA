@@ -31,10 +31,11 @@ function initApp() {
   }
 
   // Copies a result (after sign-in) and says so
-  function copyResult(text, message) {
+  function copyResult(text, message, done) {
     SignInGate.run(function() {
       navigator.clipboard.writeText(text).then(function() {
         showStatus(message, 'success');
+        if (done) done();
       }, function() {
         showStatus('Could not copy to the clipboard.', 'error');
       });
@@ -342,13 +343,6 @@ function initApp() {
         const images = (response && response.success) ? response.data : [];
         renderImages(images);
       });
-
-      // 3. Inspector state
-      sendToTab(tab, { action: 'getInspectorState' }, function(response) {
-        if (response && response.active) {
-          updateInspectorUI(true, response.css || '');
-        }
-      });
     });
   });
 
@@ -416,7 +410,8 @@ function initApp() {
             showStatus('Inspector error.', 'error');
             return;
           }
-          updateInspectorUI(!inspectorActive, response.css || '');
+          updateInspectorUI(action === 'enableInspector', '');
+          if (action === 'enableInspector') window.close(); // the page is free to hover, like with the color picker
         });
       });
     });
@@ -424,26 +419,34 @@ function initApp() {
 
   if (copyInspectorBtn) {
     copyInspectorBtn.addEventListener('click', function() {
-      if (lastPickedCSS) copyResult(lastPickedCSS, 'CSS copied to clipboard!');
+      if (!lastPickedCSS) return;
+      copyResult(lastPickedCSS, 'CSS copied to clipboard!', stopInspector); // like Copy CSS on the page
     });
   }
 
-  // Poll for picked element styles when inspector is active
-  setInterval(function() {
+  function stopInspector() {
     if (!inspectorActive) return;
     chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+      if (tabs && tabs[0]) sendToTab(tabs[0], { action: 'disableInspector' }, syncInspectorState);
+    });
+  }
+
+  // The page knows whether the inspector is on: it outlives the popup, and a copy, Esc, a right-click
+  // or another tool turns it off. So the button always shows the page's answer, like the color picker's.
+  function syncInspectorState() {
+    chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
       if (!tabs || !tabs[0]) return;
-      var tab = tabs[0];
-      sendToTab(tab, { action: 'getPickedStyles' }, function(response) {
-        if (!response || !response.css) return;
-        if (response.css !== lastPickedCSS) {
-          if (inspectorCode) inspectorCode.textContent = response.css;
-          if (inspectorStylesPanel) inspectorStylesPanel.style.display = 'block';
-          lastPickedCSS = response.css;
-        }
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'getInspectorState' }, function(response) {
+        // No answer means our scripts aren't on the page, so no inspector is either
+        var active = !chrome.runtime.lastError && !!(response && response.active);
+        var css = (active || inspectorActive) && response && response.css !== lastPickedCSS ? response.css : '';
+        if (active !== inspectorActive || css) updateInspectorUI(active, css);
       });
     });
-  }, 800);
+  }
+  updateInspectorUI(false, '');
+  syncInspectorState();
+  setInterval(syncInspectorState, 500);
 
   // ===== FONT IDENTIFIER =====
   var fontFinderBtn = document.getElementById('toggleFontFinder');
@@ -758,9 +761,11 @@ function initApp() {
   syncPickerState();
   setInterval(syncPickerState, 500);
 
-  // Esc closes the popup; it also stops a picker that is still waiting on the page
+  // Esc closes the popup; it also stops a picker or inspector that is still on in the page
   document.addEventListener('keydown', function(e) {
-    if (e.key !== 'Escape' || !pickerActive) return;
+    if (e.key !== 'Escape') return;
+    stopInspector();
+    if (!pickerActive) return;
     chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
       if (tabs && tabs[0]) sendToTab(tabs[0], { action: 'disableColorPicker' }, function() { syncPickerState(); });
     });

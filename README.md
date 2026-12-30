@@ -174,13 +174,14 @@ Every screenshot opens in a dedicated `1280×800` editor window displaying the i
 
 Inspect computed CSS on any page element without opening Chrome DevTools:
 
-1. Click **Enable Inspector** (`Inspector is ON`).
+1. Click **Enable Inspector**. The popup closes so the page is free.
 2. **Hover** any element (ignoring `html`, `body`, `head`, `script`, `style`, `meta`, `link`) to:
    - Highlight its bounding box with a dashed `#38bdf8` overlay
    - Display a floating dark tooltip showing a generated selector (`#id` or `tag.class1.class2`) and its computed CSS block
 3. **Filtered Computed Properties**: Extracts 48 key CSS properties (positioning, sizing, colors, backgrounds, typography, padding, margin, borders, shadows, opacity, overflow, z-index, flexbox, and grid) while automatically omitting default/empty values (`none`, `auto`, `normal`, `0px`, `rgba(0, 0, 0, 0)`, `transparent`).
 4. **Click & Scroll Sync**: Clicking an element locks/updates the inspected styles without triggering page clicks (`preventDefault` / `stopPropagation`); scrolling updates highlight and tooltip coordinates in place.
-5. **Copy CSS**: Click **Copy CSS** inside the floating tooltip on the page, or copy from the **Last Picked Styles** panel inside the popup (synced automatically every `800ms` while active).
+5. **Copy CSS**: Click **Copy CSS** inside the floating tooltip on the page, or copy from the **Last Picked Styles** panel inside the popup (synced automatically every `500ms` while active).
+6. **Turning it off**: Copying (either **Copy** button, or selected text with `Ctrl+C`), `Escape` or a right-click anywhere on the page, embedded frames included, turns the inspector off. If you reopen the popup while it is still on, the button shows **Disable Inspector**.
 
 #### Font Identifier
 
@@ -294,6 +295,7 @@ Lists every command with its current keys and links to `chrome://extensions/shor
 |---|---|---|
 | **Color Picker** | `Click` | Copy pixel HEX to clipboard and exit picker |
 | **Color Picker** | `Escape` / `Right-click` | Cancel and exit picker |
+| **CSS Inspector** | `Copy CSS` / `Escape` / `Right-click` | Copy the styles and exit / exit |
 | **Font Identifier** | `Click` | Copy the hovered text's font CSS |
 | **Font Identifier** | `Escape` | Exit font identifier |
 | **Element Screenshot / Copy as Code** | `Click` / `Escape` | Capture or copy the hovered element / cancel |
