@@ -33,8 +33,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     } catch (err) {
       sendResponse({ success: false, error: err.message });
     }
-  } else if (request.action === 'getPickedStyles') {
-    sendResponse({ success: true, css: lastPickedCSS || '' });
   } else if (request.action === 'getInspectorState') {
     sendResponse({ success: true, active: inspectorActive, css: lastPickedCSS || '' });
   } else if (request.action === 'getPageDimensions') {
@@ -142,13 +140,21 @@ function createInspectorTooltip() {
   copyBtn.addEventListener('click', function(e) {
     if (!e.isTrusted) return;
     e.stopPropagation();
-    if (lastPickedCSS) {
-      CopyGate.check(true, function(signedIn) {
-        if (signedIn) navigator.clipboard.writeText(lastPickedCSS).catch(function(){});
-        copyBtn.textContent = signedIn ? 'Copied!' : 'Sign in to copy';
-        setTimeout(function() { copyBtn.textContent = 'Copy CSS'; }, signedIn ? 1200 : 2500);
+    const css = lastPickedCSS;
+    if (!css) return;
+    const note = function(msg) {
+      copyBtn.textContent = msg;
+      setTimeout(function() { copyBtn.textContent = 'Copy CSS'; }, 2500);
+    };
+    CopyGate.check(true, function(signedIn) {
+      if (!signedIn) { note('Sign in to copy'); return; }
+      copyFromPage(css).then(function(copied) {
+        if (!copied) { note('Could not copy'); return; }
+        // Copying is the end of the job, like picking a color
+        disableInspector();
+        showPickerToast('CSS copied!');
       });
-    }
+    });
   });
 
   header.appendChild(title);
@@ -300,6 +306,28 @@ function onInspectorScroll() {
   updateInspectorTooltip(lastHoveredElement);
 }
 
+function onInspectorKeyDown(e) {
+  if (!e.isTrusted || !inspectorActive || e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  disableInspector();
+}
+
+// Right-click stops inspecting, like Esc
+function onInspectorContextMenu(e) {
+  if (!e.isTrusted || !inspectorActive) return;
+  e.preventDefault();
+  e.stopPropagation();
+  disableInspector();
+}
+
+// Selected text copied with the keyboard, for example one line of the styles
+function onInspectorCopy(e) {
+  if (!e.isTrusted || !inspectorActive || !String(window.getSelection() || '')) return;
+  // The browser reads the selection after this event, so the box has to stay until then
+  setTimeout(disableInspector, 0);
+}
+
 function enableInspector() {
   if (inspectorActive) return;
   if (globalThis.dsaFontFinder) globalThis.dsaFontFinder.disable();
@@ -308,6 +336,9 @@ function enableInspector() {
   createInspectorTooltip();
   document.addEventListener('mouseover', onInspectorMouseOver, true);
   document.addEventListener('click', onInspectorClick, true);
+  document.addEventListener('keydown', onInspectorKeyDown, true);
+  document.addEventListener('contextmenu', onInspectorContextMenu, true);
+  document.addEventListener('copy', onInspectorCopy, true);
   window.addEventListener('scroll', onInspectorScroll, true);
 }
 
@@ -317,6 +348,9 @@ function disableInspector() {
   lastHoveredElement = null;
   document.removeEventListener('mouseover', onInspectorMouseOver, true);
   document.removeEventListener('click', onInspectorClick, true);
+  document.removeEventListener('keydown', onInspectorKeyDown, true);
+  document.removeEventListener('contextmenu', onInspectorContextMenu, true);
+  document.removeEventListener('copy', onInspectorCopy, true);
   window.removeEventListener('scroll', onInspectorScroll, true);
   removeInspectorElements();
 }
@@ -1097,10 +1131,12 @@ function onPickerMouseMove(e) {
   updatePickerTooltip(e.clientX, e.clientY, pixel);
 }
 
-function copyPickedColor(hex) {
-  // Copy color to clipboard using execCommand (most reliable in content scripts)
+// Resolves to whether the text was copied
+function copyFromPage(text) {
+  // execCommand is the most reliable way in content scripts
+  var copied = false;
   var textarea = document.createElement('textarea');
-  textarea.value = hex;
+  textarea.value = text;
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
   textarea.style.zIndex = '-1';
@@ -1108,13 +1144,14 @@ function copyPickedColor(hex) {
   textarea.focus();
   textarea.select();
   try {
-    document.execCommand('copy');
+    copied = document.execCommand('copy');
   } catch (err) {}
   document.body.removeChild(textarea);
   // Also try the async Clipboard API (works on pages where execCommand is blocked)
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(hex).catch(function() {});
+    return navigator.clipboard.writeText(text).then(function() { return true; }, function() { return copied; });
   }
+  return Promise.resolve(copied);
 }
 
 function onPickerClick(e) {
@@ -1129,7 +1166,7 @@ function onPickerClick(e) {
 
   // Picking is free; copying needs sign-in. The popup reopens on the Colors tab either way.
   CopyGate.check(false, function(signedIn) {
-    if (signedIn) copyPickedColor(pixel.hex);
+    if (signedIn) copyFromPage(pixel.hex);
     showPickerToast(signedIn ? 'Copied ' + pixel.hex + '!' : 'Picked ' + pixel.hex);
   });
 
