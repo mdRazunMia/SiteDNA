@@ -99,10 +99,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 let inspectorActive = false;
 let inspectorHighlight = null;
 let inspectorTooltip = null;
+let inspectorFrameStyle = null;
 let lastHoveredElement = null;
 let lastPickedCSS = '';
 
 const INSPECTOR_IGNORED = ['html', 'body', 'head', 'script', 'style', 'meta', 'link'];
+const INSPECTOR_FRAMES = ['iframe', 'object', 'embed']; // embedded content with its own mouse and keyboard events
 
 function createInspectorTooltip() {
   if (inspectorTooltip) return;
@@ -187,9 +189,28 @@ function createInspectorHighlight() {
   ].join(';');
   document.body.appendChild(el);
   inspectorHighlight = el;
+
+  // Mouse events inside a frame never reach this page, so a right-click there would do nothing.
+  // Letting the mouse through frames makes them arrive; inspectorFrameAt() finds the frame again.
+  inspectorFrameStyle = document.createElement('style');
+  inspectorFrameStyle.id = 'dsa-inspector-frames';
+  inspectorFrameStyle.textContent = INSPECTOR_FRAMES.join(',') + '{pointer-events:none!important}';
+  document.head.appendChild(inspectorFrameStyle);
+}
+
+// The frame inside el at this point of the window, if any
+function inspectorFrameAt(el, x, y) {
+  return Array.from(el.querySelectorAll(INSPECTOR_FRAMES.join(','))).find(function(frame) {
+    const rect = frame.getBoundingClientRect();
+    return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+  });
 }
 
 function removeInspectorElements() {
+  if (inspectorFrameStyle) {
+    inspectorFrameStyle.remove();
+    inspectorFrameStyle = null;
+  }
   if (inspectorHighlight) {
     inspectorHighlight.remove();
     inspectorHighlight = null;
@@ -276,10 +297,10 @@ function updateInspectorTooltip(el) {
   inspectorTooltip.style.display = 'block';
 }
 
-function onInspectorMouseOver(e) {
-  if (!inspectorActive) return;
-  const el = e.target;
-  if (!el || el === document.body || el === document.documentElement) return;
+function onInspectorHover(e) {
+  if (!inspectorActive || !e.target || !e.target.querySelectorAll) return;
+  const el = inspectorFrameAt(e.target, e.clientX, e.clientY) || e.target;
+  if (el === lastHoveredElement || el === document.body || el === document.documentElement) return;
   if (el.id && (el.id === 'dsa-inspector-tooltip' || el.id === 'dsa-inspector-highlight')) return;
   if (INSPECTOR_IGNORED.indexOf(el.tagName.toLowerCase()) !== -1) return;
   if (el.closest && el.closest('#dsa-inspector-tooltip')) return;
@@ -321,6 +342,13 @@ function onInspectorContextMenu(e) {
   disableInspector();
 }
 
+// Some pages swallow the contextmenu event. The button itself then still counts, a moment later so
+// that a contextmenu event that does arrive can hide the browser's menu first.
+function onInspectorPointerUp(e) {
+  if (!e.isTrusted || !inspectorActive || e.button !== 2) return;
+  setTimeout(disableInspector, 50);
+}
+
 // Selected text copied with the keyboard, for example one line of the styles
 function onInspectorCopy(e) {
   if (!e.isTrusted || !inspectorActive || !String(window.getSelection() || '')) return;
@@ -332,12 +360,18 @@ function enableInspector() {
   if (inspectorActive) return;
   if (globalThis.dsaFontFinder) globalThis.dsaFontFinder.disable();
   inspectorActive = true;
+  // Keys typed in a frame don't reach this page either, so take the keyboard back for Esc
+  const focused = document.activeElement;
+  if (focused && INSPECTOR_FRAMES.indexOf(focused.tagName.toLowerCase()) !== -1) focused.blur();
   createInspectorHighlight();
   createInspectorTooltip();
-  document.addEventListener('mouseover', onInspectorMouseOver, true);
+  document.addEventListener('mouseover', onInspectorHover, true);
+  document.addEventListener('mousemove', onInspectorHover, true);
   document.addEventListener('click', onInspectorClick, true);
-  document.addEventListener('keydown', onInspectorKeyDown, true);
-  document.addEventListener('contextmenu', onInspectorContextMenu, true);
+  // On window, to come before the page's own handlers
+  window.addEventListener('keydown', onInspectorKeyDown, true);
+  window.addEventListener('contextmenu', onInspectorContextMenu, true);
+  window.addEventListener('pointerup', onInspectorPointerUp, true);
   document.addEventListener('copy', onInspectorCopy, true);
   window.addEventListener('scroll', onInspectorScroll, true);
 }
@@ -346,10 +380,12 @@ function disableInspector() {
   if (!inspectorActive) return;
   inspectorActive = false;
   lastHoveredElement = null;
-  document.removeEventListener('mouseover', onInspectorMouseOver, true);
+  document.removeEventListener('mouseover', onInspectorHover, true);
+  document.removeEventListener('mousemove', onInspectorHover, true);
   document.removeEventListener('click', onInspectorClick, true);
-  document.removeEventListener('keydown', onInspectorKeyDown, true);
-  document.removeEventListener('contextmenu', onInspectorContextMenu, true);
+  window.removeEventListener('keydown', onInspectorKeyDown, true);
+  window.removeEventListener('contextmenu', onInspectorContextMenu, true);
+  window.removeEventListener('pointerup', onInspectorPointerUp, true);
   document.removeEventListener('copy', onInspectorCopy, true);
   window.removeEventListener('scroll', onInspectorScroll, true);
   removeInspectorElements();

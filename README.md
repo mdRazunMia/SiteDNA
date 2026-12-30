@@ -181,7 +181,7 @@ Inspect computed CSS on any page element without opening Chrome DevTools:
 3. **Filtered Computed Properties**: Extracts 48 key CSS properties (positioning, sizing, colors, backgrounds, typography, padding, margin, borders, shadows, opacity, overflow, z-index, flexbox, and grid) while automatically omitting default/empty values (`none`, `auto`, `normal`, `0px`, `rgba(0, 0, 0, 0)`, `transparent`).
 4. **Click & Scroll Sync**: Clicking an element locks/updates the inspected styles without triggering page clicks (`preventDefault` / `stopPropagation`); scrolling updates highlight and tooltip coordinates in place.
 5. **Copy CSS**: Click **Copy CSS** inside the floating tooltip on the page, or copy from the **Last Picked Styles** panel inside the popup (synced automatically every `500ms` while active).
-6. **Turning it off**: Copying (either **Copy** button, or selected text with `Ctrl+C`), `Escape` or a right-click turns the inspector off. If you reopen the popup while it is still on, the button shows **Disable Inspector**.
+6. **Turning it off**: Copying (either **Copy** button, or selected text with `Ctrl+C`), `Escape` or a right-click anywhere on the page, embedded frames included, turns the inspector off. If you reopen the popup while it is still on, the button shows **Disable Inspector**.
 
 #### Font Identifier
 

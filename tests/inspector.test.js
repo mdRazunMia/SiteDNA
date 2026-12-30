@@ -19,7 +19,7 @@ async function inspect(options) {
 test('page: hovering and clicking an element keep the inspector on', async () => {
   const page = await inspect();
   page.document.fire('click', { target: page.document.body.children[2] });
-  page.document.fire('keydown', { key: 'a' });
+  page.window.fire('keydown', { key: 'a' });
   assert.strictEqual(await page.inspecting(), true);
   assert.ok(page.box());
 });
@@ -58,9 +58,9 @@ test('page: copying selected text with the keyboard turns the inspector off', as
 
 test('page: Esc turns the inspector off', async () => {
   const page = await inspect();
-  page.document.fire('keydown', { key: 'Escape', isTrusted: false });
+  page.window.fire('keydown', { key: 'Escape', isTrusted: false });
   assert.strictEqual(await page.inspecting(), true, 'a page script cannot turn it off');
-  page.document.fire('keydown', { key: 'Escape' });
+  page.window.fire('keydown', { key: 'Escape' });
   assert.strictEqual(await page.inspecting(), false);
   assert.strictEqual(page.box(), null);
   assert.deepStrictEqual(page.copied, []);
@@ -68,11 +68,48 @@ test('page: Esc turns the inspector off', async () => {
 
 test('page: right-click turns the inspector off, and only then hides the browser menu', async () => {
   const page = await inspect();
-  assert.strictEqual(page.document.fire('contextmenu', { isTrusted: false }).prevented, false);
+  assert.strictEqual(page.window.fire('contextmenu', { isTrusted: false }).prevented, false);
   assert.strictEqual(await page.inspecting(), true, 'a page script cannot turn it off');
-  assert.strictEqual(page.document.fire('contextmenu').prevented, true);
+  assert.strictEqual(page.window.fire('contextmenu').prevented, true);
   assert.strictEqual(await page.inspecting(), false);
-  assert.strictEqual(page.document.fire('contextmenu').prevented, false, 'the next right-click is normal');
+  assert.strictEqual(page.window.fire('contextmenu').prevented, false, 'the next right-click is normal');
+});
+
+test('page: a right-click whose menu event the page swallowed still turns the inspector off', async () => {
+  const page = await inspect();
+  page.window.fire('pointerup', { button: 0 });
+  page.window.fire('pointerup', { button: 2, isTrusted: false });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.strictEqual(await page.inspecting(), true, 'only a real right-click counts');
+  page.window.fire('pointerup', { button: 2 });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.strictEqual(await page.inspecting(), false);
+});
+
+test('page: embedded frames let the mouse through only while inspecting', async () => {
+  const page = await inspect();
+  const style = () => page.document.head.find((el) => el.id === 'dsa-inspector-frames');
+  assert.match(style().textContent, /iframe,object,embed\{pointer-events:none!important\}/);
+  page.window.fire('contextmenu');
+  assert.strictEqual(style(), null);
+});
+
+test('page: an embedded frame can still be inspected', async () => {
+  const page = await inspect();
+  const holder = page.document.body.appendChild(page.element('div'));
+  holder.appendChild(page.element('iframe')); // 10 x 10 px
+  const shown = () => page.document.getElementById('dsa-inspector-content').textContent;
+  page.document.fire('mousemove', { target: holder, clientX: 5, clientY: 5 });
+  assert.match(shown(), /^\/\* iframe \*\//);
+  page.document.fire('mousemove', { target: holder, clientX: 50, clientY: 50 });
+  assert.match(shown(), /^\/\* div \*\//);
+});
+
+test('page: Esc works even if the keyboard was in an embedded frame', async () => {
+  const page = loadPage();
+  page.document.activeElement = page.element('iframe');
+  await page.ask('enableInspector');
+  assert.strictEqual(page.document.activeElement, page.document.body);
 });
 
 // ---- the popup (popup.js) ----

@@ -41,8 +41,12 @@ function loadPage(options) {
       },
       querySelector: (sel) => el.find((c) => '#' + c.id === sel),
       closest(sel) { for (let n = el; n; n = n.parent) if ('#' + n.id === sel) return n; return null; },
+      querySelectorAll(sel) {
+        const tags = sel.toUpperCase().split(',');
+        return el.children.flatMap((c) => (tags.includes(c.tagName) ? [c] : []).concat(c.querySelectorAll(sel)));
+      },
       contains: () => false,
-      focus() {}, select() { selected = el.value; },
+      focus() {}, blur() { document.activeElement = document.body; }, select() { selected = el.value; },
       getBoundingClientRect: () => ({ left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 }),
       getContext: () => ctx2d
     });
@@ -61,10 +65,10 @@ function loadPage(options) {
     getComputedStyle: () => ({ getPropertyValue: (p) => (p === 'color' ? 'red' : '') }),
     getSelection: () => page.selection
   });
-  const page = { document, copied, sent, element, selection: '' };
+  const page = { document, window, copied, sent, element, selection: '' };
   vm.runInNewContext(read('content.js'), {
     document, window, console: { error() {}, log() {} }, navigator: {},
-    setTimeout: (fn, ms) => { if (!ms) setImmediate(fn); return 0; },
+    setTimeout: (fn, ms) => { if (!ms) setImmediate(fn); else if (ms <= 50) setTimeout(fn, ms); return 0; },
     CopyGate: { check: (open, cb) => cb(opts.signedIn) },
     Image: class { constructor() { this.width = 100; this.height = 100; } set src(v) { setImmediate(() => this.onload()); } },
     chrome: { runtime: {
