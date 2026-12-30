@@ -152,7 +152,7 @@ Every screenshot opens in a dedicated `1280×800` editor window displaying the i
 | Tool | Behavior |
 |---|---|
 | **None** | Default pointer mode (no drawing) |
-| **Text** | Prompts for single- or multi-line text (`\n` supported) and renders bold text scaled from the Size slider |
+| **Text** | Click the image and type in place (`Enter` adds a line; click outside, `Esc` or `Ctrl+Enter` finishes). With **Text** or no tool active, click a text to select it, then drag to move, drag a corner to resize, click it again to edit, use Color / Size, or press `Delete` to remove it |
 | **Arrow** | Draws a directional line with an angled arrowhead |
 | **Rect** | Draws a stroked rectangle |
 | **Oval** | Draws a stroked ellipse |
@@ -163,7 +163,7 @@ Every screenshot opens in a dedicated `1280×800` editor window displaying the i
 #### Editor Controls & Export
 - **Color**: Native color picker (default `#ef4444`)
 - **Size**: Range slider from `2` to `40` (controls stroke width and text scaling)
-- **Undo / Clear**: Undo up to **30** canvas states (button or `Ctrl+Z` / `Cmd+Z`), or **Clear** to revert to the original unannotated screenshot
+- **Undo / Clear**: Undo every change step by step, including moving, resizing and editing text (button or `Ctrl+Z` / `Cmd+Z`), or **Clear** to revert to the original unannotated screenshot
 - **Format**: Switch output format between `PNG`, `JPG` (`0.92` quality), `WebP` (`0.92` quality), and `SVG` (wraps the PNG raster inside an `<svg>` document)
 - **Download**: Saves the annotated image as `screenshot.<format>`
 - **Copy**: Copies the annotated image directly to your clipboard (`ClipboardItem` image blob for `PNG`/`JPG`/`WebP`, or SVG markup text for `SVG`)
